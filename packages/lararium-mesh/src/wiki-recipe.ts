@@ -45,6 +45,7 @@
  */
 
 import { BENCH_RECIPE } from "./config-defaults.js";
+import { ORACLE_LIBRARY_RECIPE } from "./oracle-cast.js";
 import { LARES_LARARIUM_FORGE_PLUGIN_URI } from "./lar-uris.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { CROSSROADS_WIKI_SLUG, HERM_WIKI_SLUG, FLOOR_DOC_URI, LARARIUM_DOC_URI, CROSSROADS_DOC_URI, LIBRARY_DOC_URI, bagUri, wikiUri } from "./lar-uris.js";
@@ -214,6 +215,8 @@ export interface WikiRecipe {
    */
   readonly floorPlugins?: readonly string[];
   readonly floorPluginsFault?: string;
+  /** This wiki lays the library's shelf bodies from its index pages (`library-shelf-cap`). */
+  readonly laysShelves?: true;
   readonly pluginOfferings?: readonly string[];
   /**
    * M2 — a `plugin-offerings` field this record cannot honestly parse (a bare number, an array
@@ -487,11 +490,12 @@ export function recipeFromRecord(rec: LarTiddlerRecord, slug: string): WikiRecip
   let floorPlugins: string[] = [];
   let floorPluginsFault: string | undefined;
   try { floorPlugins = parseFloorPlugins(rec.tiddler["floor-plugins"]); } catch (err) { floorPluginsFault = String(err); }
-  if (rec.tiddler["floor-plugins"] === undefined) floorPlugins = [...unnamedFloorPlugins(slug)];
+  if (rec.tiddler["floor-plugins"] === undefined) floorPlugins = [...SHELF_FLOOR_PLUGINS];
   return {
     wikiSlug: slug,
     ...(floorPlugins.length ? { floorPlugins } : {}),
     ...(floorPluginsFault ? { floorPluginsFault } : {}),
+    ...(rec.tiddler["lays-shelves"] === "yes" ? { laysShelves: true } : {}),
     ...(libraryBags.length > 0 ? { libraryBags } : {}),
     ...(pluginOfferings.length > 0 ? { pluginOfferings } : {}),
     ...(pluginOfferingsFault !== undefined ? { pluginOfferingsFault } : {}),
@@ -542,9 +546,17 @@ export const SHELF_FLOOR_PLUGINS: readonly string[] = [
   ...CORE_FLOOR_PLUGINS,
 ];
 
-/** The floor plugins every recipe of a wiki takes, whatever its record names: the shelf six with the core's kin, and for the forge wiki its own plugin ahead of them. */
-export const unnamedFloorPlugins = (slug: string): readonly string[] =>
-  slug === BENCH_RECIPE ? [LARES_LARARIUM_FORGE_PLUGIN_URI, ...SHELF_FLOOR_PLUGINS] : SHELF_FLOOR_PLUGINS;
+/**
+ * WHAT A WIKI CARRIES STANDS ON ITS OWN RECORD, written once at its making from the word it was made under: the house's forge carries the
+ * forge plugin, and its library lays the shelves. A wiki runs under an id and a person may call it anything after, so nothing reads
+ * these off a slug.
+ */
+export const carriedFromMaking = (word: string): Pick<WikiRecipe, "floorPlugins" | "laysShelves"> =>
+  word === BENCH_RECIPE ? { floorPlugins: [LARES_LARARIUM_FORGE_PLUGIN_URI, ...SHELF_FLOOR_PLUGINS] }
+  : word === ORACLE_LIBRARY_RECIPE ? { laysShelves: true } : {};
+
+/** The fields a record says that in. A wiki gathered from two camps takes them from the camps. */
+export const CARRIED_FIELDS: readonly string[] = ["floor-plugins", "lays-shelves"];
 
 function parseFloorPlugins(raw: unknown): string[] {
   if (typeof raw !== "string") return parsePluginOfferings(raw);
@@ -578,7 +590,7 @@ export function parsePluginOfferings(raw: unknown): string[] {
  */
 export function recipeRecordFields(
   r: WikiRecipe,
-): { label: string; "bag-stack": string; "writable-bag": string; "plugin-offerings"?: string; "floor-plugins"?: string } {
+): { label: string; "bag-stack": string; "writable-bag": string; "plugin-offerings"?: string; "floor-plugins"?: string; "lays-shelves"?: "yes" } {
   const instance = new Set<SlotUri>(WIKI_SLOT_KINDS.map((k) => wikiSlotUri(r.wikiSlug, k)));
   const stack = [...expandRecipe(r)].reverse().filter((uri) => !instance.has(uri));
   return {
@@ -586,6 +598,7 @@ export function recipeRecordFields(
     "bag-stack": stack.join(" "),
     "writable-bag": defaultWritableSlot(r.wikiSlug),
     ...(r.floorPlugins?.length ? { "floor-plugins": r.floorPlugins.map((title) => /\s/.test(title) ? `[[${title}]]` : title).join(" ") } : {}),
+    ...(r.laysShelves ? { "lays-shelves": "yes" as const } : {}),
     ...(r.pluginOfferings?.length ? { "plugin-offerings": r.pluginOfferings.join(" ") } : {}),
   };
 }

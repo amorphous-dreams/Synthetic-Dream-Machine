@@ -134,7 +134,7 @@ async function shared(at: number) {
 
 test("RED the card ends a guest from a device that never seated them; whoever slept through it seals to the guest until it hears", async () => {
   const { phone, laptop, ben, kai, friend, store, group, closed } = await shared(90);
-  await expect(laptop.unseat(store, ben.id), "a device ends no seat another one gave").rejects.toThrow("no standing");
+  await expect(laptop.unseat(store, ben.id), "a device ends no seat another one gave").rejects.toThrow("seat-held-by-another");
   const file = { ...closed, missed: await laptop.eventsFor(closed.key) }, ended = await endGuest(seed(90), file, group, [store], ben.id);
   expect(ended.went, "the friend Ben let in leaves with him").toEqual([friend.id]);
   expect([...ended.news.keys()].sort()).toEqual([phone.id, laptop.id, kai.id].sort());

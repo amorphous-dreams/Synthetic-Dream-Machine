@@ -40,6 +40,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { hex, utf8Bytes } from "./crypto.js";
 import { houseKeeps } from "./house-canon.js";
 import { handleWord } from "./island.js";
+import { spellsId } from "./place-book.js";
 import { bagUri } from "./lar-uris.js";
 import { isFaceLabelRelation } from "./face-label.js";
 import { isFacePrivateSlug, WORKSPACE_NAME_RE } from "./workspace-name.js";
@@ -56,6 +57,11 @@ export const SHARE_CONFIG_FILE = "share.tid";
 /** One share entry: the slug it shares (a bag's or a wiki's), the read and write title lists, and its note. */
 export interface ShareEntry {
   readonly slug: string;
+  /**
+   * The id the wiki runs under, which a landing rests beside its maker's word as the file rests a face's key beside its name. THE ID
+   * DECIDES: a wiki its maker calls by another word stays this one, and an id that matches nothing waits and never falls back to the word.
+   */
+  readonly wiki?: string;
   readonly kind: "bag" | "wiki";
   /** A title list of face keys (and words that wait for a face), `*`, or empty. */
   readonly read: string;
@@ -350,6 +356,9 @@ export function householdShareEntries(entries: readonly ShareEntry[], household:
   return out;
 }
 
+/** The entries under the names their wikis run by: the id where a landing rested one, else the slug as typed. */
+export const sharesAsRun = (entries: readonly ShareEntry[]): ShareEntry[] => entries.map((entry) => entry.wiki === undefined ? entry : { ...entry, slug: entry.wiki });
+
 /** One grant the owner's hive owes a face: the bag, the face it delegates to, and the access. */
 export interface OwedGrant { /** The entry that owes it (`shareEntryKey`). */ readonly share?: string; readonly bag: string; readonly owner: number; readonly grantee: number; readonly access: "read" | "edit" }
 
@@ -385,6 +394,7 @@ export function shareEntryFields(entry: ShareEntry): Record<string, string> {
     title: shareEntryTitle(entry.slug, entry.kind, entry.owner), kind: entry.kind, read: entry.read, write: entry.write,
     ...(shareEntryWorkspace(entry) !== null ? { workspace: shareEntryWorkspace(entry)! } : {}),
     ...(entry.owner ? { owner: entry.owner } : {}),
+    ...(entry.wiki ? { wiki: entry.wiki } : {}),
     ...(shareEntryHandle(entry) !== null ? { handle: shareEntryHandle(entry)! } : {}),
     ...(entry.note ? { text: entry.note } : {}), type: "text/vnd.tiddlywiki",
   };
@@ -407,8 +417,8 @@ export function shareEntryOf(fields: Readonly<Record<string, unknown>>): ShareEn
   // A face-private slug reads as no entry: whatever a hand wrote under its title shares nothing.
   if (isFacePrivateSlug(slug)) return null;
   const note = str("text");
-  const workspace = str("workspace").trim(), owner = str("owner").trim() || titled, handle = str("handle").trim();
-  return { slug, kind: str("kind") === "wiki" ? "wiki" : "bag", read: str("read"), write: str("write"), ...(workspace ? { workspace } : {}), ...(owner ? { owner } : {}), ...(handle ? { handle } : {}), ...(note ? { note } : {}) };
+  const workspace = str("workspace").trim(), owner = str("owner").trim() || titled, handle = str("handle").trim(), wiki = str("wiki").trim();
+  return { slug, kind: str("kind") === "wiki" ? "wiki" : "bag", read: str("read"), write: str("write"), ...(workspace ? { workspace } : {}), ...(owner ? { owner } : {}), ...(spellsId(wiki) ? { wiki } : {}), ...(handle ? { handle } : {}), ...(note ? { note } : {}) };
 }
 
 /**
@@ -424,7 +434,7 @@ export function serializeShareFile(entries: readonly ShareEntry[], nameOf: Forme
   const sorted = [...entries].sort((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : (a.owner ?? "") < (b.owner ?? "") ? -1 : 1));
   return sorted.map((r) => {
     const f: Record<string, string> = { ...shareEntryFields(r), faces: spelled(r) };
-    const head = ["title", "kind", "read", "write", ...(f["workspace"] ? ["workspace"] : []), ...(f["owner"] ? ["owner"] : []), ...(f["handle"] ? ["handle"] : []), ...(f["faces"] ? ["faces"] : []), "type"].map((k) => `${k}: ${f[k] ?? ""}`).join("\n");
+    const head = ["title", "kind", "read", "write", ...(f["workspace"] ? ["workspace"] : []), ...(f["owner"] ? ["owner"] : []), ...(f["wiki"] ? ["wiki"] : []), ...(f["handle"] ? ["handle"] : []), ...(f["faces"] ? ["faces"] : []), "type"].map((k) => `${k}: ${f[k] ?? ""}`).join("\n");
     return `${head}\n\n${r.note ?? ""}\n`;
   }).join("---\n");
 }
@@ -472,3 +482,6 @@ export function reconcileShareEntries(file: readonly ShareEntry[] | null, held: 
   const remove = held.map(titleOf).filter((t) => !named.has(t));
   return { put, remove };
 }
+
+/** A seat a person ended here that another device's word holds: the card of the owner's face ends it, on each lock. No grantee where no face here wears the circle. */
+export interface SeatHeld { readonly slug: string; readonly kind: ShareEntry["kind"]; readonly owner: number; readonly grantee?: number; readonly circle: string; readonly locks: readonly string[] }

@@ -44,12 +44,15 @@ test("after a founding, a shared wiki reads and takes words for both people agai
   await put(ANA, "lar://diary/#Secret", "ana alone");
   const before = faces(), [ana, ben] = before.map((f) => f.key!);
   const entries: ShareEntry[] = [
-    { slug: "garden", kind: "wiki", owner: ana!, read: "", write: ben! },
+    // The door offers Ana her own word as the name Ben sees; she says yes to it here.
+    { slug: "garden", kind: "wiki", owner: ana!, read: "", write: ben!, handle: "garden" },
     { slug: "diary", kind: "wiki", owner: ana!, read: "", write: "" },
   ];
   for (const entry of entries) await layShareEntry(doors, entry);
   doors.file.write(shareFileText(doors, entries, before));
   await landShares(doors, before);
+  // The landing read each word in Ana's book, and the file keeps the id beside it.
+  expect(doors.file.read()!.match(/^wiki: id-/gm)).toHaveLength(2);
   await put(BEN, "lar://garden/#Bean", "ben plants a bean");
   expect(await read(BEN, "lar://diary/#Secret")).not.toContain("ana alone");
   await two.vessel.poolSettled();
@@ -83,7 +86,7 @@ test("after a founding, a shared wiki reads and takes words for both people agai
   // The card gives its first place to whoever comes first, so Ben now wears Ana's key: her pages open to nobody, and the line says why.
   const turned = await again(["ben", "ana"]);
   expect(keys()["ben"]).toBe(ana);
-  for (const face of [0, 1]) expect(await read(face, "lar://diary/#Secret")).not.toContain("ana alone");
+  for (const face of [1, 0]) expect(await read(face, "lar://diary/#Secret"), `${faces()[face]!.petname} reads the diary`).not.toContain("ana alone");
   expect(matchlessLine(doors, turned)).toContain("ben wears the key this file knows as ana");
 
   // Founded again with Ana first, everything stands as it stood.

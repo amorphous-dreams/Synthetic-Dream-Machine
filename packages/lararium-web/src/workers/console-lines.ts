@@ -82,6 +82,9 @@ export interface VesselConsoleCtx {
   /** THE GLASS'S BUILD TAKE, a hand act: the ceremony's password proved at the keeper, which reads the waiting build and admits it to
    *  hold keys. The page moves to it after. Absent where this host seats no keeper. */
   readonly buildTake?: () => Promise<unknown>;
+  /** ADMIT WHAT THIS PAGE RUNS, a hand act: its build, or the floor it mounts, each by a passphrase proved at the keeper, which read
+   *  that build or that floor's manifest itself. Absent where this host seats no keeper. */
+  readonly pulamaAdmit?: (root: "build" | "floor") => Promise<unknown>;
   /** THE GLASS'S REKEY, a hand act: the ceremony takes the current passphrase, then the new one twice, and the keeper moves every
    *  custody tree the current one opens. Absent where this host seats no keeper. */
   readonly rekey?: () => Promise<unknown>;
@@ -206,6 +209,12 @@ export function vesselConsoleLines(ctx: VesselConsoleCtx): ConsoleVerbLine[] {
       waits: () => ctx.buildTake === undefined ? ["hand-needs-keeper", "this vessel seats no keeper, so no password proof stands behind a hand act here"] : null,
       run: async () => ctx.buildTake!(),
     },
+    ...(["build", "floor"] as const).map((root): ConsoleVerbLine => ({
+      path: ["pulama", "admit", ...(root === "floor" ? ["floor"] : [])],
+      summary: `let ${root === "floor" ? "the floor this page mounts" : "the build this page runs"} hold your keys, as a hand act: the ceremony takes your passphrase, and the keeper admits only what it read itself`,
+      waits: () => ctx.pulamaAdmit === undefined ? ["hand-needs-keeper", "this vessel seats no keeper, so no password proof stands behind a hand act here"] : null,
+      run: async () => ctx.pulamaAdmit!(root),
+    })),
     {
       path: ["vault", "rekey"],
       summary: "change this browser's passphrase, as a hand act: the ceremony takes your current passphrase and the new one twice, and the keeper moves every custody tree the current one opens",

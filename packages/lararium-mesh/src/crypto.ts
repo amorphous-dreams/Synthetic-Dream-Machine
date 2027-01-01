@@ -233,7 +233,7 @@ export function carrierHash(body: string, meta?: string): string {
  */
 const BASE32_ALPHABET = "abcdefghijklmnopqrstuvwxyz234567";
 
-function base32Encode(bytes: Uint8Array): string {
+export function base32Encode(bytes: Uint8Array): string {
   let bits = 0;
   let value = 0;
   let output = "";

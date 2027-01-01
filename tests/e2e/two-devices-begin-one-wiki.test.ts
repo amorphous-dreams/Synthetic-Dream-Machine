@@ -3,6 +3,7 @@
  * page either wrote into its canon reads on both.
  *
  *   G1  each device makes a wiki called "garden" alone and moves a page into its canon: both pages read on both devices
+ *   G1b each writes a page of one title in its garden: both wordings read on both devices, one of them as a draft
  *   G2  each makes a bag called "satchel" alone and moves a page into it: one document answers on both, holding both pages
  *   G3  each rotates the garden's canon alone and moves a page into the fresh one: both devices name one successor, both pages
  *       read there, and the pages of the canon before it still read beneath
@@ -22,6 +23,7 @@ const SLUG = "garden", MEET_MS = 120_000;
 const CANON = `lar:///ha.ka.ba/bags/${SLUG}`, SATCHEL = "lar:///ha.ka.ba/bags/satchel";
 const said = (r: CliResult): string => `${r.stdout}\n${r.stderr}`.trim();
 const data = (r: CliResult): Record<string, unknown> => (r.json?.["data"] ?? {}) as Record<string, unknown>;
+const SOUP = "lar:///t.begun.apart/soup";
 const uri = (side: Side, name: string): string => `lar:///t.begun.apart/${name}-${side.toLowerCase()}`;
 const words = (side: Side, name: string): string => `${side} wrote ${name}`;
 
@@ -92,6 +94,7 @@ describe.skipIf(!stagedTarget)("two devices of one face begin one wiki apart, th
         const wiki = await act(side, "wiki", "init", SLUG);
         expect(wiki["status"], `CONTROL: ${side} heard of no garden before it made one`).toBe("minted");
         await writeInto(side, CANON, "canon-page");
+        await act(side, "put", `title=${wikiTitle(SLUG, SOUP)}`, `text=${words(side, "soup")}`, "create=true", `fields=${JSON.stringify({ type: "text/plain" })}`);
         const bag = await act(side, "lar:///carriage.bag.creates", `bag=${SATCHEL}`, "yes=true");
         expect(bag["alreadyStood"], `CONTROL: ${side} heard of no satchel before it made one`).toBeUndefined();
         await writeInto(side, SATCHEL, "satchel-page");
@@ -100,8 +103,24 @@ describe.skipIf(!stagedTarget)("two devices of one face begin one wiki apart, th
     });
 
     test("G1: both pages read in one garden on both devices", async () => {
-      await bothRead(["canon-page"]);
-      expect(made.B?.canon, "both devices began one document").toBe(made.A?.canon);
+      await bothRead(["canon-page"]).catch((error: unknown) => {
+        for (const side of SIDES) console.log(`${side} says:\n${house(side).bootLog().split("\n").filter((line) => /\[(wikis|canon|labels|book)\]/.test(line)).slice(-12).join("\n")}`);
+        throw error;
+      });
+      expect(made.B?.canon, "CONTROL: each device began a garden of its own").not.toBe(made.A?.canon);
+      const names = async (side: Side): Promise<unknown> => (await act(side, "wiki", "init", SLUG))["wikiDocUrl"], [onA, onB] = [await names("A"), await names("B")];
+      expect(onB, "one garden answers the word on both devices").toBe(onA);
+      expect([made.A?.canon, made.B?.canon], "the garden they share gathers the two, and takes the place of neither").not.toContain(onA);
+    });
+
+    test("G1b: a page both wrote under one title keeps both wordings on each device: one shows, and the other stands as a draft beside it", async () => {
+      const read = async (side: Side): Promise<readonly string[]> => {
+        const shown = await page(side, SOUP), beside = said(await house(side).cli(["get", `title=${wikiTitle(SLUG)}`, "filter=[has[draft.of]]", "fields=title,text"]));
+        return SIDES.map((one) => words(one, "soup")).filter((wording) => wording === shown || beside.includes(wording));
+      };
+      const both = SIDES.map((one) => words(one, "soup")), at = await meet(async () => ({ A: await read("A"), B: await read("B") }), (now) => JSON.stringify(now) === JSON.stringify({ A: both, B: both }));
+      expect(at).toEqual({ A: both, B: both });
+      expect([await page("A", SOUP), await page("B", SOUP)], "a page shows on both").not.toContain(null);
     });
 
     test("G2: one satchel answers on both devices, holding both pages", async () => {

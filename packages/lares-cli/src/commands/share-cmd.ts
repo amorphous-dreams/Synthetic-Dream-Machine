@@ -23,8 +23,8 @@
  * (`share-apply`): each lit grantee takes the bag's entry by reference and a delegation from the owner's hive, and a grant whose
  * face stands shut waits behind an opaque flag until it lights.
  *
- * A WIKI'S SHARE RIDES A PRIVATE CABAL (cabal-realm#/the-working-layer): the landing founds (once) a cabal realm of the faces the
- * entry names, whose working layer (the wiki's shared working layer, one CRDT) every member face syncs. `workspace=<name>` rests
+ * A WIKI'S SHARE SEATS PEOPLE ON A LOCK: the landing seats each face the entry names on the lock of the wiki's working layer, one CRDT
+ * every named face syncs. It founds no realm. `workspace=<name>` rests
  * the working layer's plaintext mirror in the operator-configured directory the host shim binds at `/lar/workspaces/<name>`, else
  * under `<root>/realms/<pet name>/wikis/<slug>`. The daemon wiki refuses (`share-face-private`).
  *
@@ -52,6 +52,7 @@ import {
 import { calledOf } from "@lararium/mesh/handed-wiki";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { ensureRealmLabel, handCodeOf, handRefusalOf, readOwnHand } from "@lararium/node";
+import type { SeatHeld } from "@lararium/mesh/share-config";
 import type { ParsedArgs } from "../parse-args.js";
 import { LIVE_SHARE_DOORS, demotedLine, formerFace, landShares, layShareEntry, shareFileText, sharedWord, shareWho, type ShareDoors } from "../share-doors.js";
 
@@ -136,6 +137,52 @@ export function shareListLines(entries: readonly ShareEntry[], faces: readonly S
   return out;
 }
 
+/** What other devices did to the seats this device's lines name, and what a hand still owes: one line each. */
+export function seatsElsewhereLines(applied: Record<string, unknown> | null, faces: readonly ShareFace[]): string[] {
+  type Seat = { slug: string; kind?: string; grantee: number; whole?: boolean };
+  const seats = (key: string): Seat[] => Array.isArray(applied?.[key]) ? applied[key] as Seat[] : [];
+  const word = ({ slug }: Seat): string => slug.slice(slug.lastIndexOf("/") + 1), line = (seat: Seat, rest: string): string => `\`lares ${seat.kind ?? "wiki"} share ${word(seat)} ${rest}\``;
+  const called = ({ grantee }: Seat): string => faces.find((f) => f.handleIndex === grantee)?.petname ?? `h${grantee}`;
+  return [
+    ...seats("endedElsewhere").map((seat) => `another device ended ${shareWho(faces, seat.grantee)}'s seat on ${word(seat)}, and it stays ended; to give it back, run ${line(seat, `read=${called(seat)}`)}`),
+    ...seats("endingsOwed").map((seat) => `${shareWho(faces, seat.grantee)} still reads ${word(seat)}, though config/${SHARE_CONFIG_FILE} names them there no more; to end that seat, run ${line(seat, seat.whole ? "remove=true" : `read-remove=${called(seat)}`)}`),
+    ...(Array.isArray(applied?.["unlisted"]) ? applied["unlisted"] as string[] : []).map((slug) => `${slug.slice(slug.lastIndexOf("/") + 1)} left config/${SHARE_CONFIG_FILE}, and this device lost its note of whom it let in, so they may read it yet; name each of them in a share line, then run that line with remove=true`),
+    ...(Array.isArray(applied?.["unremembered"]) ? applied["unremembered"] as string[] : []).map((slug) => `this device lost its note of whom it let into ${slug.slice(slug.lastIndexOf("/") + 1)}, so it lets nobody in there; to share it with everyone its line names, name one of them in a share line again`),
+  ];
+}
+
+/** Each seat of one share that answers to the owner's card alone. */
+const heldSeats = (applied: Record<string, unknown> | null, share: string): SeatHeld[] =>
+  (Array.isArray(applied?.["cardEnds"]) ? applied["cardEnds"] as SeatHeld[] : []).filter((one) => one.slug === share);
+
+/**
+ * THE DEVICE THAT GAVE A SEAT ENDS IT, with the same line and no card. The card serves where that device cannot answer: it stays in its
+ * drawer until a line says `card=true`. Then this asks for it, ends each seat, and answers whether they left.
+ */
+async function endHeldSeats(doors: ShareDoors, faces: readonly ShareFace[], held: readonly SeatHeld[], what: string, line: string, card: boolean): Promise<boolean> {
+  const who = held.map((one) => one.grantee === undefined ? "somebody no face here answers to" : shareWho(faces, one.grantee)).join(", ");
+  if (!card) {
+    doors.err(`  ${who} can still open ${what}: another of your devices let them in, and its word still stands.`);
+    doors.err(`  On that device, run: ${line}`);
+    doors.err(`  If that device got lost or never wakes, your recovery card ends it from here: ${line} card=true`);
+    return false;
+  }
+  doors.out(`  Another of your devices let ${who} into ${what}. Your recovery card ends that: type the whole card, or two of its three sheets.`);
+  if (!doors.endByCard) { doors.err("  no card reader stands here; run the same line at your own terminal."); return false; }
+  try {
+    const ended = await doors.endByCard(held, `${line} card=true`), went = ended.reduce((sum, one) => sum + one.went, 0);
+    doors.out(`  ended by your card: ${who}.${ended.some((one) => one.others) ? " Your other devices stop once each one meets this device; until then they go on writing words the guest can open." : ""} What they read already stays with them.`);
+    if (went > 0) doors.out(`  ${went} other seat(s) those had given left with them.`);
+    return true;
+  } catch (e) { doors.err(`  ${e instanceof Error ? e.message : String(e)}`); return false; }
+}
+
+/** The faces whose seats a landing ended, or null where it ended none. */
+const whoLeft = (applied: Record<string, unknown> | null, faces: readonly ShareFace[], share: string): string | null => {
+  const left = (Array.isArray(applied?.["left"]) ? applied["left"] as Array<{ slug?: unknown; grantee?: unknown }> : []).flatMap((one) => one.slug === share && typeof one.grantee === "number" ? [shareWho(faces, one.grantee)] : []);
+  return left.length > 0 ? left.join(", ") : null;
+};
+
 export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DOORS): (args: ParsedArgs) => Promise<number> {
   return async (args) => {
     const text = doors.file.read();
@@ -154,6 +201,8 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
       return 0;
     }
     const slug = args.positional[0];
+    const byCardAsked = args.flags["card"] === true;
+    const lineTyped = ["lares", kind, "share", slug ?? "", ...Object.entries(args.options).map(([k, v]) => `${k}=${/^[\w.*-]+$/.test(String(v)) && v !== "*" ? v : `'${v}'`}`), ...Object.entries(args.flags).filter(([k, v]) => v === true && k !== "card").map(([k]) => `${k}=true`)].join(" ");
     if (!slug) { doors.err(`lares ${kind} share: name the ${kind} (\`lares ${kind} share <${kind}> read=<names> [write=<names>]\`), or list=true`); return 2; }
     // A SHARE IS A PERSON'S ACT (sealed-store#/the-share-config): the gate reads the hand behind this run off its own branch, so
     // an AI seat and a chain nothing attests alike write no entry, in the file or the vessel state. A mark alone decides nothing.
@@ -189,12 +238,54 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
       return 0;
     }
     if (args.flags["remove"] === true) {
-      if (!standing) { doors.err(`lares ${kind} share: no entry stands for ${slug}; nothing to unshare`); return 2; }
+      if (!standing) {
+        // A SHARE THE FILE LOST still seats whom it gave: the vessel remembers them, and this line names the share to end.
+        const lost = shareEntryKey({ slug, ...(owner ? { owner } : {}) }), unshare = () => doors.verb("share-apply", { faces: faces.map((f) => ({ ...f })), unshare: [lost], kind }).catch(() => null);
+        let ended = await unshare();
+        // The vessel says which share the word led to, its maker in front; each answer names the share so.
+        const among = Array.isArray(ended?.["unsharesAmong"]) ? ended["unsharesAmong"] as string[] : [], met = Array.isArray(ended?.["unshares"]) ? ended["unshares"] as string[] : [], share = met[0] ?? lost;
+        if (among.length > 0) {
+          const makers = among.map((one) => faces.find((f) => f.key !== null && one.startsWith(`${f.key}/`))).flatMap((f) => f ? [`owner=h${f.handleIndex} (${shareWho(faces, f.handleIndex)})`] : []);
+          doors.err(`lares ${kind} share: ${among.length} faces here each shared a ${slug} the file lost, so this line ended none; name whose: ${makers.join(", ")}`); return 2;
+        }
+        const sits = (): boolean => Array.isArray(ended?.["standing"]) && ended["standing"].includes(share);
+        const byCard = heldSeats(ended, share);
+        if (byCard.length > 0) {
+          const first = whoLeft(ended, faces, share), byHand = await endHeldSeats(doors, faces, byCard, slug, lineTyped, byCardAsked);
+          if (byHand) ended = await unshare();
+          // ONLY A LANDING THAT FINDS NOBODY LEFT says so: one that answered nothing, or names a seat still held, leaves the line to run once more.
+          if (!byHand || ended === null || heldSeats(ended, share).length > 0 || sits()) {
+            if (first !== null) doors.err(`  ${first} left already.`);
+            doors.err(`lares ${kind} share: ${byHand ? `this device could not confirm that everybody left ${slug}` : `whoever your other device let in still reads ${slug}`}. To try again: ${lineTyped}`);
+            return 1;
+          }
+          doors.out(`share: ${kind} ${slug} unshared; config/${SHARE_CONFIG_FILE} held no entry for it, and the seats it had given end`);
+          return 0;
+        }
+        if (ended === null || sits()) {
+          doors.err(`lares ${kind} share: config/${SHARE_CONFIG_FILE} holds no entry for ${slug}, and ${ended === null ? "no vessel answered to say whom it still seats" : "whom it let in still reads it while a face of that share stands shut here"}. To try again: ${lineTyped}`); return 1;
+        }
+        const layers = Array.isArray(ended?.["workingLayers"]) ? ended["workingLayers"] as Array<{ removed?: unknown }> : [], left = layers.some((w) => Array.isArray(w.removed) && w.removed.length > 0);
+        if (Number(ended?.["revoked"] ?? 0) > 0 || left) { doors.out(`share: ${kind} ${slug} unshared; config/${SHARE_CONFIG_FILE} held no entry for it, and the seats it had given end`); return 0; }
+        doors.err(`lares ${kind} share: no entry stands for ${slug}; nothing to unshare`); return 2;
+      }
       if (standing.kind !== kind) { doors.err(`lares ${kind} share: ${slug} stands shared as a ${standing.kind} entry; unshare it through its door (\`lares ${standing.kind} share ${slug} remove=true\`)`); return 2; }
       // THE UNSHARE TAKES THE LANDED GRANTS BACK, with the entry still standing in the vessel state (the landing reads it
       // there): the owner's hive revokes each reader the entry delegated to. A grant it cannot revoke here (an owner or grantee
       // face stands shut) still reads, so the door refuses to answer "unshared", names the slug, and leaves the entry where it stands.
-      const taken = await doors.verb("share-apply", { faces: faces.map((f) => ({ ...f })), unshare: [shareEntryKey(standing)] });
+      const unshare = () => doors.verb("share-apply", { faces: faces.map((f) => ({ ...f })), unshare: [shareEntryKey(standing)], kind });
+      let taken = await unshare();
+      const byCard = heldSeats(taken, shareEntryKey(standing));
+      if (byCard.length > 0) {
+        if (!await endHeldSeats(doors, faces, byCard, slug, lineTyped, byCardAsked)) {
+          const gone = whoLeft(taken, faces, shareEntryKey(standing));
+          if (gone !== null) doors.err(`  ${gone} left already, though config/${SHARE_CONFIG_FILE} still names them; no landing gives a seat back until a read= line names them.`);
+          doors.err(`lares ${kind} share: ${slug} stays shared with whoever your other device let in; the entry stays in config/${SHARE_CONFIG_FILE}. To try again: ${lineTyped}`);
+          return 1;
+        }
+        taken = await unshare();
+        if (taken === null) { doors.err(`lares ${kind} share: your card ended those seats, and no vessel answered to say the rest left ${slug}; the entry stays. To finish: ${lineTyped}`); return 1; }
+      }
       const stillReads = Array.isArray(taken?.["standing"]) ? taken["standing"] as string[] : [];
       if (stillReads.includes(shareEntryKey(standing))) {
         doors.err(`lares ${kind} share: ${slug} stays shared. A grant its entry landed still reads, and this vessel cannot revoke it while the owner's face or a grantee's face stands shut here.`);
@@ -216,7 +307,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     // workspace, the owner) stands as the entry held it. The same line run again writes the same entry.
     const prior = standing?.kind === kind ? standing : undefined;
     const removing = args.options["read-remove"] !== undefined || args.options["write-remove"] !== undefined;
-    if (removing && !prior) { doors.err(`lares ${kind} share: no entry stands for ${slug}; read-remove= and write-remove= take names out of a standing entry`); return 2; }
+    if (removing && !prior) { doors.err(`lares ${kind} share: no entry stands for ${slug}; read-remove= and write-remove= take names out of a standing entry. If another device of yours shared it, run this line there`); return 2; }
     let read: string, write: string;
     try {
       const keysOf = (option: string, standing: string): string => faceKeysOf(args.options[option] ?? "", faces, parseShareFilter(standing).names, unread);
@@ -232,14 +323,20 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     if (!published && args.options["handle"] !== undefined) { doors.err(`lares ${kind} share: handle= publishes a name for a wiki you made; ${kind === "bag" ? "a bag" : `"${slug}"`} takes none`); return 2; }
     const told = !published ? undefined : args.options["handle"] ?? prior?.handle ?? (prior === undefined ? await doors.askName?.(slug) : undefined);
     const handle = told?.trim() || undefined;
-    const entry: ShareEntry = { slug, kind, read, write, ...(handle ? { handle } : {}), ...(workspace ? { workspace } : {}), ...(owner ?? prior?.owner ? { owner: (owner ?? prior?.owner)! } : {}), ...(note ? { note } : {}) };
+    const entry: ShareEntry = { slug, kind, read, write, ...(prior?.wiki ? { wiki: prior.wiki } : {}), ...(handle ? { handle } : {}), ...(workspace ? { workspace } : {}), ...(owner ?? prior?.owner ? { owner: (owner ?? prior?.owner)! } : {}), ...(note ? { note } : {}) };
     // The entry keeps its place in the file, so a line that changes nothing writes the very bytes it read.
     const next = (prior ? entries.map((r) => (r === prior ? entry : r)) : [...entries, entry]).filter((r) => !orphans.includes(r));
     try { serializeShareFile(next); } catch (e) { doors.err(`lares ${kind} share: ${e instanceof Error ? e.message : String(e)}`); return 2; }
     const unchanged = prior !== undefined && serializeShareFile([prior]) === serializeShareFile([entry]);
     // A NAME TAKEN OUT TAKES ITS GRANT BACK: each face the standing entry reads for (or writes for) that the narrowed entry leaves out
     // rides the landing as a retraction, and the owner's hive revokes its landed grant (a demoted writer's read lands again).
-    const retract = prior ? retractedFaces(prior, entry, faces) : [];
+    // A name this line takes out ends there too where the file had lost it: its seat may stand yet.
+    // With the card, a writer an earlier line took out may hold the pen yet by another device's word.
+    const takenFrom = (option: "read-remove" | "write-remove", list: "read" | "write"): number[] => {
+      const names = parseShareFilter(faceKeysOf(args.options[option] ?? "", faces, prior ? parseShareFilter(prior[list]).names : [], unread)).names, stand = resolveShare({ bag: shareEntryBag(entry), entries: [entry], faces })[list];
+      return faces.filter((f) => f.key !== null && f.key !== entry.owner && names.includes(f.key) && !stand.includes(f.handleIndex)).map((f) => f.handleIndex);
+    };
+    const retract = prior ? [...new Set([...retractedFaces(prior, entry, faces), ...takenFrom("read-remove", "read"), ...(byCardAsked ? takenFrom("write-remove", "write") : [])])] : [];
     // THE FILE FOLLOWS THE DOOR: the entry rests in the file only after the vessel took it (or none stands), so a refusal leaves the bytes as they were.
     if (published && (prior === undefined || (prior.handle ?? null) !== (entry.handle ?? null))) {
       const word = calledOf({ word: slug, ...(handle ? { handle } : {}) });
@@ -264,16 +361,24 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
       return 0;
     }
     // THE OPERATOR'S HAND LANDS IT: each lit grantee takes the entry by reference and a delegation from the owner's hive.
-    const applied = await landShares(doors, faces, retract.length > 0 ? { retract: retract.map((grantee) => ({ slug: shareEntryKey(entry), grantee })) } : undefined);
+    // EACH FACE THIS LINE NAMES takes its seat afresh, though another device ended it since.
+    const typedNow = ["read", "write"].map((option) => parseShareFilter(faceKeysOf(args.options[option] ?? "", faces, parseShareFilter(option === "read" ? entry.read : entry.write).names, unread))), namesNow = (key: string | null): boolean => typedNow.some((t) => t.all || (key !== null && t.names.includes(key)));
+    const pairs = (of: readonly number[]): Array<{ slug: string; grantee: number }> => of.map((grantee) => ({ slug: shareEntryKey(entry), grantee })), afresh = faces.filter((f) => namesNow(f.key)).map((f) => f.handleIndex);
+    let applied = await landShares(doors, faces, { ...(retract.length > 0 ? { retract: pairs(retract) } : {}), ...(afresh.length > 0 ? { afresh: pairs(afresh) } : {}) });
+    const byCard = heldSeats(applied, shareEntryKey(entry));
+    // THE CARD ENDS THE WHOLE SEAT, so a writer this line turns reader takes the smaller one afresh. Without it this device's own word
+    // ends all the same, and the file says so: a seat given back here would hold the guest against the device that let them in.
+    const heldOn = retract.length > 0 && byCard.length > 0 && !await endHeldSeats(doors, faces, byCard, slug, lineTyped, byCardAsked);
+    if (retract.length > 0 && byCard.length > 0 && !heldOn) applied = await landShares(doors, faces, { retract: pairs(retract), afresh: pairs([...new Set([...afresh, ...retract])]) });
     if (retract.length > 0 && applied !== null) {
       const still = (Array.isArray(applied["stillGranted"]) ? applied["stillGranted"] as Array<{ slug?: unknown; grantee?: unknown }> : [])
-        .filter((g) => g.slug === shareEntryKey(entry) && typeof g.grantee === "number").map((g) => g.grantee as number);
+        .filter((g) => g.slug === shareEntryKey(entry) && typeof g.grantee === "number" && !(heldOn && byCard.some((one) => one.grantee === g.grantee))).map((g) => g.grantee as number);
       if (still.length > 0) {
         // THE ENTRY STANDS AS IT STOOD: the file and the vessel state take the standing entry back, its grants land again, and
         // the same line retries once the faces stand lit.
         if (text !== null) doors.file.write(text);
         await layShareEntry(doors, prior!, entry);
-        await landShares(doors, faces);
+        await landShares(doors, faces, { afresh: pairs(still) });
         const label = (i: number): string => shareWho(faces, i);
         for (const i of still) doors.err(`lares ${kind} share: ${label(i)} still reads ${slug}: the grant its entry landed stands, and this vessel cannot revoke it while the owner's face or that face stands shut here.`);
         doors.err(`  The entry stands as it stood in config/${SHARE_CONFIG_FILE} and the vessel state. Light the faces (\`lares pulama light N\`), then run the same line again.`);
@@ -282,10 +387,11 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
       doors.out(echo);
       doors.out(`  revoked: ${Number(applied["retracted"] ?? 0)} grant(s) the names this line took out had landed`);
     } else if (retract.length > 0) doors.out(echo);
-    let unhandedSeats = 0;
+    let unhandedSeats = heldOn ? 1 : 0;
     // A FACE THAT LOST ITS PEN names itself: it reads the wiki on, and its writes refuse from this landing.
     const demoted = demotedLine(applied, faces);
     if (demoted !== null) doors.out(`  ${demoted}`);
+    for (const line of seatsElsewhereLines(applied, faces)) doors.out(`  ${line}`);
     if (applied !== null) {
       const pending = Number(applied["pending"] ?? 0);
       doors.out(`  landed: ${Number(applied["granted"] ?? 0)} grant(s)`
@@ -319,11 +425,13 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
         const key = faces.find((f) => f.handleIndex === w["owner"])?.key;
         if (typeof w["slug"] === "string" && key) landedOwners.set(w["slug"], key);
       }
-      const owned = next.map((r) => (r.kind === "wiki" && !r.owner && landedOwners.has(r.slug) && !next.some((o) => o.slug === r.slug && o.owner === landedOwners.get(r.slug)) ? { ...r, owner: landedOwners.get(r.slug)! } : r));
-      if (owned.some((r, i) => r !== next[i])) {
+      // The landing may have rested each wiki's id in the file (`landShares`), so the owners join the entries it holds.
+      const rested = parseShareFile(doors.file.read()!);
+      const owned = rested.map((r) => (r.kind === "wiki" && !r.owner && landedOwners.has(r.slug) && !rested.some((o) => o.slug === r.slug && o.owner === landedOwners.get(r.slug)) ? { ...r, owner: landedOwners.get(r.slug)! } : r));
+      if (owned.some((r, i) => r !== rested[i])) {
         doors.file.write(shareFileText(doors, owned, faces));
         // ...AND IN THE VESSEL STATE, which share-apply reads: the file reaches it only at the vessel's next boot.
-        for (const [i, r] of owned.entries()) if (r !== next[i]) await layShareEntry(doors, r, next[i]);
+        for (const [i, r] of owned.entries()) if (r !== rested[i]) await layShareEntry(doors, r, rested[i]);
       }
       for (const w of Array.isArray(applied["waiting"]) ? applied["waiting"] as string[] : []) doors.out(`  waits: "${said(w)}" names no face here`);
       for (const unownedKey of Array.isArray(applied["unowned"]) ? applied["unowned"] as string[] : []) {

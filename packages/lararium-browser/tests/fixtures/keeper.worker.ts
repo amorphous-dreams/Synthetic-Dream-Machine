@@ -17,6 +17,8 @@ const keeper = standBrowserKeeper({
   readBuild: async (image) => image.startsWith("ab".repeat(8)) || (image.startsWith("ef") && !cleared.has(image) && cleared.add(image)) ? { ok: true, image, files: 1 }
     : image === "cd".repeat(32) ? { ok: true, image: "ef".repeat(32), files: 1 }
     : { ok: false, reading: "bundle-closure-absent", why: "no such build rests here" },
+  // A STAND-IN SHELF OF FLOORS: one manifest rests here, and no other.
+  readFloor: async (manifest) => manifest === "d1".repeat(32) ? { ok: true } : { ok: false, why: "no such manifest rests here" },
   readRoute: (ask, port) => new Promise((resolve) => {
     port.onmessage = (e: MessageEvent) => {
       const said = (e.data as { passphrase?: unknown } | null)?.passphrase;

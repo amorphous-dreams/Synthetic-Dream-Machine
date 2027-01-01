@@ -36,13 +36,14 @@ import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { HERM_WIKI_SLUG, isHermWiki, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { DAEMON_SHELF_SLUG, FACE_ROOT_SHELVES, FACE_UNNAMED_SHELVES, faceSegmentRefusal, isPrivateProjectionSlug, LABEL_SHELF_CLASS, realmRoot, REALM_PLANES, REALMS_PROJECTION_DIR } from "./bag-paths.js";
+import { folderWordOf } from "./folder-marks.js";
 import { commitRealmMove, retagRealmAuthor } from "./pool-tree.js";
 
 /** The folder, under the house's `config/`, the realm labels rest in. */
 export const REALM_LABELS_DIR = "realm-labels";
 export const REALM_LABEL_SCHEMA = "lar-realm-label";
 
-/** One wiki a label holds, by its slug. */
+/** One wiki a label holds, by its folder's word: each act here takes a wiki's id as well, and writes the word (`folder-marks`). */
 export interface RealmLabelRealm {
   readonly slug: string; readonly owner?: string;
   /** A wiki another house's face handed over: the word its maker made it under, and the maker's relation. Together they compute `slug`. */
@@ -209,7 +210,8 @@ export function nameRealm(projections: string, petName: string, opts: { readonly
  * it leaves that label and joins this one, and its folders follow at the next quiet point (`settleRealmMoves`). The daemon wiki
  * holds one face's memory and joins none.
  */
-export function placeInRealm(projections: string, petName: string, wiki: { readonly slug: string }): RealmLabel {
+export function placeInRealm(projections: string, petName: string, named: { readonly slug: string }): RealmLabel {
+  const wiki = { slug: folderWordOf(projections, named.slug) };
   if (!WIKI_WORD.test(wiki.slug)) throw new RealmRefused("realm-slug-malformed", `a wiki slug reads a-z, 0-9, '_', '-' (no dot: a dot blurs the authority into DNS), never ${JSON.stringify(wiki.slug)}`);
   if (isPrivateProjectionSlug(wiki.slug)) throw new RealmRefused("realm-slug-private", `"${wiki.slug}" holds one face's memory, which rests in that face's root (faces/<pet name>/): it joins no realm`);
   const labels = readRealmLabels(projections);
@@ -231,7 +233,7 @@ const wikiOwnerIn = (labels: readonly RealmLabel[], slug: string): string | unde
   labels.flatMap((l) => l.realms).find((r) => r.slug === slug)?.owner;
 
 /** The face that founded a wiki, by the pet name its realm label carries; undefined where no label names one. */
-export const wikiOwnerOf = (projections: string, slug: string): string | undefined => wikiOwnerIn(readRealmLabels(projections), slug);
+export const wikiOwnerOf = (projections: string, slug: string): string | undefined => wikiOwnerIn(readRealmLabels(projections), folderWordOf(projections, slug));
 
 /**
  * THE FACE THAT FOUNDED A WIKI, written on the realm label that holds it (one minted now where none does). A wiki the place holds
@@ -298,7 +300,8 @@ export interface RealmEnsured { readonly label: RealmLabel; readonly minted: boo
  * house's face handed over (`handed`) takes `<maker>-<word>` for its default, and its label keeps the word and the maker its slug
  * computes from.
  */
-export function ensureRealmLabel(projections: string, slug: string, handed?: { readonly word: string; readonly maker: string; readonly name: string }): RealmEnsured {
+export function ensureRealmLabel(projections: string, named: string, handed?: { readonly word: string; readonly maker: string; readonly name: string }): RealmEnsured {
+  const slug = folderWordOf(projections, named);
   const labels = readRealmLabels(projections);
   const holder = labels.find((l) => l.realms.some((r) => r.slug === slug) || l.bags.includes(slug));
   if (holder !== undefined) return { label: holder, minted: false };

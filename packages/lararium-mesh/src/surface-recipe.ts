@@ -47,7 +47,7 @@ import type { DocumentFacet, FacetLayer, SessionDocumentFacets } from "./session
 import {
   CROSSROADS_BAG, CROSSROADS_WIKI_SLUG, FLOOR_BAG, expandRecipe, recipeFromRecord, wikiBagUri, wikiCanonOf, wikiSlotKindOf,
   type SlotUri, type WikiRecipe, type WikiSlotKind,
-  unnamedFloorPlugins,
+  SHELF_FLOOR_PLUGINS,
 } from "./wiki-recipe.js";
 
 /** The live slots that hold a document. `temp` holds none: it stays in the island's memory. */
@@ -198,8 +198,7 @@ export type WikiRecipeDerivation =
 export function deriveWikiRecipe(input: { slug: string; record: LarTiddlerRecord | null | undefined; canonUrl: string | null }): WikiRecipeDerivation {
   if (!input.canonUrl) return { ok: false, cause: "no-such-bag", detail: wikiBagUri(input.slug) };
   if (!input.record || input.record.meta?.deleted === true) {
-    const floorPlugins = unnamedFloorPlugins(input.slug);
-    return { ok: true, recipe: { wikiSlug: input.slug, ...(floorPlugins.length ? { floorPlugins } : {}) }, source: "floor" };
+    return { ok: true, recipe: { wikiSlug: input.slug, floorPlugins: SHELF_FLOOR_PLUGINS }, source: "floor" };
   }
   if (typeof input.record.tiddler["bag-stack"] !== "string") {
     return { ok: false, cause: "record-unparsable", detail: `torn bag-stack: ${input.slug}` };
@@ -249,9 +248,9 @@ export async function resolveRecipePluginCids(
     (checked.ok ? sound : voided).push(cid);
   }
   if (voided.length > 0) inputs.onPromotedVoided?.(recipe.wikiSlug, voided);
-  // EVERY ENGINE OF A WIKI MOUNTS THE SAME FLOOR SET: the selection itself adds the plugins every wiki takes (`unnamedFloorPlugins`),
+  // EVERY ENGINE OF A WIKI MOUNTS THE SAME FLOOR SET: the selection itself adds the plugins every wiki takes (`SHELF_FLOOR_PLUGINS`),
   // so a caller that hands a bare `{ wikiSlug }` (each vessel's daemon island) and a record that names its own list both carry them.
-  const wanted = [...new Set([...unnamedFloorPlugins(recipe.wikiSlug), ...(recipe.floorPlugins ?? [])])];
+  const wanted = [...new Set([...SHELF_FLOOR_PLUGINS, ...(recipe.floorPlugins ?? [])])];
   const chosen = mounted.optional.filter((b) => wanted.includes(b.id));
   const missingFloorPlugins = wanted.filter((id) => !chosen.some((b) => b.id === id));
   // A floor plugin the recipe names and no floor offers leaves whatever it runs silent, so every engine of the wiki names it.

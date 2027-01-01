@@ -13,6 +13,7 @@
  * Meme: lar:///ha.ka.ba/lararium/keyhive/operator-daemon-behavior
  */
 
+import { ownEntry, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
 import { repoReach } from "@lararium/mesh/repo-wear";
 import {
   makeDaemonBehavior, makeWhereReactor,
@@ -21,7 +22,7 @@ import {
   makeDraftReactor,
   makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions, VERB_SURFACE,
   makeWikiFilterReactor, canonFromTheHerm, drawnInTheHerm, makeTiddlerGetReactor, makeWikiRenderReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeTiddlerPutReactor, makeTiddlerDeleteReactor, makeTiddlerRenameReactor, makeCourseLeaveReactor, makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, makeEwerPourReactor, makeFilterWatchReactor,
-  makeOracleCastReactor, ORACLE_CALL_SEATS, makeCallReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, addressBookFor, foldedDoorArgs, type FaceWikis, statusByAddress, renderByAddress, makeMsgReactor, MSG_CALL_SEATS,
+  nameWikis, makeOracleCastReactor, ORACLE_CALL_SEATS, makeCallReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, addressBookFor, foldedDoorArgs, type FaceWikis, statusByAddress, renderByAddress, makeMsgReactor, MSG_CALL_SEATS,
   ddateVerb, makeForgeAshListReactor, FORGE_CALL_SEATS,
   makeWardAlertReactor, makeIngestAlertRail,
   makeSwitcherStateReactor, makePromoteStateReactor,
@@ -718,6 +719,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // `kh` binds late — booted before dispatch.
       // THE CONTENT VERBS NEED A FACE. Every ACTION verb mints or writes under the face's reach; a floor holds no face, so each refuses by naming the lift
       // BEFORE the cap check, the mint or any registry write. The set derives from the mesh table, never a list.
+      // EVERY ACT READS A WIKI'S WORD IN ONE PLACE, the label book of this engine; the worn face's own words reach it here, as its book moves.
+      void wornCanonHome(ctx).book?.watch((words) => { nameWikis(ctx.tw5, { slugs: [], handed: [], words }); }).then((stop) => { stops.push(stop); })
+        .catch((error: unknown) => { console.warn(`[names] the face's book opened for no label: ${String(error)}`); });
       if (daemonAuth.personaGroupId) {
         const reach: NonNullable<Parameters<typeof registerActionReactors>[1]["reach"]> = {
           repo: ctx.repo, catalogUrl: ctx.catalogUrl, faceCatalogUrl: ctx.faceCatalogUrl ?? null, floorUrl: ctx.floorUrl,
@@ -873,7 +877,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           },
         });
       };
-      const doorOpts = { ...memeOpts, ...casOpts, ...(faceRealmsNow ?? {}), leave: vota.leave(ctx), wikisOf: wikisOfAsker(ctx), wearsBook: wearsMount, ...(realmLabels === undefined ? {} : { realmLabels }), directory };
+      const bagStands = async (uri: string): Promise<boolean> => {
+        const docs = await Promise.all([ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null, ctx.floorUrl ? makeCatalogAccessor(ctx.repo, ctx.floorUrl) : null].map((plane) => plane?.handle()));
+        return docs.some((half) => { const held = ownEntry(half?.doc()?.tiddlers, uri) as StoredLarRecord | undefined; return held !== undefined && !storedDeleted(held); });
+      };
+      const doorOpts = { ...memeOpts, ...casOpts, ...(faceRealmsNow ?? {}), leave: vota.leave(ctx), wikisOf: wikisOfAsker(ctx), wearsBook: wearsMount, ...(realmLabels === undefined ? {} : { realmLabels }), directory, bagStands };
       /**
        * A WIKI RUNS IN ONE ENGINE, ITS OWN ISLAND'S, and every verb asked of it here crosses to it, under the worn face or the place
        * alone. The daemon wiki and the catalog answer in this island, and so does a visit.

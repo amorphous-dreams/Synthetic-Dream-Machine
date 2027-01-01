@@ -2,7 +2,7 @@
  * THE SHELF PLUGINS RIDE THE CORE'S ROAD, OUTSIDE THE GENESIS IDENTITY. The tree pins each shelf plugin by `{id, repo, commit,
  * path, sha256}` (`scripts/shelf-plugin-pins.json`); the bake reads each body from the library realm's git, through the forge's
  * mirror of it, and names it a `recipe-plugin` blob beside the forge plugin's; every wiki's selection takes all six
- * (`unnamedFloorPlugins`) and mounts them by CID; the vendored TW5 core unpacks
+ * (`SHELF_FLOOR_PLUGINS`) and mounts them by CID; the vendored TW5 core unpacks
  * them; and the genesis actor seed folds none of it, so a plugin update never moves a house's identity. A pinned body the
  * mirror cannot serve refuses the bake by the plugin's id.
  */
@@ -12,7 +12,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { CORE_FLOOR_PLUGINS, SHELF_FLOOR_PLUGINS, DAEMON_WIKI_SLUG, unnamedFloorPlugins } from "../../lararium-mesh/src/wiki-recipe.js";
+import { CORE_FLOOR_PLUGINS, SHELF_FLOOR_PLUGINS, DAEMON_WIKI_SLUG } from "../../lararium-mesh/src/wiki-recipe.js";
 import { resolveRecipePluginCids } from "../../lararium-mesh/src/surface-recipe.js";
 import { deriveGenesisActorSeed } from "../src/genesis-actor-seed.js";
 import { SHELF_PLUGIN_PINS, collectShelfPlugins, shelfMirrorOf, readShelfPluginPins, type ShelfPluginPin } from "../src/shelf-plugin-pins.js";
@@ -66,8 +66,6 @@ describe("the shelf plugins ride the floor as recipe plugins", () => {
     }
     // The bake's cache of the library realm's git rests under shelves/, never under repos/, which the forge walks for branches.
     expect(shelfMirrorOf("/r", "house/library")).toBe("/r/forge/pins/house/library.git");
-    expect(unnamedFloorPlugins(DAEMON_WIKI_SLUG)).toEqual(SHELF_FLOOR_PLUGINS);
-    expect(unnamedFloorPlugins("herm")).toEqual(SHELF_FLOOR_PLUGINS);
   });
 
   test("the bake's collection reads each pinned body from the mirror's git and names it a recipe-plugin blob by its cid", () => {
@@ -116,7 +114,7 @@ describe("the shelf plugins ride the floor as recipe plugins", () => {
       ...collectShelfPlugins(pins, () => realms).map((e) => [e.id, { id: e.id, sha256: e.sha256, mimeType: e.mimeType, kind: e.kind }] as const),
     ]);
     const inputs = { islandBlobs, lookup: () => undefined, readBytes: (cid: string) => read(cid), floorCid: null } as never;
-    const daemon = await resolveRecipePluginCids({ wikiSlug: DAEMON_WIKI_SLUG, floorPlugins: unnamedFloorPlugins(DAEMON_WIKI_SLUG) }, inputs);
+    const daemon = await resolveRecipePluginCids({ wikiSlug: DAEMON_WIKI_SLUG, floorPlugins: SHELF_FLOOR_PLUGINS }, inputs);
     if (!daemon.ok) throw new Error(daemon.error);
     for (const pin of pins) expect(daemon.pluginCids).toContain(pin.sha256);
     expect(daemon.missingFloorPlugins).toEqual([]);

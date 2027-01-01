@@ -17,7 +17,7 @@ import { seatHouseCanon } from "../src/house-canon.js";
 import { derivedIslandLabels, islandBookOfRecords, islandLabelTitle, type RealmWord } from "../src/island.js";
 import { bagUri, recipeUri } from "../src/lar-uris.js";
 import { WIKI_WORD } from "../src/realm-prefix.js";
-import { expandRecipe, recipeFromRecord, recipeRecordFields, unnamedFloorPlugins } from "../src/wiki-recipe.js";
+import { carriedFromMaking, expandRecipe, recipeFromRecord, recipeRecordFields } from "../src/wiki-recipe.js";
 
 const MARA = "1b1b1b1b-0000-4000-8000-000000000001", BRAM = "2c2c2c2c-0000-4000-8000-000000000002";
 const given = (maker: string, word = "notes"): HandedWiki => ({ slug: handedSlugOf(maker, word), word, maker });
@@ -123,9 +123,10 @@ describe("a handed wiki rests under a slug its key computes, and the word lives 
 
   it("HW6 — the recipe names the wiki's own bags under the new slug, keeps its libraries, and says the floor plugins its word took", () => {
     const library = bagUri("sdm"), at = (word: string, slug: string) => recipeFromRecord(
-      wikiEntryUnder({ tiddler: { title: recipeUri("catalog", word), ...recipeRecordFields({ wikiSlug: word, libraryBags: [library] }) }, meta: {} } as never, word, slug, stackedUnder(null, MARA)), slug);
+      wikiEntryUnder({ tiddler: { title: recipeUri("catalog", word), ...recipeRecordFields({ wikiSlug: word, ...carriedFromMaking(word), libraryBags: [library] }) }, meta: {} } as never, word, slug, stackedUnder(null, MARA)), slug);
     expect(expandRecipe(at("notes", mara.slug))).toEqual(expandRecipe({ wikiSlug: mara.slug, libraryBags: [library] }));
-    expect(at("forge", handedSlugOf(MARA, "forge")).floorPlugins).toEqual(unnamedFloorPlugins("forge"));
+    expect(at("forge", handedSlugOf(MARA, "forge")).floorPlugins).toEqual(carriedFromMaking("forge").floorPlugins);
+    expect(at("library", handedSlugOf(MARA, "library")).laysShelves).toBe(true);
   });
 
   it("HW7 — a stacked bag of the maker's goes under its computed slug; a house bag, the public board and a bag the maker holds by a hand-over stay as they stand", () => {
@@ -181,4 +182,30 @@ describe("an act that takes a whole wiki", () => {
   it("RED: a wiki this face left still answers its friend's name, so the same words bring it back", () => {
     expect(wikiNamed("lar://mara@notes/", reach([], []))).toEqual({ space: mara.slug });
   });
+});
+
+describe("a wiki its reader made runs under its id, and the label draws the word their book says", () => {
+  const book = (words: readonly (readonly [string, string])[], handed: readonly HandedWiki[] = []) => islandBookOfRecords(derivedIslandLabels([...words.map(([id]) => id), ...handed.map((h) => h.slug), "herm"], [], handed, null, new Map(words)));
+  it("the word leads to the id, and a rename moves the label alone", () => {
+    expect(book([["id-aaaa", "garden"]]).spaceOf("garden")).toBe("id-aaaa"); const turned = book([["id-aaaa", "orchard"]]);
+    expect([turned.spaceOf("orchard"), turned.spaceOf("garden"), turned.spaceOf("herm")]).toEqual(["id-aaaa", null, "herm"]);
+  });
+  it("two of my wikis wearing one word answer it for neither, and each keeps a name of its own", () => {
+    const two = book([["id-aaaa", "camp"], ["id-bbbb", "camp"]]); expect(two.spaceOf("camp")).toBeNull(); expect([...two.choices("camp")].sort(), "a person hears both").toEqual(["worn-2-camp", "worn-camp"]);
+    expect(["worn-camp", "worn-2-camp"].map((word) => two.spaceOf(word))).toEqual(["id-aaaa", "id-bbbb"]);
+  });
+  it("my own wiki of a word keeps a friend's wiki of that word off it, by the word and never the id", () => {
+    const slug = handedSlugOf("relation-of-ben", "garden"), bens = { slug, word: "garden", maker: "relation-of-ben" };
+    expect(book([["id-aaaa", "garden"]], [bens]).spaceOf("garden")).toBe("id-aaaa"); expect(book([["id-aaaa", "songs"]], [bens]).spaceOf("garden")).toBe(slug);
+  });
+});
+
+it("a word with capitals leads by its plain key, and one no address spells leaves its wiki reached by the id", () => {
+  const book = islandBookOfRecords(derivedIslandLabels(["id-aaaa", "id-bbbb"], [], [], null, new Map([["id-aaaa", "Garden"], ["id-bbbb", "my songs"]])));
+  expect([book.spaceOf("garden"), book.spaceOf("id-bbbb")]).toEqual(["id-aaaa", "id-bbbb"]);
+});
+
+it("a wiki's id leads to it whatever word its reader calls it, so a saved link outlives a rename", () => {
+  const id = `id-${"a".repeat(26)}`, book = (word: string) => islandBookOfRecords(derivedIslandLabels([id], [], [], null, new Map([[id, word]])));
+  expect([book("garden").spaceOf(id), book("orchard").spaceOf(id), book("garden").spaceOf(`id-${"b".repeat(26)}`)]).toEqual([id, id, null]);
 });

@@ -241,7 +241,12 @@ export class Hive {
     return this.#act(async () => {
       const at = await this.#membered(on), held = new Map((await this.#members(on)).map((m) => [idOf(m.who), m.can]));
       for (const guest of keeping) { const power = held.get(bare(guest)); if (power) await this.kh.addMember(this.#person(guest), at, power); }
-      await this.kh.revokeMember(this.#person(who), false, at);
+      try { await this.kh.revokeMember(this.#person(who), false, at); }
+      catch (cause) {
+        // A SEAT THIS DEVICE NEVER GAVE refuses by the one code every door reads: across a vessel's port the message travels, and no error's name.
+        if ((cause as { name?: unknown } | null)?.name !== "RevokeMemberError" || !held.has(bare(who))) throw cause;
+        throw new Error("seat-held-by-another: this device gave no word for that seat; end it on the device that did, or by the card", { cause });
+      }
       // ONE HAND TAKES BACK ONE WORD: where another device seated them too, they sit on, and an ending that stayed quiet would mislead.
       if ((await this.#members(on)).some((m) => idOf(m.who) === bare(who))) throw new Error("seat-held-by-another: this device's word for that seat ended, and another device still holds it; end it there, or by the card");
     });

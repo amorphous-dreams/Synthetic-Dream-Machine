@@ -23,10 +23,11 @@
  * A root stands admitted by one of three acts, and by no other:
  *   by the founding  the first hello a place's keeper serves while it admits nothing admits the image and the floor that
  *                    founded it (`light admit=true` on node): a house founded on a bundle and a floor runs them
- *   by the hand      the page's hand door (`pulama admit`, the person at the glass, the place unlocked) admits the image the
- *                    keeper read for its newest vessel door, or a floor pin it names; `pulama unadmit` ends one
- *   by the invite    an invite seed the person carried in through the page's own door admits the Nexus floor pin and the
- *                    bundle digest it names (`browser-invite-seed.ts`)
+ *   by the hand      the person's passphrase, proved at the keeper for one act that names one root whole: `pulama admit` and
+ *                    `build take` admit a build the keeper read file by file, `pulama admit floor` a floor whose manifest it
+ *                    read, and `floor accept` the pin that accept landed. `pulama unadmit` ends one
+ *   by the invite    an invite seed the person carried in, and their passphrase for that one seed, admits the Nexus floor
+ *                    pin and the bundle digest it names (`browser-invite-seed.ts`)
  *
  * THE ONE RECORD rests in custody under the place tree (`admitted-roots`), so it reads and writes only while the place stands
  * unlocked, and a record written by anything that never held the tree key opens as nothing. No vessel session reaches it: the
@@ -171,9 +172,9 @@ export async function gateRoots(idbName: string, served: ServedRoots): Promise<G
     return { ok: true, act: "founding", roots: await admitFloor(idbName, { nexus: null, manifest: served.floor }, "founding") };
   }
   const held = standing.images.find((a) => a.image === served.image);
-  if (!held) return { ok: false, reading: "pulama-image-unadmitted", why: `the bundle ${served.image.slice(0, 12)}… stands unadmitted here; the person admits it at the glass (pulama admit)`, roots: standing };
+  if (!held) return { ok: false, reading: "pulama-image-unadmitted", why: `the bundle ${served.image.slice(0, 12)}… stands unadmitted here; the person admits it with their passphrase (pulama admit)`, roots: standing };
   if (!standing.floors.some((f) => f.manifest === served.floor)) {
-    return { ok: false, reading: "pulama-floor-unadmitted", why: `the floor ${served.floor.slice(0, 12)}… this page mounts stands among no admitted floor pin; the person admits it at the glass (pulama admit floor=…) or by an invite`, roots: standing };
+    return { ok: false, reading: "pulama-floor-unadmitted", why: `the floor ${served.floor.slice(0, 12)}… this page mounts stands among no admitted floor pin; the person admits it with their passphrase (pulama admit floor) or by an invite`, roots: standing };
   }
   return { ok: true, act: held.act, roots: standing };
 }

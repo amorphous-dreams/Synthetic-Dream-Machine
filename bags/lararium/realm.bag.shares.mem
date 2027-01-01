@@ -39,7 +39,7 @@ A share opens the whole past: whoever joins can read every page the bag ever hel
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ bag · read · write · read-remove · write-remove · owner · note · list · remove · workspace
+!! takes ~ bag · read · write · read-remove · write-remove · owner · note · list · remove · card · workspace
 
 ```memetic-wikitext
 <<has entity=`arg` name=`bag` params=`takes/slug seat/1 as/<bag> ~ the bag the entry names`>>
@@ -51,6 +51,7 @@ A share opens the whole past: whoever joins can read every page the bag ever hel
 <<has entity=`arg` name=`note` params=`takes/words ~ why the entry stands`>>
 <<has entity=`arg` name=`list` params=`kind/switch ~ show every entry and the resolver's answer per bag`>>
 <<has entity=`arg` name=`remove` params=`kind/switch ~ unshare: the entry leaves the file and the vessel state`>>
+<<has entity=`arg` name=`card` params=`kind/switch ~ end a seat another of your devices gave, by this face's recovery card, when that device is lost or can't answer`>>
 <<has entity=`arg` name=`workspace` params=`takes/name ~ refused on a bag (a wiki's working layer rests there); a bag takes none`>>
 ```
 
@@ -116,6 +117,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;njwti1X89QLH0T_kg2aiAo9KoDKI2p2yQq7s432jFMY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bXl4gkRGsrYkBAMFn5RlH1tON1WQ2SqKvaRzeR-iDd0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

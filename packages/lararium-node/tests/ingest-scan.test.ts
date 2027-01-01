@@ -25,6 +25,11 @@
  *      projecting island, a seat's refusal) lands nothing and says so; a rename in a caller-owned tree keeps the history its
  *      source's base vouched for.
  */
+import { makeTw5Deserializer } from "../../lararium-tw5/src/action-handler.js";
+import { bootTestWiki } from "../../lararium-tw5/tests/test-wiki.js";
+import { nameThing } from "@lararium/mesh/place-book";
+import { mintCircle, mintThing } from "@lararium/mesh/thing-id";
+import { makeThing } from "@lararium/mesh/wiki-by-word";
 import { leafPourOf, pourVerdict } from "../src/founding-pour.js";
 import { describe, test, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import { EventEmitter } from "node:events";
@@ -162,6 +167,19 @@ describe("I11 — the worn face's personal layer pours in its own wiki's island 
     await is.poolIngestPorts({ pool, bags: { wiki: WORKING }, submit: daemon.submit, sense, did: "did:vessel", tree: () => tree, personal, log: () => {} }).catchUp();
     // The wave names no wiki to be carried into: the daemon island holds these layers itself.
     expect(daemon.waves.map((w) => [w.toBag, w.wiki, w.candidates.map((c) => c.uri).sort()])).toEqual([["lar:///ha.ka.ba/wikis/daemon/personal", undefined, ["$:/lares/names/ab12", "Aside"]]]);
+  });
+
+  test("a wiki's page in the reader's book comes home from the private folder whole, so its word finds the id it had", async () => {
+    const at = "daemon/wikis/daemon/personal", circle = mintCircle("own"), garden = mintThing(circle.id);
+    const pages = [nameThing({ ...circle, word: "mine", names: "circle" }), nameThing({ ...garden, word: "garden", names: "wiki" })];
+    for (const page of pages) put(`${at}/${page.title.replace("$:/", "$__").replaceAll("/", "_")}.tid`, `${Object.entries(page).filter(([k]) => k !== "text").map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n${page["text"]}`);
+    const daemon = island(), { sense } = shore();
+    await is.poolIngestPorts({ pool, bags: { wiki: WORKING }, submit: daemon.submit, sense, did: "did:vessel", tree: () => tree, personal: () => ({ submit: daemon.submit, sense }), log: () => {} }).catchUp();
+    // TiddlyWiki's own reader opens each file, as the island's INGEST has it do.
+    const read = makeTw5Deserializer(await bootTestWiki());
+    const came = new Map(daemon.waves.flatMap((w) => w.candidates).map((c) => [c.uri, read.deserialize(c.ext, c.text, { title: c.uri })[0]!]));
+    expect([...came.keys()].sort()).toEqual(pages.map((page) => page.title).sort());
+    expect(makeThing({ titles: () => came.keys(), page: (title) => came.get(title) }, "wiki", "garden")).toEqual({ id: garden.id, page: null });
   });
 
   test("RED: the catch-up (the pour) and a live wave each land `<realm>/wikis/<slug>/personal/` in that wiki's personal layer, never the daemon's", async () => {

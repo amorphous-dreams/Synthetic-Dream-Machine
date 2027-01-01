@@ -98,6 +98,10 @@ describe.skipIf(wikiSkip)(`<$action-oracle-cast> writes a cast as a tiddler${ski
     try {
       lares["wikis"] = { get: (word: string) => (word === "library" ? { status: "open", wiki: library.wiki } : null) };
       expect(count(castText(), "The library's words.")).toBe(1);
+      // A wiki runs under an id, and the page's own door says which one this reader calls the library.
+      const id = `id-${"a".repeat(26)}`;
+      lares["wikis"] = { wordOf: (said: string) => (said === "library" ? id : null), get: (word: string) => (word === id ? { status: "open", wiki: library.wiki } : null) };
+      expect(count(castText(), "The library's words."), "under its id").toBe(1);
       lares["wikis"] = { get: () => ({ status: "opening", wiki: library.wiki }) };
       expect(castText()).toContain(NO_READING_READ);
     } finally { if (before === undefined) delete lares["wikis"]; else lares["wikis"] = before; }

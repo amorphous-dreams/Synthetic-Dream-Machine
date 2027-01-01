@@ -9,6 +9,10 @@
       "import": "./dist/src/index.js",
       "types": "./dist/src/index.d.ts"
     },
+    "./face-book": {
+      "import": "./dist/src/face-book.js",
+      "types": "./dist/src/face-book.d.ts"
+    },
     "./hive": {
       "import": "./dist/src/hive.js",
       "types": "./dist/src/hive.d.ts"
@@ -160,6 +164,10 @@
     "./share-seat": {
       "import": "./dist/src/share-seat.js",
       "types": "./dist/src/share-seat.d.ts"
+    },
+    "./circle-by-card": {
+      "import": "./dist/src/circle-by-card.js",
+      "types": "./dist/src/circle-by-card.d.ts"
     },
     "./share-layer": {
       "import": "./dist/src/share-layer.js",

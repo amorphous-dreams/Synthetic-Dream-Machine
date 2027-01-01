@@ -27,6 +27,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/verb-dispatcher
  */
 
+import { bagAddressByWord } from "@lararium/mesh/wiki-by-word";
 import { fieldsSaid, namesTurned, type KeysOf } from "./typed-names.js";
 import { addressBy, type Turned } from "./references-turned.js";
 import { framesCarrier } from "./place-meme.js";
@@ -447,6 +448,8 @@ export interface CallSource {
    * folds through. Absent, the book reads empty and every authority word refuses as out of reach.
    */
   readonly islandBook?: ((ctx: VerbContext) => IslandBook | Promise<IslandBook>) | undefined;
+  /** Whether a bag of this very address stands, so it keeps its address though a wiki wears its word. */
+  readonly bagStands?: ((uri: string) => Promise<boolean>) | undefined;
   /** The keys the caller's own book gives a typed name (`typed-names.ts`); none where the engine wears another face than the one that calls. */
   readonly keysOf?: ((ctx: VerbContext) => KeysOf) | undefined;
   /** A page's words with each private name turned where a reference stands (`references-turned.ts`); `elsewhere` marks a put into another wiki. */
@@ -585,17 +588,24 @@ function actAddressOf(verb: string, reach: AddressReach): { readonly word: strin
 
 /**
  * AN ACT WHOSE OBJECT STANDS AS A WIKI (`takes/wiki`) hears the wiki its caller named, read where every address folds and by the same
- * names (`wikiNamed`). The plan comes back holding the space that wiki runs under; what the caller said stays in `said`.
+ * names (`wikiNamed`). The plan comes back holding the space that wiki runs under; what the caller said stays in `said`. A line that
+ * takes a bag's address (`takes/bag-uri`) hears the word inside it by the same book (`bagAddressByWord`).
  */
-async function wikisNamed(plan: CallPlan, reader: CallReader, asked: AddressReach): Promise<CallPlan> {
-  const named = takesLines(reader.textOf, plan.carrier).filter((line) => line.params["takes"] === "wiki" && typeof plan.params[line.name] === "string").map((line) => line.name);
-  if (named.length === 0) return plan;
+async function wikisNamed(plan: CallPlan, reader: CallReader, asked: AddressReach, bagStands?: (uri: string) => Promise<boolean>): Promise<CallPlan> {
+  const taking = (kind: string): string[] => takesLines(reader.textOf, plan.carrier).filter((line) => line.params["takes"] === kind && typeof plan.params[line.name] === "string").map((line) => line.name);
+  const named = taking("wiki"), bags = taking("bag-uri");
+  if (named.length + bags.length === 0) return plan;
   const reach: AddressReach = { ...asked, leaving: false };
   const params: Record<string, unknown> = { ...plan.params };
   for (const name of named) {
     const word = String(params[name]), heard = wikiNamed(word, await reachAskingWho(reach, (asking) => wikiNamed(word, asking)));
     if ("refusal" in heard) throw new CallRefusal(heard.refusal.reason, heard.refusal.detail);
     params[name] = heard.space;
+  }
+  for (const name of bags) {
+    const said = String(params[name]), heard = bagAddressByWord(said, asked.book, await bagStands?.(said) ?? false);
+    if ("several" in heard) throw new CallRefusal("address-word-shared", `${said} names a wiki by a word two of yours wear; name one: ${heard.several.join(", ")}`);
+    params[name] = heard.uri;
   }
   return { ...plan, params };
 }
@@ -756,7 +766,7 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
       for (let n = words.length; n > 0; n--) {
         const spelled = words.slice(0, n).join(" ");
         let plan: ReturnType<typeof planCall>;
-        try { plan = await wikisNamed(visiting(planCall(reader, spelled, params, surface, source.now, speak, byAddress)), reader, reach); }
+        try { plan = await wikisNamed(visiting(planCall(reader, spelled, params, surface, source.now, speak, byAddress)), reader, reach, source.bagStands); }
         catch (fault) { if (fault instanceof CallRefusal && fault.reason === "call-unrouted") continue; throw fault; }
         return { means: "answer", answer: { bound: true, spelled, address: plan.address, params: plan.params } };
       }
@@ -791,7 +801,7 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
     if (folded.dark === true) throw new CallRefusal("face-not-open", `${verb} names the realm of the face ${folded.visit}, which stands locked on this house; a locked face receives a put, a delete or a rename (it lands when the face lights), and a read waits until it lights. Nothing ran.`);
   }
   try {
-    const plan = await wikisNamed(visiting(planCall(reader, verb, params, surface, source.now, speak, byAddress)), reader, reach), rests = atShore ? table.seatOf(plan.address)?.rests : undefined;
+    const plan = await wikisNamed(visiting(planCall(reader, verb, params, surface, source.now, speak, byAddress)), reader, reach, source.bagStands), rests = atShore ? table.seatOf(plan.address)?.rests : undefined;
     const rested = rests === undefined ? plan.params : rests(plan.params, reach);
     return { means: "run", plan: { ...plan, params: { ...rested } }, reader, reach: atShore ? reach : null, visits: folded.visit !== undefined };
   }

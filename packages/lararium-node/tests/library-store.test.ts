@@ -329,6 +329,13 @@ describe("git heads serve each body; the shelf file projects", () => {
 });
 
 describe("the vessel's cas door reads the shelves through the same reader", () => {
+  test("a shelf whose page file has yet to land answers by its catalogue: the wiki draws the shelf from its record, and asks before the page reaches disk", () => {
+    acquireIntoLibrary(body("hexagram-15.mem", "a reading"), { kind: "oracles/doa" });
+    const catalogue = readFileSync(libraryCataloguePath("oracles/doa")), read = libraryBlobReader(join(root, "realms"));
+    rmSync(libraryIndexPath("oracles/doa"));
+    for (const bytes of [catalogue, Buffer.from("a reading")]) expect(Buffer.from(read(sha(bytes.toString("utf8"))) ?? []).toString("utf8")).toBe(bytes.toString("utf8"));
+  });
+
   test("RED: the record's `cas` resolver answers a library body by cid from git after the runtime dir misses, its realms home fixed at construction; CONTROL: the runtime dir takes no copy", async () => {
     acquireIntoLibrary(body("hexagram-15.mem", "a reading"), { kind: "oracles/doa" });
     const cidDir = join(root, "hearth", "vessel", "cas");

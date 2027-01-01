@@ -253,6 +253,7 @@ export { makeAddBagReactor, makeRemoveBagReactor } from "./wiki-compose-handlers
 export type {
   WikiMintHandlerOptions, WikiRetireOptions, WikiShellPorts, WikiShellCounts, RetiredShellCarry, WikiComposeOptions, DraftHandlerOptions,
 } from "./wiki-handler-options.js";
+export { joinAtMeeting, type MeetingBook, type TwinPorts } from "./join-twin.js";
 export { earlierCanonUri, joinCanonChains, retiredWikis, standNextCanon, standRetiredWiki, type CanonHome, type RetiredWiki } from "./canon-home.js";
 export { makeRotateRecipeReactor } from "./rotate-recipe.js";
 export { makeBagCensusReactor, admitCensus, censusDocUrl, CENSUS_UNRESOLVED, CENSUS_UNOPENED, type BagCensusAnswer, type BagCensusOptions } from "./bag-census-handler.js";
@@ -264,7 +265,7 @@ export type { ResidencyHandlerOptions } from "./residency-handlers.js";
 export { makeCatalogAccessor, makeCatalogAccessorOver, findOrThrow, catalogCanonAddress } from "./catalog-accessor.js";
 export type { CatalogAccessor } from "./catalog-accessor.js";
 export { RECIPE_PLANES, effectiveRecipe, effectiveRecipeOf } from "./recipe-planes.js";
-export { recipeSlugsOf, type FaceWikis } from "./island-book-cap.js";
+export { nameWikis, recipeSlugsOf, type FaceWikis } from "./island-book-cap.js";
 export { reachSent, type ReachedWiki, type WikiDirectory } from "./wiki-directory.js";
 export type { RecipePlane, EffectiveRecipe } from "./recipe-planes.js";
 export {

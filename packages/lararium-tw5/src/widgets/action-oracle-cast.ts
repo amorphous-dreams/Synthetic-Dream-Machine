@@ -38,7 +38,7 @@ import type { TW5Wiki } from "../types/tiddlywiki.js";
 
 // TW5's evalGlobal injects require as a direct function parameter.
 declare const require: (id: string) => Record<string, WidgetConstructor>;
-interface BesideDoor { get(word: string): { readonly status: string; readonly wiki: ReadingWiki } | null }
+interface BesideDoor { wordOf?(address: string): string | null; get(word: string): { readonly status: string; readonly wiki: ReadingWiki } | null }
 declare const $tw: { lares?: { wikis?: BesideDoor } } | undefined;
 
 /** The base widget class: a `require` installed on the global wins (a test's stub), else TW5's own parameter. */
@@ -123,7 +123,8 @@ ActionOracleCastWidget.prototype.refresh = function (this: ActionOracleCast, cha
 ActionOracleCastWidget.prototype.invokeAction = function (this: ActionOracleCast): boolean {
   const cast = oracleCastFor(this.castCoins, this.castCaster, new Date().toISOString());
   if (cast === null) return true;
-  const library = typeof $tw === "undefined" ? null : $tw.lares?.wikis?.get(ORACLE_LIBRARY_RECIPE);
+  const beside = typeof $tw === "undefined" ? undefined : $tw.lares?.wikis;
+  const library = beside?.get(beside.wordOf?.(ORACLE_LIBRARY_RECIPE) ?? ORACLE_LIBRARY_RECIPE);
   const readings = readingsInReach(cast, library?.status === "open" ? [this.wiki, library.wiki] : [this.wiki]);
   const fields = castFields(cast, undefined, quotedReadings(readings).length > 0 ? readingsText(readings) : "");
   const title = fields["title"]!;

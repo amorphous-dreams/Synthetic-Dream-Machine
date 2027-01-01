@@ -28,6 +28,7 @@
 import type { Hive } from "./hive.js";
 import type { HiveBackend } from "./hive-backend.js";
 import { addressOfDocument } from "@lararium/mesh/automerge-repo";
+import { layerFeeds, type LayerFeeds } from "@lararium/mesh/layer-feed";
 import type { FaceActs } from "@lararium/mesh/named-act";
 
 /** What an island may ask of its face's hive. Sealing, opening and minting a store stay with the vessel's backend. */
@@ -40,13 +41,17 @@ export type HiveDoor = Pick<Hive, "id" | "card" | "meet" | "knows" | "circleBorn
   begins(documentId: string): Promise<void>;
   /** A share handed these locks over for a document another face began, as this face's catalog names them. Said again at each start. */
   handed(documentId: string, locks: readonly string[]): Promise<void>;
+  /** Feed one layer this home keeps from another, sealed record by sealed record (`layer-feed`): no word opens on the way. It lasts while this door stands. */
+  feeds(out: string, on: string): Promise<void>;
+  /** Stop every feed this door began out of a layer. */
+  unfeeds(out: string): Promise<void>;
   /** Hear each time this hive's keys or seats moved. Answers the stop. It asks the vessel nothing. */
   onSeatsMoved(hear: () => void): () => void;
 };
 /** One home as the vessel hands it to a port: the hive, the backend that knows which locks guard a document, says which it can read, and tells the peers, and whoever answers the face's named acts (none for the place). */
-export interface PortHome { readonly hive: Omit<HiveDoor, "locks" | "holds" | "begins" | "handed" | "enacts" | "onSeatsMoved"> & Pick<Hive, "onMoved">; readonly backend: Pick<HiveBackend, "locks" | "holds" | "news" | "handed">; readonly acts: FaceActs | null }
+export interface PortHome { readonly hive: Omit<HiveDoor, "locks" | "holds" | "begins" | "handed" | "enacts" | "feeds" | "unfeeds" | "onSeatsMoved"> & Pick<Hive, "onMoved">; readonly backend: Pick<HiveBackend, "locks" | "holds" | "news" | "handed"> & Partial<Pick<HiveBackend, "open" | "store">>; readonly acts: FaceActs | null }
 type HiveAct = Exclude<keyof HiveDoor, "id" | "onSeatsMoved">;
-const ACTS: ReadonlySet<string> = new Set<HiveAct>(["card", "meet", "knows", "circleBorn", "seat", "unseat", "power", "seats", "eventsFor", "hear", "locks", "holds", "begins", "handed", "enacts"]);
+const ACTS: ReadonlySet<string> = new Set<HiveAct>(["card", "meet", "knows", "circleBorn", "seat", "unseat", "power", "seats", "eventsFor", "hear", "locks", "holds", "begins", "handed", "enacts", "feeds", "unfeeds"]);
 
 type Ask = { readonly hive: "ask"; readonly n: number; readonly act: HiveAct; readonly args: readonly unknown[]; readonly checks?: boolean };
 type Stands = { readonly hive: "stands"; readonly id: string };
@@ -66,7 +71,7 @@ const readsAsAsk = (raw: unknown): raw is Ask => {
 /** Answer one island's asks from one face's hive. Answers its stop. */
 export function serveHive({ hive, backend, acts }: PortHome, port: MessagePort, begins: (documentId: string) => void | Promise<void>): () => void {
   const checks = new Map<number, { done(): void; refuse(error: Error): void }>();
-  let left = false;
+  let left = false, feeding: LayerFeeds | null = null;
   const still = (n: number) => (): Promise<void> => new Promise((done, refuse) => {
     if (left) { refuse(new HivePortRefused("hive-port-closed: the island left before its check")); return; }
     checks.set(n, { done, refuse });
@@ -81,6 +86,13 @@ export function serveHive({ hive, backend, acts }: PortHome, port: MessagePort, 
     if (act === "holds") return backend.holds(addressOfDocument(args[0] as string));
     if (act === "begins") { await begins(args[0] as string); return undefined; }
     if (act === "handed") { await backend.handed(addressOfDocument(args[0] as string), args[1] as readonly string[]); return undefined; }
+    if (act === "feeds") {
+      const { open, store } = backend;
+      if (!open || !store) throw new HivePortRefused("hive-feeds-nothing: no sealed store stands behind this door");
+      feeding ??= layerFeeds({ open: open.bind(backend), store: store.bind(backend) }, (_out, _on, error) => { if (error !== null) console.warn(`[wikis] a gathered layer waits for the next meeting: ${String(error)}`); });
+      await feeding.feed(args[0] as string, args[1] as string); return undefined;
+    }
+    if (act === "unfeeds") { feeding?.stop(args[0] as string); return undefined; }
     const value = await (hive[act] as (...given: unknown[]) => Promise<unknown>).apply(hive, checked === true && act === "hear" ? [args[0], still(n)] : [...args]);
     await backend.news();
     return value;
@@ -102,7 +114,7 @@ export function serveHive({ hive, backend, acts }: PortHome, port: MessagePort, 
   const stop = (): void => {
     left = true;
     for (const { refuse } of checks.values()) refuse(new HivePortRefused("hive-port-closed: the island left before its check"));
-    checks.clear();
+    checks.clear(); feeding?.close();
     unmoved(); port.removeEventListener("message", hear); port.removeEventListener("close", stop);
   };
   port.addEventListener("message", hear); port.addEventListener("close", stop);
@@ -158,7 +170,7 @@ export async function hiveOverPort(port: MessagePort): Promise<HiveDoor> {
   const id = await naming;
   return {
     id, card: ask("card"), meet: ask("meet"), knows: ask("knows"), circleBorn: ask("circleBorn"), seat: ask("seat"), unseat: ask("unseat"),
-    power: ask("power"), seats: ask("seats"), eventsFor: ask("eventsFor"), hear: (events, stands) => post("hear", [events], stands) as Promise<number>, locks: ask("locks"), holds: ask("holds"), begins: ask("begins"), handed: ask("handed"), enacts: ask("enacts"),
+    power: ask("power"), seats: ask("seats"), eventsFor: ask("eventsFor"), hear: (events, stands) => post("hear", [events], stands) as Promise<number>, locks: ask("locks"), holds: ask("holds"), begins: ask("begins"), handed: ask("handed"), feeds: ask("feeds"), unfeeds: ask("unfeeds"), enacts: ask("enacts"),
     onSeatsMoved: (told) => { movedHearers.add(told); return () => { movedHearers.delete(told); }; },
   };
 }

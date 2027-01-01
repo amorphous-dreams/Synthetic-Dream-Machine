@@ -10,13 +10,14 @@ import { ownEntry } from "@lararium/mesh/stored-value";
 import { calledHere, wasHanded } from "@lararium/mesh/handed-wiki";
 import { handedSlugsMeant } from "@lararium/mesh/left-wiki";
 import { sharedWikiStores } from "@lararium/mesh/wiki-stores";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { refuseTw5DocsReserved } from "@lararium/mesh/tw5-docs-name";
 import { refuseCatalogReserved } from "./catalog-wiki.js";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { recipeUri, wikiUri } from "@lararium/mesh/lar-uris";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { landRecords, storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
-import { recipeRecordFields, SYSTEM_BAGS, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { carriedFromMaking, recipeRecordFields, SYSTEM_BAGS, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { retiredCanonEntry, standNextCanon } from "./canon-home.js";
 import { effectiveRecipeOf } from "./recipe-planes.js";
 import type { VerbReactor } from "./verb-dispatcher.js";
@@ -28,16 +29,24 @@ import type { RetiredShellCarry, WikiMintHandlerOptions, WikiRetireOptions, Wiki
 
 export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
   return async (args) => {
-    const slug = stringArg(args, "slug");
-    if (!slug) throw new Error("args.slug is required (the wiki name)");
-    refuseTw5DocsReserved(slug, "init-wiki");
-    refuseCatalogReserved(slug, "init-wiki");
-    refuseStandingWiki(slug, "init-wiki");
+    const word = stringArg(args, "slug");
+    if (!word) throw new Error("args.slug is required (the wiki name)");
+    refuseTw5DocsReserved(word, "init-wiki");
+    refuseCatalogReserved(word, "init-wiki");
+    refuseStandingWiki(word, "init-wiki");
     // ONE NAME LAW: the slug fills an authority (`lar://<slug>/…`), so it reads the wiki word (letters, digits, '-', '_'; no dot, which
     // would blur the authority into DNS).
-    if (!WIKI_WORD.test(slug)) {
-      throw new Error(`invalid slug: "${slug}" (a wiki word: lowercase letters, digits, '-' and '_', at most 63, never a dot, slash or space)`);
+    if (!WIKI_WORD.test(word)) {
+      throw new Error(`invalid slug: "${word}" (a wiki word: lowercase letters, digits, '-' and '_', at most 63, never a dot, slash or space)`);
     }
+
+    // THE WORD TURNS INTO THE WIKI'S ID HERE, ONCE (`place-book`). The book's page rests before anything else begins, so a making cut short
+    // finds the same id when it runs once more, and the catalog, the layers and every share take the id alone.
+    const made = opts.canonHome ? await opts.book?.make(word) : undefined;
+    if (made && "shut" in made) throw new VerbRefusal(made.shut, `${made.shut}: this face's book of names cannot say which wiki "${word}" means, so nothing got made.`);
+    const slug = made?.id ?? word;
+    // A folder's mark asks by the id it holds, and hands over the word the folder wears: what a wiki carries comes of that word.
+    const called = stringArg(args, "word") || word;
 
     // ONE NAME, ONE URI: the nameless stack carries the wiki's name (`wikis/{slug}`), and the canon bag (`bags/{slug}`) stands as one
     // capability in it. The catalog entry and the cap rest on the canon bag; the answer names the stack and the canon bag apart.
@@ -105,7 +114,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
       await landRecords(catalogHandle, {
         ...(canonEntry !== null ? { [canonBag]: storedRecord(canonEntry) } : {}),
         ...(next?.after ? retiredCanonEntry(catalogHandle.doc(), canonBag, next.after, wikiHandle.url, "lares-cli:wiki-init") : {}),
-        ...(existingRecipeRec ? {} : { [recipeTitle]: storedLarRecord(recipeTitle, { ...recipeRecordFields({ wikiSlug: slug }), "updated-at": updatedAt }, "lares-cli:wiki-init") }),
+        ...(existingRecipeRec ? {} : { [recipeTitle]: storedLarRecord(recipeTitle, { ...recipeRecordFields({ wikiSlug: slug, ...carriedFromMaking(called) }), "updated-at": updatedAt }, "lares-cli:wiki-init") }),
       });
     }
 
