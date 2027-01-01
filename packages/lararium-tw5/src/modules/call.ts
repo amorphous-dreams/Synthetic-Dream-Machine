@@ -1212,13 +1212,16 @@ export function stampAnswer(answer: Record<string, unknown>, address: string, re
   return { ...answer, has: stamped, ...(named ? {} : { carrier: receipt }) };
 }
 
-/** The answer a host-run (or seat-run) door gives: the plan itself, so that host runs the door with the bound params. */
+/**
+ * The answer a host-run (or seat-run) door gives: the plan itself, so that host runs the door with the bound params. NOTHING RAN HERE,
+ * so it rides `asks`, naming in `handler` whose hand answers; a page that pressed reads that, and never an act done.
+ */
 export function hostAnswer(plan: CallPlan, receipt: CallReceipt): Record<string, unknown> {
   // THE HOST RUNS ITS DOOR WITH THE BOUND PARAMS: a dry carry reaches only a door whose line names `dry/walks`, and refuses here
   // otherwise, before the host sees a plan.
   if (isDryPlan(plan) && plan.dryWalks !== true) throw dryUnwalked(plan);
   const seat: VoiceSeat = plan.seat === true ? "seat" : "host";
-  return muAnswer(stampAnswer({ handler: seat, address: plan.address, params: plan.params }, plan.address, receipt, seat), plan);
+  return muAnswer(stampAnswer({ band: "asks", handler: seat, address: plan.address, params: plan.params }, plan.address, receipt, seat), plan);
 }
 
 /** Iris-Sprite's shrine: the machina's deterministic voice, its templates read through the caller's stack (landing 21). */
