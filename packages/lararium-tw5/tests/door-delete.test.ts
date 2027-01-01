@@ -199,6 +199,19 @@ describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
     expect(await r.del({ title: MEME, family: true }), "canon's own copy leaves by no plain delete").toMatchObject(NEEDS_MODE);
   });
 
+  test("letting my edit go over canon's page leaves a section other people's layer holds standing, and the answer names it", async () => {
+    await r.family("a");
+    await r.hold(CANON, MEME, A_SLOT);
+    await r.composite.storeForBag(DAEMON)!.remove(MEME, r.ORIGIN);
+    await r.seat(DAEMON, { ...r.fields(A_SLOT)!, status: "theirs" });
+    await r.seat(PERSONAL, { ...r.fields(MEME)!, status: "mine" });
+    r.wiki.addTiddler({ title: WORKING_POINTER, text: PERSONAL } as never);
+    const seatless: Cap = async (access, bag) => (access === "read" || bag === PERSONAL ? { ok: true } : { ok: false, reason: "no-grant" });
+    expect(await r.del({ title: MEME, family: true }, seatless)).toMatchObject({ decision: "removed", retracted: [MEME], tombstoned: [], shows: CANON,
+      consequence: { leaves: expect.arrayContaining([{ title: A_SLOT, why: `reveal-keeps:${DAEMON}` }]) } });
+    expect([r.stands(MEME), r.fields(MEME)!["status"], r.fields(A_SLOT)!["status"]]).toEqual([true, undefined, "theirs"]);
+  });
+
   test("a meme of this layer alone keeps whole where one of its sections rests out of reach", async () => {
     await r.family("a");
     await r.hold(CANON, A_SLOT);
