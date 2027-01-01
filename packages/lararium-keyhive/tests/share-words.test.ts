@@ -82,4 +82,9 @@ test("RED: a bag's word turns in its maker's book of bags, apart from a wiki of 
   expect(turned.wikis).toEqual([{ at: `${ANA}/tools`, wiki: id("t"), word: "tools" }]);
   expect(turned.said({ stayHome: [{ slug: id("t") }] })).toEqual({ stayHome: [{ slug: "tools" }] });
   expect(sharesById([{ ...bag, slug: "sheds", wiki: id("t") }], both).entries[0], "the id decides once it rests").toMatchObject({ slug: id("t") });
+  // A wiki keeps its pages in a bag that wears the wiki's word, so the word finds it where no bag of its own wears it.
+  const garden = [{ key: ANA, words: new Map([[id("g"), "garden"]]), bags: new Map([[id("t"), "tools"]]) }], beds: ShareEntry = { ...bag, slug: "garden" };
+  expect(sharesById([beds], garden).entries).toEqual([{ ...beds, slug: id("g") }]);
+  expect(sharesById([{ ...beds, wiki: id("g") }], garden).entries).toMatchObject([{ slug: id("g") }]);
+  expect(sharesById([bag], [{ ...both[0]!, bags: new Map([[id("t"), "tools"], [id("u"), "tools"]]) }]).entries, "two bags of one word: neither, and never the wiki's").toEqual([bag]);
 });

@@ -56,7 +56,7 @@ A rendered tiddler (one carrying `rendered-from`) refuses `rendered-derives`: on
 <<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and each record it would move, fields before and after and text line by line, landing nothing`>>
 <<has entity=`arg` name=`title` params=`takes/title needs/required seat/1 as/<title> ~ the record removed; a slot title <root>#/x lets go of its own edit, or leaves with its call where nothing stands beneath`>>
 <<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/inside ~ the wiki as the address fold hands it to the engine; a caller speaks the address`>>
-<<has entity=`arg` name=`bag` params=`takes/slug ~ one layer inside the named wiki's own stack, and the record leaves that one alone: personal and working name its own layers and ask no reason; a layer beneath them wants because=`>>
+<<has entity=`arg` name=`bag` params=`takes/bag-uri ~ one layer inside the named wiki's own stack, and the record leaves that one alone: personal and working name its own layers and ask no reason; a layer beneath them wants because=`>>
 <<has entity=`arg` name=`because` params=`takes/word ~ with a bag= beneath the wiki's own layers: why this delete writes there (genesis, custody, canon-copy-up, realm-book or sibling-lane); the receipt echoes it, and a bag delete naming none refuses bag-delete-unreasoned (cure: the wiki's own address in title=, with no bag)`>>
 <<has entity=`arg` name=`base` params=`takes/hash ~ the version last read, or once:<word> naming the sender's own save just before; a delete over a newer edit leaves those words as a draft, and the answer names it in covered`>>
 <<has entity=`arg` name=`once` params=`takes/word ~ the sender's own word for this one delete: sent again under the same word after an answer went astray, it moves nothing and answers what stands`>>
@@ -153,6 +153,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;awcVKQ0wpCZGE_bIM_4P3oGEgqAXw4en_ktJ-6EBx64`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-NC21x-31BpUC38pqgxU_xDHAY6O1ZCESnNv1sCO66Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>

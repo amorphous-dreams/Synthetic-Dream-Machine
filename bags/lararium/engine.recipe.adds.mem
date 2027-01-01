@@ -36,7 +36,7 @@ uri-path  = "engine.recipe.adds"
 
 ```memetic-wikitext
 <<has entity=`arg` name=`slug` params=`takes/wiki needs/required seat/1 as/lar://<wiki>/ ~ the wiki, by its address or its bare word`>>
-<<has entity=`arg` name=`bag-uri` params=`takes/uri needs/required seat/2 as/<bag-uri> ~ the bag's uri; a word of your own means your own bag, else the one bag of that word somebody shared with you`>>
+<<has entity=`arg` name=`bag-uri` params=`takes/bag-uri needs/required seat/2 as/<bag-uri> ~ the bag's uri; a word of your own means your own bag, else the one bag of that word somebody shared with you`>>
 ```
 
 <<~/ahu>>
@@ -100,6 +100,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KmLJ2PNdYTYgO89XAUUE2fvDQLP9geVnSQmtytMij2E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;J4vYS_CF4h_-mRQtnn0Ht_DIsUbOvVrEmwSDjJH6mjM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

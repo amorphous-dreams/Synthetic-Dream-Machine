@@ -382,10 +382,17 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   });
   /** Whether the face this island mounts asks, by the presenter its door settled. */
   const wearsMount = (at: { readonly presenter?: string }): boolean => callingFace(at) === daemonAuth;
-  /** A lit sibling that asks brings its own catalog's wikis to the address fold; the worn face's stand in this engine already (null). */
+  /** Settles once the worn face's own words first reach this engine's label book, or its book opens for none. */
+  let wornNamed: Promise<void> = Promise.resolve();
+  /**
+   * A lit sibling that asks brings its own catalog's wikis to the address fold; the worn face's stand in this engine already (null), once
+   * its words have arrived: a call that comes right after a wear waits for them, so a name the person gave never reads as unknown.
+   */
   const wikisOfAsker = (ctx: IslandContext) => async (at: { readonly presenter?: string }): Promise<FaceWikis | null> => {
     const handleIndex = callingFace(at)?.handleIndex;
-    return typeof handleIndex !== "number" || handleIndex === daemonAuth.handleIndex ? null : wikisOfFace(ctx, handleIndex).catch(() => null);
+    if (typeof handleIndex === "number" && handleIndex !== daemonAuth.handleIndex) return wikisOfFace(ctx, handleIndex).catch(() => null);
+    await wornNamed;
+    return null;
   };
   /**
    * A LIT FACE RECEIVES VISITS: each lit face's CROSS-FACE VIEW (`composeCrossFaceView`), composed on the first visit over that
@@ -721,7 +728,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // THE CONTENT VERBS NEED A FACE. Every ACTION verb mints or writes under the face's reach; a floor holds no face, so each refuses by naming the lift
       // BEFORE the cap check, the mint or any registry write. The set derives from the mesh table, never a list.
       // EVERY ACT READS A WIKI'S WORD IN ONE PLACE, the label book of this engine; the worn face's own words reach it here, as its book moves.
-      void wornCanonHome(ctx).book?.watch((words) => { nameWikis(ctx.tw5, { slugs: [], handed: [], words }); }).then((stop) => { stops.push(stop); })
+      wornNamed = (wornCanonHome(ctx).book?.watch((words) => { nameWikis(ctx.tw5, { slugs: [], handed: [], words }); }).then((stop) => { stops.push(stop); }) ?? Promise.resolve())
         .catch((error: unknown) => { console.warn(`[names] the face's book opened for no label: ${String(error)}`); });
       if (daemonAuth.personaGroupId) {
         const reach: NonNullable<Parameters<typeof registerActionReactors>[1]["reach"]> = {

@@ -76,14 +76,16 @@ export async function boundParams(words: readonly string[], params: Readonly<Rec
 /**
  * THE WIKI A LINE NAMES, for a door whose own handler runs the act: the house reads the word by the names the worn face holds, and answers
  * the space that wiki runs under. A name the house refuses comes back with its words. A house that answers nothing, or a line its carrier
- * refuses for another reason, leaves the word as typed, and the act answers for it.
+ * refuses for another reason, leaves the word as typed, and the act answers for it. What the line says `beside` the wiki comes back as the
+ * house heard it, so a bag's word reads as its address.
  */
-export async function wikiOfLine(words: readonly string[], said: string, beside: Readonly<Record<string, string>> = {}, houses: typeof houseAsk = houseAsk): Promise<{ readonly slug: string } | LineRefusal | null> {
+export async function wikiOfLine(words: readonly string[], said: string, beside: Readonly<Record<string, string>> = {}, houses: typeof houseAsk = houseAsk): Promise<{ readonly slug: string; readonly beside: Readonly<Record<string, string>> } | LineRefusal | null> {
   const ask = await houses();
   if (ask === null) return null;
   const outcome = readVerbOutcome(await ask("call", { words, params: { ...beside, slug: said }, surface: "cli", bind: true }));
   const code = outcome.ok ? "" : outcome.named ?? "";
   if (code.startsWith("address-")) return { code, message: outcome.ok ? "" : outcome.error ?? "" };
-  const slug = outcome.ok ? (outcome.output["params"] as Record<string, unknown> | undefined)?.["slug"] : undefined;
-  return typeof slug === "string" && slug !== "" ? { slug } : null;
+  const params = (outcome.ok ? outcome.output["params"] as Record<string, unknown> | undefined : undefined) ?? {}, slug = params["slug"];
+  const heard = Object.fromEntries(Object.entries(beside).map(([name, typed]) => [name, typeof params[name] === "string" ? params[name] as string : typed]));
+  return typeof slug === "string" && slug !== "" ? { slug, beside: heard } : null;
 }

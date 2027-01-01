@@ -15,7 +15,7 @@ test("two devices of one face reach one id apart, a card grows it again, and the
 });
 
 test("each wiki, each maker's wiki of one word and each face draw an id of their own, and none repeats a layer's address", async () => {
-  const ana = "0x" + "a1".repeat(32), ben = "0x" + "b2".repeat(32), name = await nameOf(7, 0);
+  const name = await nameOf(7, 0);
   const ids = [
     ...["daemon", "garden", "forge", "id-gggggggggggggggggggggggggg", "id-cccccccccccccccccccccccccc"].map((slug) => userIdOf(name, slug)),
     userIdOf(await nameOf(7, 1), "garden"), userIdOf(await nameOf(8, 0), "garden"),

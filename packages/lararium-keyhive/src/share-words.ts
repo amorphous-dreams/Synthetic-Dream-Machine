@@ -60,7 +60,9 @@ export function sharesById(entries: readonly ShareEntry[], makers: readonly Make
   const one = new Map(makers.flatMap((maker) => [...maker.oneSpace ?? []]));
   const turned = entries.map((entry): ShareEntry => {
     if (spellsId(entry.slug)) return entry;
-    const wordsOf = (maker: MakerWords): ReadonlyMap<string, string> => entry.kind === "wiki" ? maker.words : maker.bags ?? new Map();
+    // A bag's word means the maker's own bag of that word, else the bag their wiki of that word keeps its pages in.
+    const wornByBag = (maker: MakerWords): boolean => entry.wiki === undefined ? [...maker.bags?.values() ?? []].some((said) => said.toLowerCase() === entry.slug.toLowerCase()) : maker.bags?.has(entry.wiki) === true;
+    const wordsOf = (maker: MakerWords): ReadonlyMap<string, string> => entry.kind === "bag" && wornByBag(maker) ? maker.bags! : maker.words;
     const asked = entry.owner ? makers.filter((maker) => maker.key === entry.owner) : makers;
     const ids = entry.wiki === undefined ? [...new Set(asked.flatMap((maker) => idOfWord(wordsOf(maker), entry.slug) ?? []))] : [one.get(entry.wiki) ?? entry.wiki];
     if (ids.length !== 1) return entry;

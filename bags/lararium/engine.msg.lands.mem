@@ -86,7 +86,7 @@ Every write rides the put law: the entry lands through `engine.record.puts` with
 <<has entity=`arg` name=`drift-ward` params=`takes/words ~ the turn's set panel: the ward, in prose`>>
 <<has entity=`arg` name=`summoned` params=`takes/word ~ the raw LARES_SUMMONED word (<pet>@<stream address>) a door hands on whole; the vessel fills stream and from off it`>>
 <<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/inside ~ the wiki as the address fold hands it to the engine; a caller speaks the address, in to= for a landing and in title= for a retract`>>
-<<has entity=`arg` name=`bag` params=`takes/slug ~ one layer inside your own wiki's stack; a bag that wiki does not stack refuses wiki-layer-unstacked and names the wikis that stack it`>>
+<<has entity=`arg` name=`bag` params=`takes/bag-uri ~ one layer inside your own wiki's stack; a bag that wiki does not stack refuses wiki-layer-unstacked and names the wikis that stack it`>>
 <<has entity=`arg` name=`title` params=`takes/title ~ beside mu=00, the entry withdrawn, by its address where another wiki holds it; absent, the call refuses msg-absent`>>
 <<has entity=`arg` name=`note-of` params=`takes/words ~ the text the msg stands beside, as a margin note does; it follows the text's renames, where about pins a title at its hash`>>
 <<has entity=`arg` name=`annotate-text` params=`takes/words ~ the words of that text the msg points at`>>
@@ -254,6 +254,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YhAho3dtetBUEn-NU1OPlaghsdz6FQnF62Pqupf-VXg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;G5H2tNSHTzXz43QBsMpTdGx_XwCKToBl857-R64y86s`>>
 
 <<^ code=`&#x0004;` to=`?`>>
