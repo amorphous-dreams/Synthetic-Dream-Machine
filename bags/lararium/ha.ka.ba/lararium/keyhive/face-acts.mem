@@ -30,6 +30,7 @@ uri-path      = "ha.ka.ba/lararium/keyhive/face-acts"
 | `place-session` | a place session's terms | the face's own key | a signature |
 | `promote-act` | a prepare, a raise or a drop on the promote board | the circle; never a lower | a signature |
 | `seat-duties-ask` | the vessel's proof beside its own ask | its own shape | a signature |
+| `guest-word` | the wiki, the guest, whether they stand away, and the acts it answers | the edge over that wiki and that guest, built by the keeper | a signature |
 | `hand-store` | what a vessel witnesses of a lei: a return, a rite's halves, a set-down | the circle; never the lei itself | a signature |
 
 ''A refusal says its name:'' `face-act-unknown`, `face-act-shape`, `face-act-foreign`, `face-act-key`; at the port, `face-act-unheld` where a home shows no face, and `hive-dark` where the face stands dark.
@@ -38,6 +39,6 @@ uri-path      = "ha.ka.ba/lararium/keyhive/face-acts"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7vrVTzskZ6NqjBciCmRZzCNndTSODbiHs-WGFzp5R_4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0a62YPvTa3JtfY9xcsR_SvLrgSA5T4YorF_rmMffUVg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

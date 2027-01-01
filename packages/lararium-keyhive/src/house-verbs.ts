@@ -47,7 +47,9 @@ import { makePeopleVerbs } from "./people-verbs.js";
 import { landsUnderAHand } from "./layer-seats.js";
 import { watchLateWords } from "./late-words.js";
 import { stateLayerOf } from "./lease-frontier.js";
-import { applyShares, madeItsOwn, mintedWiki, wasHanded } from "./share-apply.js";
+import { faceHand } from "./face-hand.js";
+import { hearsGuests, openGuestBook } from "./guest-book.js";
+import { applyShares, madeItsOwn, mintedWiki, wasHanded, type GuestBook } from "./share-apply.js";
 import { landSharedLayer, type SharedLayerGuest } from "./share-layer.js";
 import { bareId } from "./bare-id.js";
 import { readLandedShares, restLandedShare, sharesToEnd } from "./landed-shares.js";
@@ -424,7 +426,21 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
   if (auth.atom && typeof auth.handleIndex === "number" && ctx.faceCatalogUrl) void catalogOfFace(ctx, litFaceOf(ctx, auth.handleIndex)).catch((e: unknown) => console.warn(`[handed-bags] the worn face's catalog stays shut: ${e instanceof Error ? e.message : String(e)}`));
   // The operator's hand names each face's handle index, key and pet-name; the island adds what it holds lit, and a lit face's
   // own proved log names its key: each lit face's group and its own catalog half (the worn face's, and each sibling's by its own secret).
-  register("share-apply", async (args, context) => {
+  // WHAT A FACE SAID OF ITS GUESTS, for each lit face (`guest-book`).
+  const guestsOf = async (handleIndex: number): Promise<GuestBook | null> => {
+    const own = litFaceOf(ctx, handleIndex), lit = auth.handleIndex === handleIndex ? auth : ports.siblings().get(bareKey(own.key)), fleetRoot = lit?.signerDid;
+    if (!fleetRoot) return null;
+    const door = await doorOf(own.key);
+    return openGuestBook({ repo: ctx.repo, group: own.group, device: own.key, fleetRoot, door, sign: faceHand(own.key, () => doorOf(own.key)).sign, state: vesselStateOf(ctx) });
+  };
+  // A WORD FROM ANOTHER DEVICE LANDS AS IT ARRIVES: the last landing runs once more, with no hand behind it and no line of its own.
+  let lastLanding: (() => Promise<unknown>) | null = null, hearing: Promise<unknown> = Promise.resolve(), stopped = false;
+  const hearers = new Map<string, Promise<() => void>>();
+  ports.onStop(() => { stopped = true; lastLanding = null; for (const leaving of hearers.values()) void leaving.then((leave) => leave(), () => {}); });
+  const landsAgain = (): void => {
+    hearing = hearing.then(async () => { if (!stopped) await lastLanding?.(); }).catch((error: unknown) => { console.warn(`[share-apply] a word about a guest waits for the next landing: ${error instanceof Error ? error.message : String(error)}`); });
+  };
+  const landShares: VerbReactor = async (args, context) => {
     // THE LANDING COUNTS ITS LIT FACES ONCE EVERY LIGHT ENDS: a wear replays it while the siblings still wake, and a face
     // counted before its light takes no seat.
     await ports.facesSettled();
@@ -486,6 +502,8 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     if (unseated.length > 0) console.warn(`[share-apply] no other face takes a seat in ${unseated.map((slug) => shares.wordOf(slug) ?? slug).join(", ")}: no open face here made a wiki of that name`);
     const vesselBook = ctx.catalogUrl ? (await makeCatalogAccessor(ctx.repo, ctx.catalogUrl, null).handle()).doc() : null;
     const applied = await seatWatchOf(ctx).during(() => applyShares({
+      guests: guestsOf,
+      openToHouse: (entry) => entry.kind === "wiki" && homes.includes(entry.slug),
       ofRealm: (bag) => realmStandingDocUrl(vesselBook, bag) !== null,
       entries: async () => shared, faces,
       salt: auth.placeVerifyingKey,
@@ -527,7 +545,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
         return endHandedWiki(guestAt(who, () => catalogOfFace(ctx, litFaceOf(ctx, grantee))), slug, maker);
       },
       standsAgain: (grantee, slug) => { const who = litAt(grantee); if (who) ports.left(wikiIdAt(auth, who, slug)); },
-      revoke: async (g) => unseatGrantee(await seatOf(g)),
+      revoke: async (g) => unseatGrantee({ ...(await seatOf(g)), ...(g.stays ? { stays: g.stays } : {}) }),
       grant: async (g) => seatGrantee({ ...(await seatOf(g)), access: g.access, ...(g.landed ? { landed: g.landed } : {}), ...(vouch ? { vouch } : {}) }),
       sits: async (owner, grantee, locks) => {
         let own: ReturnType<typeof litFaceOf>, to: ReturnType<typeof litFaceOf>;
@@ -545,5 +563,15 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
       },
     }));
     return { wikis: shares.wikis, ...shares.said({ ok: true, ...applied, ...(unshare.length > 0 ? { unshares: [...ends], ...(among.length > 0 ? { unsharesAmong: [...among] } : {}) } : {}), waiting: [...applied.waiting], ...(applied.standing ? { standing: [...applied.standing] } : {}), workingLayers: applied.workingLayers.map((w) => ({ ...w, removed: [...w.removed] })) }) };
+  };
+  register("share-apply", async (args, context) => {
+    const { faces, household, householdMakers } = args, { asker: _hand, ...seat } = context as VerbContext & { readonly asker?: string };
+    lastLanding = () => landShares({ faces, household, householdMakers }, seat as VerbContext);
+    for (const { handleIndex } of [auth, ...ports.siblings().values()]) {
+      if (typeof handleIndex !== "number") continue;
+      const { group } = litFaceOf(ctx, handleIndex);
+      if (!hearers.has(group)) hearers.set(group, hearsGuests(ctx.repo, group, landsAgain));
+    }
+    return landShares(args, context);
   });
 }

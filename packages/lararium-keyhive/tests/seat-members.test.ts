@@ -21,3 +21,10 @@ test("a hive that fails for any other reason asks for no card: its own fault goe
   await expect(unseatOnLocks(door(new Error("hive-closing")), ["lock"], "ben")).rejects.toThrow("hive-closing");
   await expect(unseatOnLocks(door(new Error("seat-held-by-another: another device holds it")), ["lock"], "ben")).rejects.toBeInstanceOf(SeatNeedsCard);
 });
+
+test("a writer turned reader asks for no card where another device's word already holds them as a reader", async () => {
+  const door = (before: string, after: string) => { const seats = new Map([["ben", before]]), ended: string[] = []; return { ended, id: "device", seats: async () => seats as never, seat: async () => {}, unseat: async () => { ended.push("ben"); seats.set("ben", after); throw new Error("seat-held-by-another: another device holds it"); } }; };
+  const stands = door("read", "read"); expect(await unseatOnLocks(stands, ["lock"], "ben", "read")).toBe(false); expect(stands.ended, "his seat already stands as asked").toEqual([]);
+  expect(await unseatOnLocks(door("edit", "read"), ["lock"], "ben", "read"), "this device's pen leaves, and the other's reading seat stays").toBe(false);
+  await expect(unseatOnLocks(door("edit", "edit"), ["lock"], "ben", "read")).rejects.toBeInstanceOf(SeatNeedsCard);
+});
