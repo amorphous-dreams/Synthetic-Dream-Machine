@@ -171,3 +171,18 @@ test("the card keeps a friend by name, and refuses a device of the face or anoth
   for (const one of [ben, friend]) await one.hear(await laptop.eventsFor(one.id));
   expect([await read(friend, store, next.bytes), await read(ben, store, next.bytes)]).toEqual(["the friend stays", null]);
 });
+
+test("RED a lost device's guests leave with it, and the ending names them before anything lands; one named to keep stays", async () => {
+  const { phone: lost, laptop, ben, kai, friend, store, group, closed } = await shared(150);
+  const file = { ...closed, missed: await laptop.eventsFor(closed.key) };
+  const asked = await endSeat(seed(150), file, group, lost.id), gone = [ben.id, kai.id, friend.id].sort();
+  expect(asked.went.map(({ guest }) => guest).sort(), "the lost device seated Ben and Kai, and Ben his friend").toEqual(gone);
+  expect([...(await laptop.seats(store)).keys()], "CONTROL: nobody heard it, so everybody sits yet").toEqual(expect.arrayContaining(gone));
+
+  const ended = await endSeat(seed(150), file, group, lost.id, [kai.id]);
+  expect(ended.went.map(({ guest }) => guest).sort()).toEqual([ben.id, friend.id].sort());
+  await laptop.hear(ended.news.get(laptop.id)!);
+  const next = await laptop.seal(store, said("past the loss"));
+  for (const one of [lost, ben, kai]) await one.hear(await laptop.eventsFor(one.id));
+  expect([await read(kai, store, next.bytes), await read(ben, store, next.bytes), await read(lost, store, next.bytes)]).toEqual(["past the loss", null, null]);
+});

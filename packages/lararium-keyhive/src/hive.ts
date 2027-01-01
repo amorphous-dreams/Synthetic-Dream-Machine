@@ -244,6 +244,8 @@ export class Hive {
       await this.kh.revokeMember(this.#person(who), false, at);
     });
   }
+  /** Every store this hive reaches, through a circle or alone. */
+  stores(): Promise<string[]> { return this.#act(async () => (await this.kh.reachableDocs()).map(({ doc }) => idOf(doc.docId))); }
   /** What `who` holds on a store, through a circle or alone; null for nothing. */
   power(store: string, who: string): Promise<HivePower | null> { return this.#act(() => this.#power(this.#doc(store), who)); }
   async #power(doc: KH.DocumentId, who: string): Promise<HivePower | null> {

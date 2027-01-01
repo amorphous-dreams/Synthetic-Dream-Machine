@@ -13,7 +13,7 @@
  * The archive rests sealed under the cold key's own seed, so the file opens beside the card and nowhere else.
  */
 import { bareId } from "./bare-id.js";
-import { Hive, memoryRest } from "./hive.js";
+import { Hive, memoryRest, type HivePower } from "./hive.js";
 import type { HiveDoor } from "./hive-port.js";
 
 /** What a device holds of a circle's cold key: the key's public name, and the archive sealed under its seed. */
@@ -54,18 +54,39 @@ export async function seatFromCard(seed: Uint8Array, file: CircleOnFile, circle:
   return { events: did, closed };
 }
 
+/** A guest's seat on a store the circle holds. */
+export interface GuestSeat { readonly store: string; readonly guest: string; readonly power: HivePower }
+/** A device's ending: what each device that stays needs to hear, and each guest the lost one had seated, who leaves with it. */
+export interface SeatEnding { readonly news: ReadonlyMap<string, readonly Uint8Array[]>; readonly went: readonly GuestSeat[]; readonly closed: ClosedCircle }
+
 /**
- * End one device's seat by the cold key and the file. Whoever it invited stays. `news` holds what each device that stays needs to
- * hear: until it does, it seals to the lost one still. The same act run again finds the seat gone and answers the same news.
+ * End one device's seat by the cold key and the file. Whoever it invited into the circle stays. `news` holds what each device that
+ * stays needs to hear: until it does, it seals to the lost one still. The same act run again finds the seat gone and answers the same news.
+ *
+ * A GUEST THE LOST DEVICE SEATED LEAVES WITH IT, since a seat falls with the one that gave it. `went` names each; one named in
+ * `keeping` takes a seat from the circle's own key first and stays. NOTHING LANDS UNTIL SOMEBODY HEARS `news` AND KEEPS `closed`, so
+ * an act may run this once to ask whom to keep, drop the answer, and run it again.
  */
-export async function endSeat(seed: Uint8Array, file: CircleOnFile, circle: string, lost: string): Promise<{ readonly news: ReadonlyMap<string, readonly Uint8Array[]>; readonly closed: ClosedCircle }> {
+export async function endSeat(seed: Uint8Array, file: CircleOnFile, circle: string, lost: string, keeping: readonly string[] = []): Promise<SeatEnding> {
   const { did, closed } = await wake(seed, file, async (cold) => {
     const seats = await cold.seats(circle), stays = [...seats.keys()].filter((who) => who !== bareId(lost) && who !== cold.id), news = new Map<string, readonly Uint8Array[]>();
-    if (seats.has(bareId(lost))) await cold.unseat(circle, lost, stays);
+    const guests = async (): Promise<GuestSeat[]> => {
+      const all: GuestSeat[] = [];
+      for (const store of await cold.stores()) if (await cold.power(store, cold.id) === "admin") for (const [guest, power] of await cold.seats(store)) if (guest !== bareId(circle) && guest !== cold.id && !seats.has(guest)) all.push({ store, guest, power });
+      return all;
+    };
+    let went: GuestSeat[] = [];
+    if (seats.has(bareId(lost))) {
+      const before = await guests(), kept = new Set(keeping.map(bareId));
+      for (const one of before) if (kept.has(one.guest)) await cold.seat(one.store, one.guest, one.power);
+      await cold.unseat(circle, lost, stays);
+      const after = new Set((await guests()).map(({ store, guest }) => `${store}/${guest}`));
+      went = before.filter(({ store, guest }) => !after.has(`${store}/${guest}`));
+    }
     for (const who of stays) news.set(who, await cold.eventsFor(who));
-    return news;
+    return { news, went };
   });
-  return { news: did, closed };
+  return { ...did, closed };
 }
 
 /** One guest's ending: what each person left needs to hear, and whose seats went along, since a seat falls with the one that gave it. */
