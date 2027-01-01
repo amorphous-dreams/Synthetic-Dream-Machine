@@ -51,7 +51,7 @@ export interface ActivationPool {
   replaceSpec(wikiId: string, spec: WikiMountSpec, by?: { readonly wake?: () => Promise<unknown>; readonly held?: () => boolean; readonly onParked?: () => void }): Promise<unknown>;
   forgetSpec(wikiId: string): Promise<void>;
   /** Hears a waking wiki lack a document no linked device holds now: at once where it does already. Answers the stop. */
-  onLack(wikiId: string, hear: (slot: string) => void): () => void;
+  onLack(wikiId: string, hear: (why: string) => void): () => void;
 }
 
 /**
@@ -237,10 +237,10 @@ export function makeWikiActivationCap(
     if (now) {
       let stop = (): void => {};
       const lacked = new Promise<string>((resolve) => { stop = pool.onLack(wikiId, resolve); });
-      const slot = await Promise.race([waking.then(() => null), lacked]).finally(() => stop());
-      if (slot !== null) {
+      const lack = await Promise.race([waking.then(() => null), lacked]).finally(() => stop());
+      if (lack !== null) {
         void waking.catch((err: unknown) => moveFailed(wikiId, err));
-        return { ok: false, cause: "not-here-yet", detail: `no device linked to this one now holds ${slot}; the wiki opens here once one does` };
+        return { ok: false, cause: "not-here-yet", detail: `${lack}; the wiki opens here once that changes` };
       }
     } else await waking;
     return pool.has(wikiId) ? { ok: true } : { ok: false, cause: "unmounted", detail: wikiId };

@@ -317,9 +317,11 @@ test("RED a home that holds words under a lock nobody told it of says so, once, 
   const again = guest.backend.open(wiki.store as never); await guest.backend.trusts(wiki.store as never);
   expect(guest.faults.filter((said) => said.includes("words-uncounted"))).toHaveLength(1);
   expect(guest.faults.join()).toContain(lock);
+  expect(guest.backend.uncounted(wiki.store), "whoever asks reads why, with no key in the sentence").toBe("its words rest on this device, and nobody here has said whose lock guards them");
   await guest.backend.handed(wiki.store as never, [lock]);
   await reads(await guest.repo.find<Note>(wiki.url), { a: "ours" });
   expect(guest.faults.filter((said) => said.includes("words-uncounted"))).toHaveLength(1);
+  expect(guest.backend.uncounted(wiki.store)).toBeNull();
   await waiting.close(); await again.close(); shared.cut();
 });
 
