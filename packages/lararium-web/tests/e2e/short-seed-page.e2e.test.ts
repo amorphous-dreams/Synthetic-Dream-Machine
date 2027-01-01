@@ -10,7 +10,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 
 import { basename, join, resolve } from "node:path";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
-import { CAS_PACK_ROUTE, casPackAsk, readCasPackAsk } from "@lararium/mesh/cas-pack";
+import { CAS_PACK_ROUTE, casPackAsk, casPackHeader, readCasPackAsk } from "@lararium/mesh/cas-pack";
 import { floorDoorCids, readFloorIndex } from "@lararium/mesh/floor-manifest";
 import { openStaged, stageDir, type LarInstance } from "../../../../tests/harness/instance.js";
 import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
@@ -45,6 +45,11 @@ function leftOut(): Set<string> {
 
 interface Opened { readonly page: Page; readonly asked: string[]; readonly lines: string[] }
 const counts = new Map<string, number>();
+/**
+ * The length of a pack that carries nothing. A seed cut before the checkout's newest canon names bodies the house holds nowhere, so each
+ * island asks for those again and gets this answer.
+ */
+const EMPTY_PACK = casPackHeader([]).byteLength;
 /** The bytes the house sent for pages and packs, by the length each body reads. */
 let carried = 0;
 const weigh = (u: URL, length: string | undefined): void => {
@@ -57,7 +62,7 @@ async function open(handed: boolean): Promise<Opened> {
   contexts.push(context);
   const asked: string[] = [], lines: string[] = [];
   context.on("request", (r) => { if (/\/cas\/[0-9a-f]{64}$/.test(r.url())) asked.push(new URL(r.url()).pathname); });
-  context.on("response", (r) => { const u = new URL(r.url()); if (!/\/cas\/|\/pack$/.test(u.pathname)) return; const k = `${pageCids.has(basename(u.pathname)) ? "PAGE " : ""}${u.pathname.replace(/[0-9a-f]{64}$/, "*")} ${r.status()}`; counts.set(k, (counts.get(k) ?? 0) + 1); if (r.ok()) weigh(u, r.headers()["content-length"]); });
+  context.on("response", (r) => { const u = new URL(r.url()); if (!/\/cas\/|\/pack$/.test(u.pathname)) return; const k = `${pageCids.has(basename(u.pathname)) ? "PAGE " : ""}${u.pathname === CAS_PACK_ROUTE && Number(r.headers()["content-length"]) === EMPTY_PACK ? "empty " : ""}${u.pathname.replace(/[0-9a-f]{64}$/, "*")} ${r.status()}`; counts.set(k, (counts.get(k) ?? 0) + 1); if (r.ok()) weigh(u, r.headers()["content-length"]); });
   if (!handed) {
     await context.route((url) => pageCids.has(basename(url.pathname)), (route) => route.fulfill({ status: 404, body: "" }));
     await context.route((url) => url.pathname === CAS_PACK_ROUTE, (route) => route.continue({ postData: casPackAsk(readCasPackAsk(route.request().postData() ?? "").filter((cid) => !pageCids.has(cid))) }));
@@ -104,7 +109,7 @@ test("P1 a canon page the seed left out arrives when a person opens it", async (
   process.stderr.write(`[short-seed-page] P1 asked ${asked.length} page(s) by CID; ${lines.filter((l) => l.includes("browser-genesis")).join(" | ")}\n`);
   expect(drawn, lines.slice(-40).join("\n")).toContain(WORDS);
   expect([...counts].filter(([what]) => what.endsWith(" 404")), JSON.stringify([...counts])).toEqual([]);
-  expect(counts.get(`${CAS_PACK_ROUTE} 200`), "every island of the page shares one ask").toBe(1);
+  expect(counts.get(`${CAS_PACK_ROUTE} 200`), "one pack brings every page the house holds, and no island fetches them twice").toBe(1);
   expect(asked.filter((path) => path.startsWith("/cas/")), "no page travels alone").toEqual([]);
 });
 

@@ -53,6 +53,9 @@ import type { OwnPublicHandleView } from "./persona-petname.js";
  */
 export const PERSONA_GLAMOUR_CONTEXT = 0;
 
+/** How many keys one name's ladder holds before the face's next name begins: each turn takes one rung, and no name turns this often. */
+export const NAME_RUNGS = 65536;
+
 
 /** The vessel's local memory of ONE of its own published faces — enough to advance the causal frontier. */
 export interface PersonaPublicHandleRecord {

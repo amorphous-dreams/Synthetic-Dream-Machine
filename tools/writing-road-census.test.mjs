@@ -52,6 +52,7 @@ const TABLE = {
     ["lararium-tw5/tests/wiki-shore-both-words.test.ts", "an act over a page whose typed words stand unsaved"],
     ["lararium-tw5/tests/a-copy-hears-its-shipped-page-move.test.ts", "keep my copy: the note rests"]) },
   "tw5/island-recipe.ts": told(4, ["lararium-tw5/tests/island-floor-mount.test.ts", "covers its page whole when the floor rewrites it"]),
+  "tw5/join-twin.ts": told(1, ["lararium-tw5/tests/join-twin.test.ts", "which holds every page and every bag of both"]),
   "tw5/layer-landing.ts": told(5, ["lararium-tw5/tests/a-wave-lands-as-one.test.ts", "a hand that types while the wave decides keeps its words"]),
   "tw5/meme-sinks.ts": told(6, ["lararium-tw5/tests/door-put.test.ts", "moves only what its hand wrote"]),
   "tw5/nalu-out.ts": own(1, "the gate a wiki's own changes leave by; each caller stands listed under its own name"),

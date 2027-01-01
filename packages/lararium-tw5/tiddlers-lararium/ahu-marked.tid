@@ -1,0 +1,16 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/ahu-marked
+tags: $:/tags/Global
+type: text/vnd.tiddlywiki
+caption: a section this wiki hid, and the press that shows it again
+
+\whitespace trim
+<!-- The section template (lar:///ha.ka.ba/lararium/templates/ahu/html) asks these two for a section no record answers. The filter names
+     the section where canon holds it and this wiki marked it hidden; the line tells the person so and lowers the mark. -->
+\procedure lar-ahu-marked() [<currentTiddler>is[missing]split[#]first[]lar.canon:hidden[]match<currentTiddler>]
+\procedure lar-ahu-marked-line()
+\whitespace trim
+<$let _answer={{{ [<currentTiddler>addprefix[$:/temp/lares/canon-shown/]] }}}>
+You hid this section.&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-canon-show" data-lar-show=<<currentTiddler>> tooltip="Show canon's words here again"><$action-call $word="delete" title=<<currentTiddler>> way="reveal" $result=<<_answer>>/>Show it again</$button>
+<$list filter="[<_answer>get[band]match[void]]" variable="-">&#32;(<$text text={{{ [<_answer>get[text]] }}}/>)</$list>
+</$let>
+\end

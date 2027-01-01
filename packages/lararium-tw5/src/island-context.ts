@@ -77,6 +77,8 @@ export interface IslandContext {
    * manifest's `grants.catalogUrl`; the kernel lifts it here.
    */
   catalogUrl: string | null;
+  /** The Nexus whose public boards this mount may read, where a session's mount named one and carries no catalog. */
+  nexus?: string;
   /** The lit face's own catalog laid over `catalogUrl` (`grants.faceCatalogUrl`); null at the floor. */
   faceCatalogUrl?: string | null;
   /** Hear a face's catalog join this standing island (it woke before the face lit); `faceCatalogUrl` already names it. Answers the unsubscribe. */

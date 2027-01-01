@@ -27,6 +27,8 @@
  * Canon: lar:///ha.ka.ba/lares/api/pono/session-contract#/the-effective-recipe
  */
 import { documentIdIn } from "./automerge-repo.js";
+import { personaKelBoardDocUrl, whoBoardDocUrl } from "./deterministic-doc.js";
+import { nexusOfCrossroads } from "./who-face.js";
 import { tiddlerText } from "./base-doc.js";
 import { plainRecordOrNull, type StoredLarRecord } from "./stored-value.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
@@ -43,7 +45,7 @@ import { effectiveRecipe, type RecipePlane } from "./recipe-planes.js";
 import { isCapabilityProfile, type CapabilityProfile } from "./session-contract.js";
 import type { DocumentFacet, FacetLayer, SessionDocumentFacets } from "./session-document-view.js";
 import {
-  FLOOR_BAG, expandRecipe, recipeFromRecord, wikiBagUri, wikiCanonOf, wikiSlotKindOf,
+  CROSSROADS_BAG, CROSSROADS_WIKI_SLUG, FLOOR_BAG, expandRecipe, recipeFromRecord, wikiBagUri, wikiCanonOf, wikiSlotKindOf,
   type SlotUri, type WikiRecipe, type WikiSlotKind,
   SHELF_FLOOR_PLUGINS,
 } from "./wiki-recipe.js";
@@ -171,6 +173,8 @@ export interface SurfaceRecipe {
   readonly aside:       readonly string[];
   readonly floorCids:   readonly string[];
   readonly missingFloorPlugins: readonly string[];
+  /** The Nexus whose public boards the crossroads reads; absent for every other wiki, and where the vessel names none. */
+  readonly nexus?:      string;
   readonly revision:    string;
 }
 
@@ -315,6 +319,14 @@ export async function resolveSurfaceRecipe(input: SurfaceRecipeInput): Promise<S
     if (fault) return fault;
   }
 
+  // THE CROSSROADS READS THE NEXUS'S TWO PUBLIC BOARDS (who claims which word, and whose keys signed it). No recipe lays them as pages:
+  // they join the session's view to be read, so this island needs no catalog to find them.
+  const nexus = slug === CROSSROADS_WIKI_SLUG ? nexusOfCrossroads(planes.read("catalog", CROSSROADS_BAG)) : null;
+  if (nexus !== null) for (const board of [whoBoardDocUrl(nexus), personaKelBoardDocUrl(nexus)]) {
+    const fault = lay(board, "library", board);
+    if (fault) return fault;
+  }
+
   const facePlanes: DocumentFacet[] = [];
   for (const plane of face.planes) {
     const documentId = documentIdIn(plane.document);
@@ -376,6 +388,7 @@ export async function resolveSurfaceRecipe(input: SurfaceRecipeInput): Promise<S
       wikiId, wikiSlug: slug, facePlaneId: face.facePlaneId, profile: input.profile, recipe,
       slots: Object.freeze(slots.map((s) => Object.freeze(s))),
       planes: Object.freeze(facePlanes), unresolved: Object.freeze(unresolved),
+      ...(nexus === null ? {} : { nexus }),
       coreHash, pluginCids: Object.freeze([...plugins.pluginCids]), aside: Object.freeze([...plugins.aside]), floorCids: Object.freeze(floorCids), missingFloorPlugins: Object.freeze([...plugins.missingFloorPlugins]), revision,
     }),
   });
