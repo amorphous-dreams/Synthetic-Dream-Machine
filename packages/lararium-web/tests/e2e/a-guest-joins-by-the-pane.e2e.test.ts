@@ -1,6 +1,9 @@
 /**
- * e2e/a-guest-joins-by-the-pane — the story of `a-guest-joins`, with every act Kai takes pressed on the Join pane's own buttons and
- * every word Kai hands over pasted in its own boxes. Mara's side stays at a terminal.
+ * e2e/a-guest-joins-by-the-pane — Kai keeps no node. In a browser Kai accepts Mara's Nexus, reads the book she shares there and writes in it,
+ * pressing the Join pane's own buttons and pasting every paper in its own boxes. Mara keeps a staged hearth, at a terminal.
+ *
+ * Kai's page comes from a plain file server that holds no house. A TCP relay stands before Mara's gate, so her gate can go away while both
+ * vessels stand.
  *
  *   G1  Kai pastes the invitation, reads its fingerprint, accepts, pastes Mara's answer, and one press opens the lent book
  *   G2  Kai asks for the pen on the pane, Mara agrees, and each reads what the other wrote

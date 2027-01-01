@@ -27,7 +27,7 @@ describe.skipIf(!!wikiSkip)(`the crossroads pages${skipNote}`, () => {
   };
   const board = (claims: readonly object[], heard: "heard" | "unheard" = "heard", waits?: BoardWaits): void => { paintClaims(e, heard, claims as never, CLAIMS_TITLE, waits); };
   const mine = (claims: readonly object[], heard: "heard" | "unheard" = "heard"): void => { paintClaims(e, heard, claims as never, FACE_NAMES_TITLE); };
-  const asked = (): Record<string, unknown> => { const { word, params } = e.wiki.getTiddler(CALL)?.fields ?? {}; return { word, params: JSON.parse(String(params ?? "{}")) }; };
+  const asked = (): Record<string, unknown> => { const { word, params } = (e.wiki.getTiddler(CALL)?.fields ?? {}) as Record<string, unknown>; return { word, params: JSON.parse(String(params ?? "{}")) }; };
 
   test("two people who claim one word both show, and a reader tells them apart by the id", () => {
     board([{ nym: ANA, word: "kiln", stands: "stands" }, { nym: BEN, word: "kiln", stands: "stands" }]);
