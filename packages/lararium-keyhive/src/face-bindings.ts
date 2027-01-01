@@ -51,7 +51,7 @@ import { canonHomeOver } from "./canon-home.js";
 import { FacelessIdentityRefused, standFaceIdentity } from "./face-identity-gate.js";
 import { verifyFaceGrantRecord } from "./face-grant-record.js";
 import { IngestOvertaken, makeFaceSeat, makeGroupDocListener, watchFaceSeatFleet, type GroupDocHandle } from "./face-seat.js";
-import { sayHandedBags } from "./handed-bags.js";
+import { followHandedBags } from "./handed-bags.js";
 import { type HiveDoor } from "./hive-port.js";
 import { layerStanding, type HeldLayer } from "./layer-standing.js";
 import type { LeaseFrontier } from "./lease-frontier.js";
@@ -290,8 +290,7 @@ export function faceBindings(ports: FaceBindingPorts) {
   /** What an unseated hat's island mounts for a wiki beside its daemon wiki. */
   const hatWikiBindings = async (ctx: BindingContext, lit: JoinedFaceAuth, keyId: string, slug: string, mint: boolean): Promise<SlotBindings> => {
     const at = litFaceOf(ctx, lit.handleIndex!), record = await recipeAtFace(ctx, lit.handleIndex!, slug);
-    // A bag another face handed over opens under the locks its entry names, after a restart as at the landing.
-    await sayHandedBags((await catalogOfFace(ctx, at))?.doc(), await doorOf(at.key));
+    await catalogOfFace(ctx, at);   // what another face handed over opens under the locks this catalog names
     if (record === null || at.catalogUrl === null || !ctx.catalogUrl) throw new VerbRefusal("wiki-unreached", `no-such-bag: ${faceWho(lit.handleIndex!)} reads no wiki named "${slug}" here`);
     const wikiUrl = await catalogCanonAddress(makeCatalogAccessor(ctx.repo, ctx.catalogUrl, at.catalogUrl), wikiBagUri(slug));
     if (wikiUrl === null) throw new VerbRefusal("wiki-unreached", `no-such-bag: ${wikiBagUri(slug)}`);
@@ -302,9 +301,9 @@ export function faceBindings(ports: FaceBindingPorts) {
   };
   /** WHICH LAYER OF A WIKI A LIT FACE STANDS IN (`layerStanding`), its shares judged by that face's own hive at the vessel. */
   const layerOfFace = (ctx: BindingContext, face: { readonly group: string | undefined; readonly key: string; readonly secret: string | undefined; readonly catalogUrl: string | null }) => async (slug: string): Promise<HeldLayer> => {
-    const { secret, catalogUrl } = face;
+    const { secret } = face;
     if (!secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for that face, so its layer of "${slug}" has no address`);
-    const named = catalogUrl ? await findOrThrow(ctx.repo, catalogUrl, "the face's catalog, which names its shares") as DocHandle<LarDoc> : null, catalog = named?.doc() ?? null;
+    const named = await catalogOfFace(ctx, face), catalog = named?.doc() ?? null;
     if (named && !sharesHeard.has(named)) { sharesHeard.add(named); onStoresNamed(named, () => seatWatch?.moved()); }
     // A guest lit beside this face may read its own layer too, and trusts no word there, so the face's own home gets named and answers first.
     const own = ownLayerUrl(secret, slug);
@@ -313,9 +312,29 @@ export function faceBindings(ports: FaceBindingPorts) {
       catalog, own: (wiki) => ownLayerUrl(secret, wiki), begun: holdsWords(ctx, face.key), hive: () => doorOf(face.key), circle: face.group,
     }, slug)).stands;
   };
-  /** A lit face's own catalog, or null where this island holds no address for it. */
-  const catalogOfFace = async (ctx: BindingContext, face: { readonly catalogUrl: string | null }): Promise<DocHandle<LarDoc> | null> =>
-    face.catalogUrl ? await findOrThrow(ctx.repo, face.catalogUrl, "the face's catalog") as DocHandle<LarDoc> : null;
+  /**
+   * A FACE'S HOME TRUSTS WHAT ITS CATALOG HANDS OVER from the moment that catalog opens here (`handed-bags`), and hears each later change
+   * until the face leaves. A home that could not hear leaves the catalog open, and the next reader says it again.
+   */
+  const locksHeard = new Map<string, { readonly hearing: Promise<void>; left: boolean; stop?: () => void }>();
+  const hearsLocks = async (of: string, catalog: DocHandle<LarDoc>): Promise<void> => {
+    const key = bareKey(of), fault = (e: unknown): void => console.warn(`[handed-bags] the home of face ${key.slice(0, 12)}… could not learn a handed-over lock: ${e instanceof Error ? e.message : String(e)}`);
+    const stood = locksHeard.get(key);
+    if (stood) { await stood.hearing; return; }
+    const heard: { hearing: Promise<void>; left: boolean; stop?: () => void } = { left: false, hearing: followHandedBags(catalog, () => doorOf(key), fault).then(
+      (stop) => { if (heard.left) stop(); else heard.stop = stop; },
+      (e: unknown) => { if (locksHeard.get(key) === heard) locksHeard.delete(key); fault(e); }) };
+    locksHeard.set(key, heard);
+    await heard.hearing;
+  };
+  /** A lit face's own catalog, or null where this island holds no address for it. Every reader opens it here. */
+  const catalogOfFace = async (ctx: BindingContext, face: { readonly key: string; readonly catalogUrl: string | null }): Promise<DocHandle<LarDoc> | null> => {
+    if (!face.catalogUrl) return null;
+    const catalog = await findOrThrow(ctx.repo, face.catalogUrl, "the face's catalog") as DocHandle<LarDoc>, key = bareKey(face.key);
+    // A face that left while its catalog opened hears nothing.
+    if (key === bareKey(daemonAuth.atom?.key ?? "") || ports.siblings().has(key)) await hearsLocks(key, catalog);
+    return catalog;
+  };
   /**
    * EACH LIT FACE'S CATALOG, HELD ONCE IT OPENS. The first ask waits on the open; where it failed, a later ask answers at once without it
    * and starts the open again behind itself, so a catalog that never opens slows no call.
@@ -638,9 +657,13 @@ export function faceBindings(ports: FaceBindingPorts) {
   /** A wiki's shell retired: its kept spec drops. */
   const wikiLeft = (wikiId: string): void => { if (boundTraces.delete(wikiId)) seatWatch?.left(wikiId); };
   /** A hat shut: every wiki of its own leaves. */
-  const faceLeft = (key: string): void => { for (const wikiId of [...boundTraces.keys()]) if (hatOfWikiId(wikiId) === hearthName(key)) wikiLeft(wikiId); };
+  const faceLeft = (key: string): void => {
+    const heard = locksHeard.get(bareKey(key));
+    if (heard) { heard.left = true; heard.stop?.(); locksHeard.delete(bareKey(key)); }
+    for (const wikiId of [...boundTraces.keys()]) if (hatOfWikiId(wikiId) === hearthName(key)) wikiLeft(wikiId);
+  };
   return {
-    mintedByHex, callingFace, wikisOfFace, wordsOfFaces, slugAtFace, joinedOf, canonHomeAt, wornCanonHome, wornMeeting, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
+    mintedByHex, callingFace, wikisOfFace, wordsOfFaces, slugAtFace, joinedOf, canonHomeAt, wornCanonHome, wornMeeting, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace, hearsLocks,
     announced, floorOf, slotDocsOf, hatSlotsOf, seatWatchOf, standSeat, seatOver, resolveBinding, seatBinding, userIdsOf, signsAs, wikiLeft, faceLeft,
     /** An event that may have moved a seat, under one wiki or any. */
     seatsMoved: (slug?: string): void => { seatWatch?.moved(slug); },

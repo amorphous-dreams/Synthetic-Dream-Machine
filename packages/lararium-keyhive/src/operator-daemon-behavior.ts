@@ -39,7 +39,6 @@ import {
 } from "@lararium/tw5";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { foundFaceCatalog } from "@lararium/mesh/worn-catalog";
-import { followHandedBags } from "./handed-bags.js";
 import { offerBoardOver, standHouseReads, standJournalRead } from "./house-reads.js";
 import { lightAFace, movesASeat, standHouseVerbs, type AnsweredHouse } from "./house-verbs.js";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
@@ -209,8 +208,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
 
   /** Every face lit in this island, the worn one among them, by bare atom key: its group, and the life its asks hold. */
   const litLives = new Map<string, { readonly life: object; readonly group: string }>();
-  /** What stops hearing each joined face's catalog for handed-over locks. */
-  const handedHeard = new Map<string, () => void>();
   // What still holds each lit face (a verify, or a verb past its verify): a drop ends only once these settle.
   const inFlight = new Map<object, Set<Promise<unknown>>>();
   const holding = async <T>(provider: object, pending: Promise<T>): Promise<T> => {
@@ -291,8 +288,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         if (await door.knows(bareKey(face.personaGroupId))) {
           const catalog = await bootWait(`${part}-catalog`, "the joined face's own catalog, which opens through its home", foundFaceCatalog(faceSecret, { repo: ctx.repo, begins: (documentId) => door.begins(documentId) }));
           // Its home reads what others shared with it, whichever face sits (`handed-bags`).
-          handedHeard.get(key)?.();
-          handedHeard.set(key, await followHandedBags(catalog, () => doorOf(key), (error) => console.warn(`[handed-bags] the home of face ${handle} could not learn a handed-over lock: ${error instanceof Error ? error.message : String(error)}`)));
+          await bindings.hearsLocks(key, catalog);
         }
       } catch (error) { console.warn(`[operator-daemon] face ${handle} lights while its own catalog waits: ${error instanceof Error ? error.message : String(error)}`); }
     }
@@ -1210,7 +1206,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           await vota.doors.drop(key);
           const face = litLives.get(key);
           if (face) {
-            litLives.delete(key); handedHeard.get(key)?.(); handedHeard.delete(key);
+            litLives.delete(key);
             litInputs.delete(key);
             const dropped = litSiblings.get(key);
             litSiblings.delete(key);
