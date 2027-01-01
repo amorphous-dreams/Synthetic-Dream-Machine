@@ -170,6 +170,12 @@ describe("the card's keys ride the ward frame for one act", () => {
     expect([...keys.rootSeed, ...keys.circleSeed].every((byte) => byte === 0)).toBe(true);
     expect(wardCardOf(ward)).toBeNull();
   });
+  test("RED the card stands behind each act its face's public name takes, bound to that act alone", async () => {
+    for (const verb of ["handle-publish", "handle-take-down", "handle-put-back", "handle-rotate", "handle-burn", "handle-attest"]) {
+      const named = { verb, args: { handleIndex: 0 } }, ref = (JSON.parse((await ask({ card, verb, argsDigest: wardBindDigest(named) })).answer) as { ref?: string }).ref;
+      expect(wardCardOf(takeWardTicket(ref, named)!), verb).not.toBeNull();
+    }
+  });
   test("a card beside a typed route, a word of the card, or half its keys parks nothing, and the card serves no other act", async () => {
     for (const frame of [{ card, credentials: route("x") }, { card: { ...card, code: "x" } }, { card: { rootSeed: card.rootSeed } }, { card, verb: "cabal-vouch" }, {}]) {
       const { answer } = await ask(frame);

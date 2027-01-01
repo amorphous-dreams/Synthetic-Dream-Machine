@@ -42,7 +42,7 @@ export interface CallAsker {
   readonly asker?: Hand;
   /** Whom that face signs as in a wiki, by the wiki's slug (`VerbContext.signsAs`). */
   readonly signsAs?: (slug: string) => Promise<string | null>;
-  /** The page that asked, where one did: a wiki it stands itself answers there, with its newest words. */
+  /** The page that asked, where one did: a wiki it stands itself answers there, with its newest words, and a window its act raises opens there. */
   readonly page?: string;
 }
 
@@ -97,7 +97,7 @@ export function standCallRoad(ports: CallRoadPorts): WikiCallRoad {
       requestedBy: who.presenter, requestedAt: new Date().toISOString(), ...(who.worn?.group === undefined ? {} : { face: who.worn.group }),
     } as Verb,
     presenter: who.presenter, local: true, signal,
-    ...(who.worn ? { worn: who.worn } : {}), ...(who.asker ? { asker: who.asker } : {}), ...(who.signsAs ? { signsAs: who.signsAs } : {}),
+    ...(who.worn ? { worn: who.worn } : {}), ...(who.asker ? { asker: who.asker } : {}), ...(who.page === undefined ? {} : { page: who.page }), ...(who.signsAs ? { signsAs: who.signsAs } : {}),
     cap: makeCapVerify(ports.verifier() ?? undefined, who.presenter, true),
   });
 

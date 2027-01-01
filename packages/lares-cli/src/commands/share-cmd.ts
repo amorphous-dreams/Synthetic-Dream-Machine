@@ -303,6 +303,8 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
       doors.file.write(shareFileText(doors, rest, faces));
       doors.out(`share: ${kind} ${slug} unshared; its entry leaves config/${SHARE_CONFIG_FILE}`);
       if (taken !== null) doors.out(`  revoked: ${Number(taken["revoked"] ?? 0)} grant(s) the entry had landed`);
+      // With its line gone the household default stands again (`householdShareEntries`), and the next landing seats every face.
+      if (kind === "wiki" && !isHouseCanonBag(shareEntryBag({ slug }))) doors.out(`  every face of this house can open ${slug} again; to keep it yours: lares wiki share ${slug} read=`);
       await leaveOrphans();
       const removed = await doors.verb("share-set", { slug, ...(standing.owner ? { owner: standing.owner } : {}), remove: true });
       if (removed === null) doors.out("  no vessel stands: the next boot reconciles the file into the vessel state, the file winning");

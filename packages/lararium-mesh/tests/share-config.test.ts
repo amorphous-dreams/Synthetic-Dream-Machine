@@ -12,7 +12,7 @@
  * Written beside the cure (written, unrun here; CI runs it).
  */
 import { describe, expect, test } from "vitest";
-import {
+import { opensToHouse,
   ShareConfigRefusal, faceKeyOf, householdShareEntries, unseatedHousehold, keyedShareEntries, matchlessShares, keyedShareEntry, owedGrants, parseShareFile, parseShareFilter, reconcileShareEntries, resolveShare, serializeShareFile,
   shareEntryBag, shareEntryOf, shareEntryFields, shareEntryTitle, sharePendingTitle, SHARE_PENDING_PREFIX, type ShareFace, type ShareEntry,
 } from "../src/share-config.js";
@@ -219,4 +219,14 @@ describe("one name law: a wiki slug reads the wiki word, a bag slug keeps its do
     for (const handle of ["Herm", "Daemon", "Catalog", "The Library".slice(4)]) expect(() => serializeShareFile([{ ...entry, handle }])).toThrow(/every house keeps/);
     expect(() => serializeShareFile([{ ...entry, handle: "The Herm of Ana" }])).not.toThrow();
   });
+});
+
+test("RED: a wiki reads for every face of its house until its maker writes a line for it, by its word or by its id", () => {
+  const id = `id-${"d".repeat(26)}`, line = (more: Record<string, unknown>) => [{ slug: "diary", kind: "wiki" as const, read: "", write: "", ...more }], diary = { slug: id, called: "diary" };
+  expect(opensToHouse([], diary, "mine")).toBe(true);
+  expect(opensToHouse(line({ owner: "mine" }), diary, "mine")).toBe(false);
+  expect(opensToHouse(line({ slug: "journal", wiki: id, owner: "mine" }), diary, "mine"), "a wiki renamed since keeps its line").toBe(false);
+  expect(opensToHouse(line({}), diary, "mine"), "a line that names no maker may mean this one").toBe(false);
+  expect(opensToHouse(line({ owner: "theirs" }), diary, "mine"), "a sister's line speaks for her own diary").toBe(true);
+  expect(opensToHouse(line({ kind: "bag", owner: "mine" }), diary, "mine")).toBe(true);
 });

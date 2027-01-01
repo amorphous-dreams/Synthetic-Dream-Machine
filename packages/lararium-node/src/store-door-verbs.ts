@@ -133,7 +133,7 @@ import { runCabalVouch, CabalVouchError } from "./commands/cabal-vouch.js";
 import { runCabalFace, runCabalFeed, CabalFaceError, type AskIslandAsFace } from "./commands/cabal-face.js";
 import { runCabalJoin, CabalJoinError } from "./commands/cabal-join.js";
 import { runFleetJoinAnswer, runFleetJoinOffer, runFleetJoinRequest, runFleetJoinLand, runFleetJoinAbandon, FleetJoinRefused } from "./commands/fleet-join.js";
-import { nodeHandleActs } from "./commands/handle.js";
+import { nodeHandleActs, nodeNameSigner } from "./commands/handle.js";
 import { runFoundTheFace } from "./commands/init.js";
 import { runNexusPublishPlugins, runNexusPublishTerms, NexusPublishError } from "./commands/nexus-publish.js";
 import { runNexusInspectOffering, NexusOfferingInspectError } from "./commands/nexus-offering-inspect.js";
@@ -249,7 +249,7 @@ export const STORE_DOOR_VERBS = [
   "edge-kapae", "edge-devices", "edge-device", "edge-device-name", "edge-device-pass", "edge-seat-end", "guest-seat-end", "edge-seat-facts", "edge-seat-duties", "edge-seat-marks", "edge-partial", "edge-cosign", "cabal-vouch", "cabal-join", "cabal-face", "cabal-feed",
   "fleet-join-offer", "fleet-join-answer", "fleet-join-request", "fleet-join-land", "fleet-join-abandon",
   "nexus-roll-anchor-edge", "nexus-roll-anchor-edge-open", "nexus-roll-anchor-edge-partial", "nexus-roll-anchor-edge-standing",
-  "handle-publish", "handle-burn", "handle-rotate", "handle-attest", "handle-take-down", "handle-put-back", "persona-new", "persona-lease", "persona-kel-head",
+  "handle-signer", "handle-publish", "handle-burn", "handle-rotate", "handle-attest", "handle-take-down", "handle-put-back", "persona-new", "persona-lease", "persona-kel-head",
   "nexus-publish", "nexus-offering-inspect", "raise-sign",
   "intent-issue", "intent-show", "intent-ask", "intent-answer", "intent-steer", "intent-root",
   "intent-relay-enable", "intent-relay-disable", "intent-relay-status", "intent-relay-rotate",
@@ -272,7 +272,7 @@ export type StoreDoorVerb = (typeof STORE_DOOR_VERBS)[number];
 export const STORE_DOOR_FACE_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDoorVerb>([
   "edge-kapae", "edge-devices", "edge-device", "edge-device-name", "edge-device-pass", "edge-seat-end", "guest-seat-end", "edge-partial", "edge-cosign", "cabal-vouch", "cabal-join", "cabal-face", "cabal-feed",
   "fleet-join-offer", "fleet-join-answer", "nexus-roll-anchor-edge", "nexus-roll-anchor-edge-open", "nexus-roll-anchor-edge-partial", "nexus-roll-anchor-edge-standing",
-  "handle-publish", "handle-burn", "handle-rotate", "handle-attest", "handle-take-down", "handle-put-back", "persona-lease", "nexus-publish", "raise-sign",
+  "handle-signer", "handle-publish", "handle-burn", "handle-rotate", "handle-attest", "handle-take-down", "handle-put-back", "persona-lease", "nexus-publish", "raise-sign",
   "intent-issue", "intent-show", "intent-ask", "intent-answer", "intent-steer", "intent-root",
   "intent-relay-enable", "intent-relay-disable", "intent-relay-status",
   "face-relation",
@@ -848,6 +848,8 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
       return { landed: true };
     }),
     "fleet-join-abandon": () => answer("fleet-join-abandon", async () => ({ stood: await runFleetJoinAbandon() })),
+    // WHAT SIGNS HERE, asked before anything asks the person: a device that joined a face holds no root, so the face's card signs there.
+    "handle-signer":  (args) => answer("handle-signer",  async () => ({ ...(await nodeNameSigner(int(args["handleIndex"]))) })),
     "handle-publish": (args) => answer("handle-publish", async () => ({ card: await (await handleActsOf(args)).publish(need("handle-publish", args, "glamour")) })),
     "handle-burn":    (args) => answer("handle-burn",    async () => ({ card: await (await handleActsOf(args)).burn({ fromPersona: args["fromPersona"] === true }) })),
     "handle-rotate":  (args) => answer("handle-rotate",  async () => ({ card: await (await handleActsOf(args)).rotate() })),

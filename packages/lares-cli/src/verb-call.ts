@@ -17,6 +17,7 @@
  * relay — never through this surface.
  */
 
+import { sayingWhatOpens } from "./breath-while-waiting.js";
 import { invokeLocal, udsSocketPresent, udsSocketPath, UdsUnreachable, OutcomeUnknown, queryReceipt, receiptResult } from "./local-connector.js";
 import { HouseStandsDown } from "./env.js";
 import { VESSEL_RISING, type SubmitResult, type SubmitOptions } from "./verb-result.js";
@@ -173,10 +174,10 @@ export async function runVerbAsFace(
   try {
     // The vessel scopes the receipt to the face, and a session whose socket went reads none: the face's
     // `OutcomeUnknown` names the read-back on a fresh session of that face.
-    const { kind: _kind, ...rest } = await session.call(verb, args, {
+    const { kind: _kind, ...rest } = await sayingWhatOpens(() => session.call(verb, args, {
       ...(opts.requestId !== undefined ? { requestId: opts.requestId } : {}),
       ...(opts.effectKey !== undefined ? { effectKey: opts.effectKey } : {}),
-    });
+    }));
     return rest as unknown as SubmitResult;
   } catch (e) {
     if (e instanceof UdsUnreachable) throw new DaemonUnreachable(udsSocketPath(opts.dataDir));
@@ -198,7 +199,7 @@ export async function runVerb(
   try {
     // The call holds on the vessel's answer, a hang-up or the caller's own signal.
     return await carryKey(
-      () => invokeLocal(verb, args, requestedBy, opts),
+      () => sayingWhatOpens(() => invokeLocal(verb, args, requestedBy, opts)),
       async (requestId) => receiptResult(await queryReceipt(requestId, opts.dataDir !== undefined ? { dataDir: opts.dataDir } : {})),
     );
   } catch (e) {

@@ -41,6 +41,13 @@ describe("the handlers", () => {
     expect(s.calls).toEqual([`commit garden ${D}`]);
   });
 
+  test("RED: a commit and a lower hand on who stands behind them, which the host names beside the arguments; CONTROL: a name inside the arguments reaches neither", async () => {
+    const wards: unknown[] = [], hear = async (_w: string, _d: string, ward?: unknown) => { wards.push(ward); };
+    const verbs = promoteMainVerbs({ api: { snapshot: async () => ({ wikis: [] }), commit: hear, lower: hear } as never, push: async () => {} });
+    for (const verb of ["promote-commit", "kapae-lower"]) { await verbs[verb]!({ recipe: "garden", digest: D }, "tab-b"); await verbs[verb]!({ recipe: "garden", digest: D }); }
+    expect(wards).toEqual(["tab-b", undefined, "tab-b", undefined]);
+  });
+
   test("RED: each verb reaches the api with the wiki and digest, then pushes the fresh snapshot; CONTROL: refresh pushes without acting", async () => {
     const s = stand();
     await s.verbs["promote-commit"]!({ recipe: "garden", digest: D });

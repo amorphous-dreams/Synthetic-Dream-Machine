@@ -1,7 +1,7 @@
 /**
  * vessel-host-which-tab — A PAGE SAYS WHICH TAB ASKED (lar:///ha.ka.ba/course/a-page-says-which-tab-asked).
  *
- * A daemon-surface button presses in one tab's page, and that page's wiki names its session with the ask; the vessel answers on that connection.
+ * A daemon-surface button presses in one tab's page, and the ask carries that page's session all the way; the vessel answers on that connection.
  * Each tab here acts by a painted control event first, so a host that answers the tab that last gestured answers the wrong one.
  *
  *   WT1 RED a rekey asked by tab B answers tab B while tab A also holds a session.
@@ -9,8 +9,10 @@
  *       other tab. So does a tab that closes before the vessel's callback for its press arrives.
  *   WT3 RED a wear pressed by tab B turns tab B alone.
  *   WT4 RED a hand act pressed by tab B raises its ceremony on tab B alone.
- *   WT5 RED two tabs holding the same ask at once: the vessel guesses neither and refuses by code; a later press lands.
+ *   WT5 RED two tabs asking the same thing at once: each gets its own window.
  *   WT6 RED an ask no tab pressed refuses `hand-no-glass`, whichever tab gestured last.
+ *   WT8 RED a password or a face's card asked for tab B's act opens on tab B, though tab A lit the vessel.
+ *   WT9 RED the same two asks refuse `hand-no-glass` where the page left, or where no page asked, and no tab hears them.
  *
  * The vessel the host lights stands in for the real one; the keeper is the page's own worker.
  */
@@ -22,10 +24,11 @@ const timers: Array<ReturnType<typeof setInterval>> = [];
 afterEach(() => { for (const t of timers.splice(0)) clearInterval(t); for (const w of workers.splice(0)) w.terminate(); });
 
 type Seams = {
-  onPagePress: (session: string, verb: string, args: Record<string, unknown>) => void;
-  glassRekey: (pressed: string) => Promise<unknown>;
-  glassWear: (face: string, pressed: string) => void;
-  glassHand: (ask: { verb: string; args: Record<string, unknown>; act: string }, pressed: string) => void;
+  askWardRoute: (act: string, kind: "open", page?: string) => Promise<unknown>;
+  askNameRoot: (act: string, prefix: string, page?: string) => Promise<Uint8Array>;
+  glassRekey: (pressed: string, page?: string) => Promise<unknown>;
+  glassWear: (face: string, pressed: string, page?: string) => void;
+  glassHand: (ask: { verb: string; args: Record<string, unknown>; act: string }, pressed: string, page?: string) => void;
 };
 
 /** Two tabs of one face over a vessel that keeps the host's glass seams; each hand act's state keeps the face it paints for. */
@@ -68,8 +71,8 @@ async function scene(label: string, beside = false) {
 type Tab = Awaited<ReturnType<typeof scene>>["a"];
 /** A tab places a port, supplying a live page act to distinguish it from the tab that asked. */
 const gesture = (t: Tab, binding = "gesture"): void => t.send({ t: "port:place", surface: "s", binding, msg: { type: "port:open" } });
-/** A daemon-surface `<$button>`: the tab's page hands the vessel the ask, under the session its greeting named. */
-const press = (s: Awaited<ReturnType<typeof scene>>, t: Tab, verb: string, args: Record<string, string> = {}): void => s.seams().onPagePress(t.all("greeting").at(-1)!.sessionId, verb, args);
+/** The session a tab's page asks under, as its greeting named it. */
+const pageOf = (t: Tab): string => t.all("greeting").at(-1)!.sessionId;
 
 /** A tab's ceremony window: each unlock takes the face's words; each hand ask takes the next of `words`, or stands unanswered. */
 function ceremony(t: ReturnType<ReturnType<typeof hostOver>>, words: string[]): () => void {
@@ -97,9 +100,8 @@ describe("the vessel answers the tab that asked", () => {
   test("WT1 RED a rekey tab B asked raises its ceremony on tab B alone and lands", async () => {
     const s = await scene("rekey");
     gesture(s.a);
-    press(s, s.b, "custody-rekey");
     const stop = ceremony(s.b, [ROUTE, "a fresh fire", "a fresh fire"]);
-    const out = watch(s.seams().glassRekey(s.face));
+    const out = watch(s.seams().glassRekey(s.face, pageOf(s.b)));
     await until("the rekey answers", () => out.value !== undefined || hands(s.a).length > 0);
     stop();
     expect(hands(s.a), "tab A hears no ask").toEqual([]);
@@ -110,8 +112,7 @@ describe("the vessel answers the tab that asked", () => {
   test("WT2 RED the asking tab closes while its ask stands: the rekey ends, tab A hears nothing of it, the vessel stands", async () => {
     const s = await scene("closes");
     gesture(s.a);
-    press(s, s.b, "custody-rekey");
-    const out = watch(s.seams().glassRekey(s.face));
+    const out = watch(s.seams().glassRekey(s.face, pageOf(s.b)));
     await until("tab B's ask stands", () => hands(s.b).length > 0 || hands(s.a).length > 0);
     s.b.send({ t: "page:life", life: "pagehide" });
     await until("the closed tab's rekey ends", () => out.value !== undefined);
@@ -124,26 +125,25 @@ describe("the vessel answers the tab that asked", () => {
   test("WT2b RED the asking tab closes before the vessel's callback: nothing throws and no other tab gets the ask", async () => {
     const s = await scene("gone");
     gesture(s.a);
-    press(s, s.b, "custody-rekey");
+    const page = pageOf(s.b);
     s.b.send({ t: "page:life", life: "pagehide" });
     gesture(s.a, "after-the-close");
     await until("the close settled", () => s.switched.includes("after-the-close"));
     await new Promise((r) => setTimeout(r, 100));
-    const out = watch(s.seams().glassRekey(s.face));
+    const out = watch(s.seams().glassRekey(s.face, page));
     await until("the rekey answers", () => out.value !== undefined || hands(s.a).length > 0);
     expect(out.value).toEqual({ refused: "hand-no-glass" });
-    s.seams().glassWear("another-face", s.face);
+    s.seams().glassWear("another-face", s.face, page);
     expect(hands(s.a)).toEqual([]);
     expect(turns(s.a)).toEqual([]);
   });
 
   test("WT3 RED a wear tab B pressed turns tab B alone", async () => {
     const s = await scene("wear");
-    press(s, s.b, "persona-wear", { face: "another-face" });
     gesture(s.a);
     gesture(s.a, "after-the-gesture");
     await until("tab A's gesture landed", () => s.switched.includes("after-the-gesture"));
-    s.seams().glassWear("another-face", s.face);
+    s.seams().glassWear("another-face", s.face, pageOf(s.b));
     await until("tab B turns", () => turns(s.b).length > 0);
     expect(turns(s.a)).toEqual([]);
     expect(turns(s.b)).toEqual(["another-face"]);
@@ -152,9 +152,8 @@ describe("the vessel answers the tab that asked", () => {
   test("WT4 RED a hand act tab B pressed raises its ceremony on tab B alone and lands", async () => {
     const s = await scene("hand");
     gesture(s.a);
-    press(s, s.b, "retire-wiki", { slug: "notes" });
     const stop = ceremony(s.b, [ROUTE]);
-    s.seams().glassHand({ verb: "retire-wiki", args: { slug: "notes" }, act: "retire-wiki" }, s.face);
+    s.seams().glassHand({ verb: "retire-wiki", args: { slug: "notes" }, act: "retire-wiki" }, s.face, pageOf(s.b));
     await until("the hand act ends", () => s.states.some((x) => x.state === "landed" || x.state === "refused") || hands(s.a).length > 0);
     stop();
     expect(hands(s.a)).toEqual([]);
@@ -164,33 +163,27 @@ describe("the vessel answers the tab that asked", () => {
 
   test("WT7 RED a hand act a second face pressed names that face, and paints its state in that face's wiki alone — CONTROL: the booted face's act runs under its own", async () => {
     const s = await scene("second", true);
-    press(s, s.b, "promote-commit", { recipe: "daemon" });
     const stopB = ceremony(s.b, [ROUTE]);
-    s.seams().glassHand({ verb: "promote-commit", args: { recipe: "daemon" }, act: "promote-commit" }, s.second);
+    s.seams().glassHand({ verb: "promote-commit", args: { recipe: "daemon" }, act: "promote-commit" }, s.second, pageOf(s.b));
     await until("the second face's act lands", () => s.states.some((x) => x.state === "landed" || x.state === "refused"));
     stopB();
     expect(s.acted).toEqual([{ face: s.second, verb: "promote-commit" }]);
     expect([...new Set(s.states.map((x) => x.face))], "the booted face's wiki hears nothing").toEqual([s.second]);
     expect([hands(s.a).length, hands(s.b).length]).toEqual([0, 1]);
-    press(s, s.a, "promote-commit", { recipe: "daemon" });
     const stopA = ceremony(s.a, [ROUTE]);
-    s.seams().glassHand({ verb: "promote-commit", args: { recipe: "daemon" }, act: "promote-commit" }, s.face);
+    s.seams().glassHand({ verb: "promote-commit", args: { recipe: "daemon" }, act: "promote-commit" }, s.face, pageOf(s.a));
     await until("the booted face's act lands", () => s.states.some((x) => x.face === s.face && (x.state === "landed" || x.state === "refused")));
     stopA();
     expect(s.acted[1]).toEqual({ face: s.face, verb: "promote-commit" });
   });
 
-  test("WT5 RED two tabs holding one ask: neither gets guessed; the next press lands on its own tab", async () => {
+  test("WT5 RED two tabs asking the same thing at once: each gets its own window", async () => {
     const s = await scene("both");
-    press(s, s.a, "custody-rekey");
-    press(s, s.b, "custody-rekey");
-    const out = watch(s.seams().glassRekey(s.face));
-    await until("the rekey answers", () => out.value !== undefined || hands(s.a).length + hands(s.b).length > 0);
-    expect(out.value).toEqual({ refused: "hand-no-glass" });
-    press(s, s.a, "custody-rekey");
-    void s.seams().glassRekey(s.face);
-    await until("the later press raises its ask", () => hands(s.a).length + hands(s.b).length > 0);
-    expect([hands(s.a).length, hands(s.b).length]).toEqual([1, 0]);
+    void s.seams().glassRekey(s.face, pageOf(s.a));
+    await until("tab A's window stands", () => hands(s.a).length > 0);
+    void s.seams().glassRekey(s.face, pageOf(s.b));
+    await until("tab B's window stands beside it", () => hands(s.b).length > 0);
+    expect([hands(s.a).length, hands(s.b).length]).toEqual([1, 1]);
   });
 
   test("WT6 RED an ask no tab pressed refuses by code, whichever tab gestured last", async () => {
@@ -203,5 +196,34 @@ describe("the vessel answers the tab that asked", () => {
     expect(out.value).toEqual({ refused: "hand-no-glass" });
     s.seams().glassWear("another-face", s.face);
     expect(turns(s.a)).toEqual([]);
+  });
+
+  /** What a tab's windows asked for, past the ask that let it in. */
+  const windows = (t: Tab) => t.asks().filter((q) => q.kind === "ward" || q.kind === "card").map((q) => q.kind);
+
+  test("WT8 RED a password or a card for tab B's act opens on tab B, though tab A lit the vessel", async () => {
+    const s = await scene("windows");
+    const before = [windows(s.a), windows(s.b)];
+    expect(before, "no such window stands yet").toEqual([[], []]);
+    void s.seams().askWardRoute("publish face h0", "open", pageOf(s.b)).catch(() => undefined);
+    await until("the password window stands", () => windows(s.a).length + windows(s.b).length > 0);
+    expect([windows(s.a), windows(s.b)]).toEqual([[], ["ward"]]);
+    void s.seams().askNameRoot("publish", "a-prefix", pageOf(s.b)).catch(() => undefined);
+    await until("the card window stands", () => windows(s.a).length + windows(s.b).length > 1);
+    expect([windows(s.a), windows(s.b)]).toEqual([[], ["ward", "card"]]);
+  });
+
+  test("WT9 RED a window for a page that left, or for no page, opens nowhere and refuses by code", async () => {
+    const s = await scene("no-window");
+    const page = pageOf(s.b);
+    s.b.send({ t: "page:life", life: "pagehide" });
+    gesture(s.a, "after-the-close");
+    await until("the close settled", () => s.switched.includes("after-the-close"));
+    const code = (e: unknown): string => (e as { refusal?: string }).refusal ?? String(e);
+    for (const at of [page, undefined]) {
+      expect(await s.seams().askWardRoute("publish face h0", "open", at).then(() => "opened", code)).toBe("hand-no-glass");
+      expect(await s.seams().askNameRoot("publish", "a-prefix", at).then(() => "opened", code)).toBe("hand-no-glass");
+    }
+    expect([windows(s.a), windows(s.b)]).toEqual([[], []]);
   });
 });

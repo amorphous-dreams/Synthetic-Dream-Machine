@@ -8,7 +8,7 @@ import {
 } from "../src/realm-prefix.js";
 import * as mesh from "../src/index.js";
 
-import { wikiTitle } from "../src/wiki-title.js";
+import { titleUnder, wikiTitle } from "../src/wiki-title.js";
 
 describe("readQualifiedLar", () => {
   test("an owner prefix wraps the untouched inner URI", () => {
@@ -115,4 +115,13 @@ describe("the carriage", () => {
 test("the mesh index carries the parser (the wiki VM and Node share one read)", () => {
   expect(mesh.readQualifiedLar).toBe(readQualifiedLar);
   expect(mesh.carriedRef).toBe(carriedRef);
+});
+
+describe("a title under a wiki's whole address", () => {
+  test("RED a rooted title rides the path under any place, a plain one the fragment, and each reads back as the door spells it", () => {
+    expect(titleUnder("lar://garden/", "lar:///two.faces.visit/named")).toBe("lar://garden/two.faces.visit/named");
+    expect(titleUnder("birch:lar:///", "lar:///two.faces.visit/own")).toBe("birch:lar:///two.faces.visit/own");
+    expect(titleUnder("birch:lar:///", "Room 4/b")).toBe("birch:lar:///#Room%204/b");
+    for (const title of ["lar:///two.faces.visit/named", "Room 4", ""]) expect(titleUnder("lar://garden/", title)).toBe(wikiTitle("garden", title));
+  });
 });

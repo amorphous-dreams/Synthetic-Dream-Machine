@@ -29,7 +29,10 @@ import {
   type HandleKelEvent,
 } from "@lararium/mesh/handle-kel";
 import { type HandleCard } from "@lararium/mesh/handle-card";
+import { handRefusalOf, readOwnHand } from "@lararium/node";
+import { hex } from "@lararium/mesh/crypto";
 import { storeVerb } from "../store-door.js";
+import { FaceCardUnread, withFaceOnCard } from "../face-card-prompt.js";
 import { runVerb } from "../verb-call.js";
 import { summaryOutput } from "../verb-result.js";
 import { vesselDid } from "../env.js";
@@ -46,6 +49,25 @@ function personaOf(args: ParsedArgs): { handleIndex?: number } {
   return args.options["persona"] === undefined ? {} : { handleIndex: Number(args.options["persona"]) };
 }
 
+/** Whose hand types the card, read before the prompt, so no card word lands on a terminal an AI drives. A test installs its own reading. */
+let readHandOfName: () => ReturnType<typeof readOwnHand> = () => readOwnHand({ proveRoute: false });
+export function setNameHand(read: typeof readHandOfName): void { readHandOfName = read; }
+
+/**
+ * ONE SIGNED ACT ON A NAME. Where this house holds the face's root, the door asks the passphrase that opens it. A house that joined the
+ * face holds none, so the person types the face's card here: its words stay in this process, and the keys it grows cross for this act alone.
+ */
+async function signedAct(args: ParsedArgs, act: "publish" | "take-down" | "put-back" | "rotate" | "burn" | "attest", said: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+  const at = personaOf(args), line = `lares handle ${act}`, run = (keys?: { rootSeed: string; circleSeed: string }) => storeVerb(`handle-${act}`, { ...said, ...at }, undefined, undefined, keys);
+  const signer = (await storeVerb("handle-signer", { ...at })).output as unknown as { held: boolean; prefix: string | null };
+  if (signer.held || signer.prefix === null) return (await run()).output;
+  const hand = readHandOfName();
+  if ("refusal" in hand) throw new FaceCardUnread(handRefusalOf(hand.refusal, { act: "signing for a public name", reads: "branch", line }).message);
+  // On stderr: an attestation prints itself alone on stdout.
+  console.error("This house joined your face, so it keeps no key that signs for your public name. Your recovery card signs this once: type the whole card, or two of its three sheets.");
+  return (await withFaceOnCard(line, signer.prefix, (face) => run({ rootSeed: hex(face.root.seed), circleSeed: hex(face.circle.seed) }))).output;
+}
+
 /** Refuse through the ONE choke point, so an agent under `json=true` reads a verdict and never bare prose. */
 function refuse(args: ParsedArgs, detail: string): number {
   return refuseUsage(args, "handle", helpLines("handle"), detail);
@@ -56,7 +78,7 @@ async function handlePublish(args: ParsedArgs): Promise<number> {
   if (!glamour) {
     return refuse(args, 'publish wants a glamour (display name): lares handle publish "Guru-Josh"');
   }
-  const card = (await storeVerb("handle-publish", { glamour, ...personaOf(args) })).output["card"] as HandleCard;
+  const card = (await signedAct(args, "publish", { glamour }))["card"] as HandleCard;
   console.log(`[lares handle] published "${card.glamour}" — nym ${card.nym.slice(0, 24)}… (act ${card.actCid.slice(0, 16)}…, ${card.parents.length} parent(s))`);
   return 0;
 }
@@ -229,7 +251,7 @@ async function handleAttest(args: ParsedArgs): Promise<number> {
   if (!claim) {
     return refuse(args, `no adapter answers surface "${surface}" with subject "${subject}" — the surfaces it answers: ${HANDLE_CLAIM_SURFACES.join(" · ")}`);
   }
-  const statement = (await storeVerb("handle-attest", { claim, ...personaOf(args) })).output["statement"] as HandleAttestation;
+  const statement = (await signedAct(args, "attest", { claim }))["statement"] as HandleAttestation;
   // A standalone signed statement the operator carries out-of-band; a reader verifies it against the surface.
   console.log(JSON.stringify(statement));
   return 0;
@@ -237,27 +259,33 @@ async function handleAttest(args: ParsedArgs): Promise<number> {
 
 
 export async function cmdHandle(args: ParsedArgs): Promise<number> {
+  try { return await runHandle(args); }
+  catch (err) {
+    if (!(err instanceof FaceCardUnread)) throw err;
+    console.error(`refused: ${err.message}`);
+    return 1;
+  }
+}
+
+async function runHandle(args: ParsedArgs): Promise<number> {
   const sub = args.positional[0] as (typeof HANDLE_VERBS)[number] | undefined;
   switch (sub) {
     case "publish": return await handlePublish(args);
     case "rotate": {
-      const card = (await storeVerb("handle-rotate", { ...personaOf(args) })).output["card"] as HandleCard;
+      const card = (await signedAct(args, "rotate"))["card"] as HandleCard;
       console.log(`[lares handle] rotated "${card.glamour}" — nym ${card.nym.slice(0, 24)}… seats a fresh key (act ${card.actCid.slice(0, 16)}…, ${card.parents.length} parent(s))`);
       return 0;
     }
     case "take-down":
     case "put-back": {
-      const down = sub === "take-down", moved = (await storeVerb(`handle-${sub}`, { ...personaOf(args) })).output["moved"] === true;
+      const down = sub === "take-down", moved = (await signedAct(args, sub))["moved"] === true;
       console.log(`[lares handle] ${down
         ? moved ? "your claim came down on this Nexus's board. The name lives on, here and everywhere else; `lares handle put-back` shows it again" : "your claim stood taken down already; nothing moved"
         : moved ? "your claim shows again on this Nexus's board" : "your claim showed already; nothing moved"}`);
       return 0;
     }
     case "burn": {
-      const card = (await storeVerb("handle-burn", {
-        ...personaOf(args),
-        ...(args.flags["from-persona"] === true ? { fromPersona: true } : {}),   // owner-burn (from above)
-      })).output["card"] as HandleCard;
+      const card = (await signedAct(args, "burn", args.flags["from-persona"] === true ? { fromPersona: true } : {}))["card"] as HandleCard;
       const hand = args.flags["from-persona"] === true ? "the persona buried it from above" : "the seated key buried it";
       console.log(`[lares handle] burned "${card.glamour}" — nym ${card.nym.slice(0, 24)}… ends here, and readers refuse it (${hand})`);
       return 0;

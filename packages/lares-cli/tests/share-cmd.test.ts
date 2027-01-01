@@ -228,6 +228,15 @@ describe("the share door", () => {
     expect(bag.verbs.find((v) => v.name === "share-apply")!.args["retract"], "CONTROL: a bag opens to nobody by default").toBeUndefined();
   });
 
+  test("RED: a wiki whose line leaves opens to the whole house again, and the answer says so; a bag's line says nothing of it", async () => {
+    const at = (kind: "wiki" | "bag") => fake({ file: serializeShareFile([{ slug: "diary", kind, read: "", write: "", owner: HUMAN }]), applied: { revoked: 0 } });
+    const wiki = at("wiki"), bag = at("bag");
+    expect(await cmdShare("wiki", wiki.doors)(args(["diary"], { owner: "h0" }, { remove: true }))).toBe(0);
+    expect(wiki.out.join("\n")).toContain("every face of this house can open diary again; to keep it yours: lares wiki share diary read=");
+    expect(await cmdShare("bag", bag.doors)(args(["diary"], { owner: "h0" }, { remove: true }))).toBe(0);
+    expect(bag.out.join("\n")).not.toContain("every face");
+  });
+
   test("a lost share's answer names its maker: the card's seats still match, two makers ask whose, and a vessel that says nothing leaves the line to run", async () => {
     const at = `${HUMAN}/garden`, line = args(["garden"], {}, { remove: true });
     const run = async (applied: object | null) => { const f = fake({ file: serializeShareFile([]) }); const code = await cmdShare("wiki", { ...f.doors, verb: async (name) => name === "share-apply" ? applied as never : {} })(line); return [code, f.err.join("\n")] as const; };

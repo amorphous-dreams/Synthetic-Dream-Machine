@@ -149,6 +149,8 @@ class Shelf {
   sequence = 0;
   /** A session still waits to hear whether any peer holds this store. */
   searching = false;
+  /** What this shelf last said of words it holds and cannot count. */
+  said = "";
   /** Does this change stand in the document: in a small piece's own word, or in a fold? */
   stands(change: string): boolean {
     if ((this.byHead.get(change) ?? []).some((ref) => this.counted.has(ref) && !this.loose.has(ref))) return true;
@@ -701,7 +703,20 @@ export class HiveBackend implements DocumentBackend {
     }
     if (!shelf.searching) return;
     shelf.searching = false;
+    this.#sayUncounted(store, shelf);
     for (const session of shelf.sessions) session.push({ type: "lookup-progress", state: "idle" });
+  }
+  /**
+   * "NOTHING CAME" AND "IT CAME, AND NOBODY HERE SAID WHOSE LOCK IT RESTS UNDER" read alike to whoever waits for the document, so the
+   * second gets said: how many words, and under which locks. One state speaks once.
+   */
+  #sayUncounted(store: string, shelf: Shelf): void {
+    if (shelf.counted.size > 0 || shelf.words.size === 0) return;
+    const words = [...shelf.words.values()], locks = [...new Set(words.map((word) => word.lock))].sort(), strange = locks.filter((lock) => !shelf.trusted.has(lock));
+    const why = strange.length > 0 ? `nobody here said that ${strange.join(", ")} guards this document` : `whoever wrote them holds no seat on ${locks.join(", ")} here`;
+    const said = `words-uncounted: ${words.length} rest here and none counts, since ${why}`;
+    if (shelf.said === said) return;
+    shelf.said = said; this.ports.fault(store, new Error(said));
   }
   /** News came: a new lock may stand, closed pieces may open, and a waiting writer may hold a seat. */
   async #tryAgain(store: string): Promise<void> {

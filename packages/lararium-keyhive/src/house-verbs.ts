@@ -22,7 +22,7 @@ import { DAEMON_WIKI_SLUG, hatWikiId, wikiBagUri, wikiSlotKindOf } from "@larari
 import { WorkingLayerRefusal, requireWorkingLayerShareable } from "@lararium/mesh/working-layer";
 import { handedWikiOf } from "@lararium/mesh/handed-wiki";
 import { bagUri as meshBagUri, recipeUri } from "@lararium/mesh/lar-uris";
-import { householdShareEntries, shareEntryKey, unseatedHousehold } from "@lararium/mesh/share-config";
+import { householdShareEntries, opensToHouse, shareEntryKey, unseatedHousehold } from "@lararium/mesh/share-config";
 import { spellsId } from "@lararium/mesh/place-book";
 import { twinsSaid, type ListedWiki } from "@lararium/mesh/book-reader";
 import { mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
@@ -44,7 +44,6 @@ import { bareId as bareKey } from "./bare-id.js";
 import type { BindingContext, FaceBindings } from "./face-bindings.js";
 import { LEAVE_WIKI_SPEC, endHandedWiki, guestHalfOf, makeLeaveWikiReactor, watchLeftWikis, type GuestWikiPorts } from "./guest-wiki.js";
 import { makePeopleVerbs } from "./people-verbs.js";
-import { followHandedBags } from "./handed-bags.js";
 import { landsUnderAHand } from "./layer-seats.js";
 import { watchLateWords } from "./late-words.js";
 import { stateLayerOf } from "./lease-frontier.js";
@@ -353,13 +352,16 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     const listsWikis = makeListWikisReactor(catalog, sysPlane, systemCanonUrl);
     register("list-wikis", async (args, vctx) => {
       const beside = besideTheSeat(vctx);
-      const listed = await (beside === null ? listsWikis : makeListWikisReactor(beside.catalog, sysPlane, systemCanonUrl))(args, vctx) as { wikis: ReadonlyArray<ListedWiki> };
+      const listed = await (beside === null ? listsWikis : makeListWikisReactor(beside.catalog, sysPlane, systemCanonUrl))(args, vctx) as { wikis: ReadonlyArray<ListedWiki & { readonly handed?: boolean }> };
       // `called`: what the face's own book of names calls a wiki that runs under an id. `realms`: every realm it knows, and `standsIn` the ones a wiki stands in.
       const book = (beside === null ? wornCanonHome(ctx) : canonHomeAt(ctx, beside.lit.atom.key, () => beside.lit.faceAddressSecret)).book;
       const words = await book?.words().catch(() => null) ?? new Map<string, string>();
       const realms = await book?.realms().catch(() => null) ?? new Map<string, string>(), standing = await book?.standing().catch(() => null) ?? new Map<string, readonly string[]>();
       const standsIn = (slug: string): readonly string[] => (realms.has(slug) ? [slug] : standing.get(slug) ?? []).map((id) => realms.get(id) ?? id);
-      return { ...listed, ...(book ? { realms: [...realms].map(([id, word]) => ({ id, word })) } : {}), wikis: twinsSaid(listed.wikis.map((wiki) => words.has(wiki.slug) ? { ...wiki, called: words.get(wiki.slug)!, standsIn: standsIn(wiki.slug) } : wiki)) };
+      // `open`: a wiki of this face's own, standing in a realm, that the household default still opens to every face here.
+      const lines = await readShareEntries(vesselStateOf(ctx)).catch(() => null), maker = askingFace(vctx).relation;
+      const open = (slug: string): { readonly open?: true } => lines !== null && standsIn(slug).length > 0 && opensToHouse(lines, { slug, called: words.get(slug)! }, maker) ? { open: true } : {};
+      return { ...listed, ...(book ? { realms: [...realms].map(([id, word]) => ({ id, word })) } : {}), wikis: twinsSaid(listed.wikis.map((wiki) => words.has(wiki.slug) ? { ...wiki, called: words.get(wiki.slug)!, standsIn: standsIn(wiki.slug), ...(wiki.handed === true ? {} : open(wiki.slug)) } : wiki)) };
     });
     // Recipe composition — write the catalog recipe. NO
     // live-layer mount/unmount: the recipe syncs, islands reconcile their own stacks.
@@ -420,13 +422,8 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     if (!url) throw new VerbRefusal("share-bag-unnamed", `share-bag-unnamed: the catalog of ${faceWho(g.owner)} names no document for ${g.bag}, so no seat could land on it; nothing moved`);
     return { url, owner: { circle: own.group, door: await doorOf(own.key) }, grantee: { circle: to.group, door: await doorOf(to.key) } };
   };
-  // THE WORN FACE'S HOME LEARNS ITS HANDED-OVER LOCKS (`handed-bags`): the catalog rests them, so a restart or a second
-  // device trusts each lock a share named and opens the words under it.
-  if (auth.atom && ctx.faceCatalogUrl) {
-    const key = auth.atom.key, catalogUrl = ctx.faceCatalogUrl;
-    const fault = (e: unknown): void => console.warn(`[handed-bags] the worn face's home could not learn a handed-over lock: ${e instanceof Error ? e.message : String(e)}`);
-    void (async () => { await followHandedBags(await findOrThrow(ctx.repo, catalogUrl, "the worn face's catalog half") as DocHandle<LarDoc>, () => doorOf(key), fault); })().catch(fault);
-  }
+  // The worn face's home learns its handed-over locks as its catalog opens (`catalogOfFace`), whoever asks for it next.
+  if (auth.atom && typeof auth.handleIndex === "number" && ctx.faceCatalogUrl) void catalogOfFace(ctx, litFaceOf(ctx, auth.handleIndex)).catch((e: unknown) => console.warn(`[handed-bags] the worn face's catalog stays shut: ${e instanceof Error ? e.message : String(e)}`));
   // The operator's hand names each face's handle index, key and pet-name; the island adds what it holds lit, and a lit face's
   // own proved log names its key: each lit face's group and its own catalog half (the worn face's, and each sibling's by its own secret).
   // WHAT A FACE SAID OF ITS GUESTS, for each lit face (`guest-book`).

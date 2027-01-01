@@ -50,7 +50,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a lost device loses its s
   const end = (lar: LarInstance, name: string): Promise<CliResult> => lar.cli(["edge", "kapae", `device=${name}`, "for-good=true"]);
 
   beforeAll(async () => {
-    nameSeatSkip("a-lost-device-loses-its-seat", ["the card ends C's seat", "a second run", "no card word rests", "the founder's own device gets lost"]);
+    nameSeatSkip("a-lost-device-loses-its-seat", ["B publishes by the card", "the card ends C's seat", "a second run", "no card word rests", "the founder's own device gets lost"]);
     pair = await openStagedJoinee({ tag: "lost", dial: "pin", beforeB: (a) => put(a, at("before"), "written before the loss") });
     if (!pair.B) throw new Error(`B never stood: ${pair.joinGate ?? ""}`);
     A = pair.A; B = pair.B;
@@ -79,6 +79,22 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a lost device loses its s
     expect(did.code).toBe(1);
     expect(did.stderr).toContain('no device of this face goes by "red phone"');
     expect(did.stderr).toContain("blue phone");
+  });
+
+  // A JOINED HOUSE KEEPS NO ROOT, so the founder's card signs the face's public name there, and the name comes out the same on both.
+  test.runIf(seatLaunched)("an AI at a joined house's keys publishes no name, and gets asked for no card", async () => {
+    const did = await B.cli(["handle", "publish", "Walking Guru"]);
+    expect(did.code, spoken(did)).toBe(1);
+    expect(did.stderr).toContain("refused:");
+    expect(did.stderr).not.toContain("recovery card signs this once");
+  });
+
+  test.skipIf(seatLaunched)("B publishes the face's public name by the card, and A's own root shows it under the one name", async () => {
+    const byCard = cliFor({ LAR_ROOT: B.root, LAR_PORT: String(B.port), LAR_GENESIS: join(B.root, "genesis"), LAR_TEST_CARD_OF: join(A.root, "hearth", "identity") });
+    const nym = (said: CliResult): string | undefined => /published "[^"]+" — nym (\S+)/.exec(said.stdout)?.[1];
+    const onB = await byCard(["handle", "publish", "Walking Guru"]), onA = await A.cli(["handle", "publish", "Walking Guru"]);
+    expect(nym(onB), spoken(onB)).toBeDefined();
+    expect(nym(onA), spoken(onA)).toBe(nym(onB));
   });
 
   test.runIf(seatLaunched)("an AI at the keys ends no seat, and gets asked for no card", async () => {
