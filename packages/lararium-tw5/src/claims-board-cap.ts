@@ -1,5 +1,7 @@
 /**
- * claims-board-cap: the crossroads wiki draws who claims which word, out of its Nexus's public boards.
+ * claims-board-cap: the crossroads wiki draws who claims which word, out of its Nexus's public boards, and each face's daemon wiki draws
+ * that face's own names off the same boards, in the same shape, under `$:/temp/lares/face/names`. A card names its owner in public, so
+ * neither reading asks for a key.
  *
  * `$:/temp/lares/crossroads/claims` lists one tiddler for each claim, in order, and its `board` field says `heard` once the board of names
  * stands here, or `unheard` before. Each claim's tiddler names its `nym`, how it `stands`, its `word` (a standing claim) or `last-word`
@@ -17,17 +19,17 @@ import { personaKelBoardDocUrl, whoBoardDocUrl } from "@lararium/mesh/determinis
 import { crossroadsNexus } from "@lararium/mesh/who-face";
 import { CROSSROADS_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import type { IslandCap } from "./island-caps.js";
-import { CLAIMS_TITLE } from "./record-port-projection.js";
+import { CLAIMS_TITLE, FACE_NAMES_TITLE } from "./record-port-projection.js";
 import type { TW5Engine } from "./tw5-vm.js";
 
 /** Lay every claim anew. One that left the board takes its tiddler with it, and one that stands as it stood gets no write. */
-export function paintClaims(tw5: Pick<TW5Engine, "$tw" | "setTiddler">, board: "heard" | "unheard", claims: readonly BoardClaim[]): void {
+export function paintClaims(tw5: Pick<TW5Engine, "$tw" | "setTiddler">, board: "heard" | "unheard", claims: readonly BoardClaim[], list = CLAIMS_TITLE): void {
   const { wiki } = tw5.$tw, drawn = new Map<string, Record<string, string | string[]>>();
   for (const { nym, word, lastWord, stands, why } of claims) {
-    drawn.set(`${CLAIMS_TITLE}/${nym}`, { nym, stands, ...(word === undefined ? {} : { word }), ...(lastWord === undefined ? {} : { "last-word": lastWord }), ...(why === undefined ? {} : { why }) });
+    drawn.set(`${list}/${nym}`, { nym, stands, ...(word === undefined ? {} : { word }), ...(lastWord === undefined ? {} : { "last-word": lastWord }), ...(why === undefined ? {} : { why }) });
   }
-  for (const title of wiki.filterTiddlers(`[all[tiddlers]prefix[${CLAIMS_TITLE}/]]`)) if (!drawn.has(title)) wiki.deleteTiddler(title);
-  drawn.set(CLAIMS_TITLE, { board, list: [...drawn.keys()] });
+  for (const title of wiki.filterTiddlers(`[all[tiddlers]prefix[${list}/]]`)) if (!drawn.has(title)) wiki.deleteTiddler(title);
+  drawn.set(list, { board, list: [...drawn.keys()] });
   for (const [title, fields] of drawn) {
     const held = wiki.getTiddler(title)?.fields as Record<string, unknown> | undefined;
     const names = Object.keys(held ?? {}).filter((name) => name !== "title");
@@ -51,44 +53,67 @@ function hearDoc(repo: Repo, url: AutomergeUrl, hear: (handle: DocHandle<LarDoc>
   return () => { stop(); held?.off("change", changed); held = null; };
 }
 
-/** THE CROSSROADS READS ITS BOARD: this cap stands in the crossroads wiki alone, and starts once the island has sent its ea. */
-export function hasClaimsBoard(): IslandCap {
+/** What one reading of the boards says: whether the board of names stands here, and every claim read off it. */
+export type HearClaims = (board: "heard" | "unheard", claims: readonly BoardClaim[]) => void;
+
+/**
+ * HEAR ONE NEXUS'S BOARDS and say every claim anew as either moves. `of` names the one persona whose names to read, asked at each reading:
+ * absent reads every claim, and null reads nothing, since nobody stands there. `again` reads once more; `stop` ends the hearing.
+ */
+export function hearClaims(repo: Repo, nexus: string, said: HearClaims, of?: () => string | null): { readonly again: () => void; readonly stop: () => void } {
+  let closed = false, names: DocHandle<LarDoc> | null = null, keys: DocHandle<LarDoc> | null = null, reading = false, moved = false;
+  const read = async (): Promise<void> => {
+    if (reading) { moved = true; return; }
+    reading = true;
+    do {
+      moved = false;
+      const whose = of?.();
+      if (names === null || whose === null) { said("unheard", []); continue; }
+      try {
+        const claims = await claimsOnBoard(names.doc(), { nexus, ...(whose === undefined ? {} : { of: whose }), ...(keys === null ? {} : { owners: ownerKeysFromBoard(keys.doc()) }) });
+        if (!closed && (of === undefined || of() === whose)) said("heard", claims); else moved = !closed;
+      } catch (err) { console.warn(`[crossroads] the board of claims did not read: ${err instanceof Error ? err.message : String(err)}`); }
+    } while (moved && !closed);
+    reading = false;
+  };
+  said("unheard", []);
+  const boards = [hearDoc(repo, whoBoardDocUrl(nexus), (handle) => { names = handle; void read(); }),
+    hearDoc(repo, personaKelBoardDocUrl(nexus), (handle) => { keys = handle; void read(); })];
+  return { again: () => { if (!closed) void read(); }, stop: () => { closed = true; for (const off of boards) off(); } };
+}
+
+/**
+ * A WIKI READS THE BOARD OF NAMES, once the island has sent its ea: the crossroads wiki every claim, a face's daemon island (`own`) the
+ * names of the face it wears and nobody else's. A page's wiki opens no board, so its vessel hears them and paints it (`FACE_NAMES_VERB`).
+ */
+export function hasClaimsBoard(own = false): IslandCap {
   return {
-    name: "claims-board",
+    name: own ? "face-names" : "claims-board",
     onEa(ctx) {
       const { catalogUrl, repo, tw5 } = ctx;
-      if (ctx.recipe.wikiSlug !== CROSSROADS_WIKI_SLUG) return;
-      let closed = false, nexus: string | null = null, names: DocHandle<LarDoc> | null = null, keys: DocHandle<LarDoc> | null = null;
-      let reading = false, moved = false;
-      const offs: Array<() => void> = [], boards: Array<() => void> = [];
-      paintClaims(tw5, "unheard", []);
+      if (!own && ctx.recipe.wikiSlug !== CROSSROADS_WIKI_SLUG) return;
+      const paint: HearClaims = (board, claims) => { paintClaims(tw5, board, claims, own ? FACE_NAMES_TITLE : CLAIMS_TITLE); };
+      let closed = false, nexus: string | null = null, heard: ReturnType<typeof hearClaims> | null = null;
+      const offs: Array<() => void> = [];
+      paint("unheard", []);
       if (!catalogUrl) return;
-      const read = async (): Promise<void> => {
-        if (reading) { moved = true; return; }
-        reading = true;
-        do {
-          moved = false;
-          const at = names;
-          if (at === null) break;
-          try {
-            const claims = await claimsOnBoard(at.doc(), { ...(nexus === null ? {} : { nexus }), ...(keys === null ? {} : { owners: ownerKeysFromBoard(keys.doc()) }) });
-            if (!closed && at === names) paintClaims(tw5, "heard", claims);
-          } catch (err) { console.warn(`[crossroads] the board of claims did not read: ${err instanceof Error ? err.message : String(err)}`); }
-        } while (moved && !closed);
-        reading = false;
-      };
       const stand = (catalog: DocHandle<LarDoc>): void => {
         const key = crossroadsNexus(catalog.doc());
         if (closed || key === nexus) return;
-        nexus = key; names = keys = null;
-        for (const off of boards.splice(0)) off();
-        paintClaims(tw5, "unheard", []);
-        if (key === null) return;
-        boards.push(hearDoc(repo, whoBoardDocUrl(key), (handle) => { names = handle; void read(); }),
-          hearDoc(repo, personaKelBoardDocUrl(key), (handle) => { keys = handle; void read(); }));
+        nexus = key;
+        heard?.stop();
+        heard = key === null ? null : hearClaims(repo, key, paint, own ? () => ctx.wornFace?.()?.prefix ?? null : undefined);
+        if (key === null) paint("unheard", []);
       };
+      if (own && ctx.wornFaceWatch) offs.push(ctx.wornFaceWatch(() => { heard?.again(); }));
       void (ctx.eaSent ?? Promise.resolve()).then(() => { if (!closed) offs.push(hearDoc(repo, catalogUrl as AutomergeUrl, stand)); });
-      return () => { closed = true; for (const off of [...boards.splice(0), ...offs.splice(0)]) off(); };
+      return () => { closed = true; heard?.stop(); for (const off of offs.splice(0)) off(); };
     },
   };
+}
+
+/** The verb a vessel paints a page's own names by, and the hand that lays them there. */
+export const FACE_NAMES_VERB = "names-state";
+export function paintFaceNames(tw5: Pick<TW5Engine, "$tw" | "setTiddler">, args: Readonly<Record<string, unknown>>): void {
+  paintClaims(tw5, args["board"] === "heard" ? "heard" : "unheard", Array.isArray(args["claims"]) ? args["claims"] as BoardClaim[] : [], FACE_NAMES_TITLE);
 }

@@ -11,6 +11,8 @@ import { type PersonaKelEvent } from "@lararium/mesh/persona-kel";
 /** A face as its verified lineage reads now: its group, who signs for it, and who signed for it at an epoch. */
 export interface WornFace {
   readonly group: string;
+  /** The id its key history grew from, which each card of its public names commits to. */
+  readonly prefix?: string;
   readonly grant: (signer: string) => boolean;
   readonly signedAt?: (epoch: number, signer: string) => boolean;
 }
@@ -41,7 +43,7 @@ export function liveFace(input: {
   let memo: { readonly from: unknown; readonly face: WornFace | null } | null = null;
   const fold = (chain: readonly PersonaKelEvent[] | null | undefined): WornFace | null => {
     const reading = readFace(chain, input.anchor);
-    return reading ? { group: input.group, grant: reading.currentSigner, signedAt: reading.signsAt } : null;
+    return reading ? { group: input.group, prefix: input.prefix, grant: reading.currentSigner, signedAt: reading.signsAt } : null;
   };
   void input.board?.then((handle) => {
     board = handle;

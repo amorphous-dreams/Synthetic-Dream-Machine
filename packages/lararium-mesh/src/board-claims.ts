@@ -25,7 +25,7 @@ import { readClaimMark } from "./claim-edge.js";
 import type { LarDoc } from "./base-doc.js";
 import { readHandleAnnounces } from "./handle-announce.js";
 import { foldHandleCardsDetailed, verifyHandleCard, type HandleCard } from "./handle-card.js";
-import { verifyHandleKelFull, type HandleKelEvent, type OwnerHeadResolver } from "./handle-kel.js";
+import { grewUnder, verifyHandleKelFull, type HandleKelEvent, type OwnerHeadResolver } from "./handle-kel.js";
 import { headOpKey, type PersonaKelEvent } from "./persona-kel.js";
 import { personaKelChainForPrefix } from "./persona-kel-board.js";
 
@@ -123,9 +123,9 @@ export interface BoardClaim {
 }
 
 /** Every claim on a board, by word and then by id. `nexus` names whose board this reads, so a holder's own marker over a claim counts. */
-export async function claimsOnBoard(doc: LarDoc | null | undefined, at: { readonly owners?: OwnerKeysOf; readonly nexus?: string; readonly refused?: ReadonlySet<string> } = {}): Promise<BoardClaim[]> {
+export async function claimsOnBoard(doc: LarDoc | null | undefined, at: { readonly owners?: OwnerKeysOf; readonly nexus?: string; readonly refused?: ReadonlySet<string>; /** Read one persona's names alone, by its key history's id. */ readonly of?: string } = {}): Promise<BoardClaim[]> {
   const byNym = new Map<string, HandleCard[]>();
-  for (const card of doc ? readHandleAnnounces(doc) : []) if (typeof card.nym === "string") byNym.set(card.nym, [...byNym.get(card.nym) ?? [], card]);
+  for (const card of doc ? readHandleAnnounces(doc) : []) if (typeof card.nym === "string" && (at.of === undefined || grewUnder(card.chain, at.of))) byNym.set(card.nym, [...byNym.get(card.nym) ?? [], card]);
   const claims = await Promise.all([...byNym].map(async ([nym, cards]): Promise<BoardClaim> => {
     const reading = await readNameCards(cards, at), refused = at.refused?.has(nym) === true;
     if (reading.reads === "standing" && !refused) {

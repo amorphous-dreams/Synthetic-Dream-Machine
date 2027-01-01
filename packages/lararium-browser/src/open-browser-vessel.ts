@@ -175,6 +175,7 @@ import { faceRelationOf } from "@lararium/mesh/face-relation";
 import { standPageWikis, PageWikiRefused, type PageWikiFace, type PageWikis } from "./page-wiki-mount.js";
 import { standFaceDaemonCanon, type FaceDaemonCanon } from "@lararium/mesh/face-daemon-canon";
 import { type WideningRead } from "@lararium/mesh/edge-frontier";
+import { namesOnPages } from "./names-on-pages.js";
 import { keepBrowserFaceAnchor, loadBrowserFaceAnchor, requireBrowserFaceAnchor } from "./browser-face-anchor.js";
 import { readBrowserFaceAddressSecret, standBrowserFaceAtomSeed } from "./browser-face-atom.js";
 import { vesselDyads, verifiedFleetOfGroup } from "@lararium/mesh/dyad";
@@ -1582,11 +1583,17 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     console.log(`[hive] sealed files the storage refused: ${now}`);
     for (const face of facesOnPages()) paintPanel(face, UNRESTED_VERB, unrested());
   }) });
+  /** Each face's own public names, read off the boards of the Nexus this vessel publishes to and drawn on that face's pages. */
+  const names = namesOnPages({
+    repo, nexus: nexusPubkey, paint: paintPanel,
+    prefixOf: async (face) => (await loadBrowserFaceAnchor(idbName, face))?.personaKelPrefix ?? null,
+  });
+  held.stood.push({ what: "the faces' names", down: () => { names.stop(); } });
   /** Paint every panel of one page afresh, as its wiki stands. */
   const paintPage = (session: string, face: SessionFace): void => {
     pushSwitcherState("", face, session); void pushPersonaState("", session); pushCircleState(undefined, face, session); pushNexusState(session);
     if (unrested().files > 0) paintPanel(face, UNRESTED_VERB, unrested(), session);
-    if (face !== null) void promotePanels.get(face)?.refresh(true).catch(console.warn);
+    if (face !== null) { names.push(face, session); void promotePanels.get(face)?.refresh(true).catch(console.warn); }
   };
   const pushSwitcherState = (refused = "", only?: SessionFace, session?: string): void => {
     if (!bindings || !vmManager || !wikiActivation) return;

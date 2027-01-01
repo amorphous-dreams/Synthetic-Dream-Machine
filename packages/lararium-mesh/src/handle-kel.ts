@@ -180,6 +180,10 @@ export function handleEventCidOf(core: HandleEventCore): string {
  * DIFFERENT genesis set mints a DIFFERENT identifier. `sealKeySetHash([ownerPrefix], 1)` for the
  * degenerate personal face is the same derivation, one member deep.
  */
+/** Whether a name grew under one persona alone, by the owner digest its inception commits to. */
+export const grewUnder = (chain: readonly HandleKelEvent[], ownerPersonaKelPrefix: string): boolean =>
+  chain[0]?.genesisOwnerSetHash === sealKeySetHash([ownerPersonaKelPrefix], 1);
+
 export function handlePrefixOf(inceptionHandleKeyDid: string, genesisOwnerSetHash: string, recoverySetHash: string): string {
   return `handle-${sha256HexSync(canonicalJson({
     domain: HANDLE_KEL_DOMAIN,

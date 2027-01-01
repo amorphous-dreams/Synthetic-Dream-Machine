@@ -18,7 +18,7 @@ import { makeIslandRepo, serveIsland } from "@lararium/mesh/island-repo-door";
 import { announceToWhoFace, registerCrossroadsPointer } from "@lararium/mesh/who-face";
 import { hasClaimsBoard } from "../src/claims-board-cap.js";
 import { glassFedTitle } from "../src/glass-port-adaptor.js";
-import { CLAIMS_TITLE } from "../src/record-port-projection.js";
+import { CLAIMS_TITLE, FACE_NAMES_TITLE } from "../src/record-port-projection.js";
 import { TW5Engine } from "../src/tw5-vm.js";
 import { houseSkins, skipNote, vendoredCore, wikiSkip } from "./test-wiki.js";
 
@@ -40,7 +40,8 @@ const stops: Array<() => unknown> = [];
 afterEach(async () => { for (const stop of stops.splice(0).reverse()) await stop(); });
 
 /** A vessel's store and an engine's, linked as a worker's port links them, with the cap standing in a wiki named `slug`. */
-async function crossroads(slug = "crossroads", nexus: string | null = NEXUS) {
+async function crossroads(slug = "crossroads", nexus: string | null = NEXUS, face: { prefix: string } | null = null) {
+  const own = slug === "daemon", list = own ? FACE_NAMES_TITLE : CLAIMS_TITLE, woken = new Set<() => void>(), worn = { face };
   const { port1, port2 } = new MessageChannel();
   const backend = new MemoryBackend(), vessel = openRepo({ backend });
   const served = serveIsland(vessel, port1 as never, wikiIslandReach({ slug, bags: [] }, {
@@ -52,12 +53,13 @@ async function crossroads(slug = "crossroads", nexus: string | null = NEXUS) {
   const engine = new TW5Engine();
   await engine.boot(vendoredCore(), houseSkins(), {});
   const wiki = engine.$tw.wiki;
-  const stop = await hasClaimsBoard().onEa!({ recipe: { wikiSlug: slug }, catalogUrl: catalog.url, repo: island, tw5: engine } as never);
+  const stop = await hasClaimsBoard(own).onEa!({ wornFace: () => worn.face, wornFaceWatch: (fn: () => void) => { woken.add(fn); return () => woken.delete(fn); }, recipe: { wikiSlug: slug }, catalogUrl: catalog.url, repo: island, tw5: engine } as never);
   stops.push(() => { served(); port1.close(); port2.close(); }, () => { if (typeof stop === "function") return stop(); });
   const field = (title: string, name: string) => wiki.getTiddler(title)?.fields[name];
   return { vessel, catalog, wiki, stop,
-    board: () => field(CLAIMS_TITLE, "board"),
-    claims: () => wiki.filterTiddlers(`[list[${CLAIMS_TITLE}]]`).map((t: string) => [field(t, "nym"), field(t, "word") ?? field(t, "last-word"), field(t, "stands")]) };
+    wear: (next: { prefix: string } | null) => { worn.face = next; for (const fn of woken) fn(); },
+    board: () => field(list, "board"),
+    claims: () => wiki.filterTiddlers(`[list[${list}]]`).map((t: string) => [field(t, "nym"), field(t, "word") ?? field(t, "last-word"), field(t, "stands")]) };
 }
 
 describe.skipIf(wikiSkip)(`the crossroads reads its board${skipNote}`, () => {
@@ -93,5 +95,20 @@ describe.skipIf(wikiSkip)(`the crossroads reads its board${skipNote}`, () => {
   test("the claims cross to a page, and a page's own edit of one never leaves it", () => {
     for (const title of [CLAIMS_TITLE, `${CLAIMS_TITLE}/abc`]) expect([title, glassFedTitle(title)]).toEqual([title, true]);
     expect(glassFedTitle("$:/temp/lares/crossroads/else")).toBe(false);
+  });
+
+  test("a face's daemon wiki holds that face's names alone, and follows the face it wears", async () => {
+    const didOf = async (n: number) => `0x${await ed25519VerifyingKeyFromSeed(seed(n))}`;
+    const ana = { prefix: await didOf(1) }, ben = { prefix: await didOf(2) }, at = await crossroads("daemon", NEXUS, ana);
+    const names = await materializeSharedLarDoc(at.vessel, whoBoardDocUrl(NEXUS), "board:who-face");
+    const kiln = await claim(1, "Kiln"), river = await claim(2, "River");
+    await announceToWhoFace(names, kiln); await announceToWhoFace(names, river);
+    await expect.poll(at.claims).toEqual([[kiln.nym, "Kiln", "stands"]]);
+    expect([at.wiki.getTiddler(CLAIMS_TITLE), JSON.stringify(at.wiki.filterTiddlers("[prefix[$:/temp/lares/]]")).includes(river.nym)]).toEqual([undefined, false]);
+    at.wear(ben);
+    await expect.poll(at.claims).toEqual([[river.nym, "River", "stands"]]);
+    at.wear(null);
+    await expect.poll(() => [at.board(), at.claims()]).toEqual(["unheard", []]);
+    expect([glassFedTitle(FACE_NAMES_TITLE), glassFedTitle(`${FACE_NAMES_TITLE}/${kiln.nym}`), glassFedTitle(`${FACE_NAMES_TITLE}x`)]).toEqual([true, true, false]);
   });
 });
