@@ -252,13 +252,16 @@ Both fail CLOSED on the first break. The tiers are the ONE seam where the siblin
 plane, kept as an interface so this module never imports the persona-KEL.
 
 ''The four acts stand once'' (`handleActs`, `handle-acts.ts`): publish, rotate, burn and attest, one law for a node, a
-tab and a phone, each handing in its own ground. Three rules carry them:
+tab and a phone, each handing in its own ground. Four rules carry them:
 
 * ''The board says where a name stands.'' Its settled card gives the chain, the display name and the heads the next card
 links; a device's own record only names which name to look for. A device that never published the name derives it from the
 root, so the phone turns a key the lost laptop held.
 * ''The seated key climbs with the chain'' (`seatedRung`): an act signs under the rung the last rotation seated. A new display
 name keeps the chain whole, and a buried name refuses every act. The face claims its next name on the first free rung of its key ladder, past every key the buried chain seated; each device climbs to the same rung by the board alone.
+* ''The name grows from the face's own root, at one fixed place'' (`NAME_PLACE`), never from the number a device gives that face: a
+face that stands second in a house and first in a browser claims one name. A device that joined the face holds no root, so a page
+there asks for the face's card, whose root signs that one act and rests nowhere.
 * ''Two devices that renamed a name apart'' leave two heads over one chain. The next publish links both, and the name reads
 whole again. Chains that parted by two rotations stay unread, since no card can say which key leads.
 
@@ -307,6 +310,6 @@ forgery rides it too and dies at the recogniser, and the writer's arity itself s
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/persona-circle`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/registry-filter`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Gf4WLWEaeo9_Wht9RgTnGX8lma_f3PsPucuU26jsIxc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lI5dmSTdRjZawS__sFEqBTyc4yCki-wqgBDPDVjCXKA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

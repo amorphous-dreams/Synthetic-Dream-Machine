@@ -90,6 +90,9 @@ export const HOUSE_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.freez
   "lar:///face.intent.reads": { verb: "intent-view" },
   "lar:///face.delegation.reads": { verb: "intent-view" },
   "lar:///realm.offer.shows": OFFER_SHOWS_SEAT,
+  "lar:///face.handle.publishes": { verb: "face-publish" },
+  "lar:///face.claim.rests": { verb: "face-take-down" },
+  "lar:///face.claim.returns": { verb: "face-put-back" },
   "lar:///fleet.device.names": { verb: "edge-devices", others: ["edge-device-name"], verbOf: (args) => (args["name"] === undefined && args["device"] === undefined ? "edge-devices" : "edge-device-name") },
 });
 
