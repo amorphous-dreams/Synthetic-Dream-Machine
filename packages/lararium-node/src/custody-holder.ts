@@ -67,7 +67,7 @@ import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { type ServingKey } from "@lararium/mesh/serving-key";
 import { nativeKdf } from "@lararium/mesh/node";
 import { faceCarrierFor, openFaceTree } from "./face-custody.js";
-import { appendFaceEntry, bindFaceAsk, cardMarkPath, FaceIndexRefused, bindFaceGroup, faceTreePath, findFace, readFaceIndex, retireFaceAsk, wardTreePath } from "./face-index.js";
+import { appendFaceEntry, bindFaceAsk, cardMarkPath, FaceIndexRefused, bindFaceGroup, faceTreePath, findFace, listFaceFiles, readFaceIndex, retireFaceAsk, tombstoneFaceEntry, wardTreePath } from "./face-index.js";
 import { custodyDerive, custodyRootFromBytes, openCustodyRootCarrier, type CustodyRoot } from "./custody-root.js";
 import { openCustodyNodeKey, unlockCustody } from "./custody-session.js";
 import { carrierTable, sSlotsPath, type CarrierSpec, type CustodyHome, type CustodyHomes, type FaceSelector } from "./vault-carriers.js";
@@ -285,6 +285,8 @@ export interface CustodyHolder {
   bindFaceAsk(custodyId: string, askDigest: string): Promise<void>;
   /** The founding ask leaves a face's entry once its records moved under the group. */
   retireFaceAsk(custodyId: string): Promise<void>;
+  /** An open face leaves the floor index for the open face that took it over: its place names that one, no other face moves, and its sealed files rest where they lie. */
+  retireFace(custodyId: string, into: string): Promise<void>;
   /** What the floor index names for a face, and whether it stands unlocked here. Opens nothing. */
   faceStanding(face: FaceRef): Promise<{ readonly ordinal: number; readonly custodyId: string; readonly group: string | null; readonly ask: string | null; readonly unlocked: boolean } | null>;
   lockFace(custodyId: string): Promise<void>;
@@ -1002,6 +1004,26 @@ export function makeCustodyHolder(a: {
     },
     retireFaceAsk(custodyId) {
       return inTurn(() => a.io.exclusive(() => retireFaceAsk(heldPort(a.io), a.homes.identity, custodyId)));
+    },
+    retireFace(custodyId, into) {
+      return inTurn(() => a.io.exclusive(async () => {
+        const found = await resolveFace({ custodyId });
+        if (found === null) return;
+        for (const face of [custodyId, into]) if (!faces.has(face)) throw new FaceLocked(face);
+        // THE KEYS IT SIGNS A CHAIR WITH CROSS FIRST, sealed again under the face that stays: no secret leaves this holder. Its root
+        // rests behind a passphrase, so that one stays with the card.
+        const io = heldPort(a.io), stays = (await resolveFace({ custodyId: into }))!.ordinal, chair = `seat-key-h${found.ordinal}-`;
+        for (const [owner, file] of listFaceFiles(a.homes.identity, await readFaceIndex(io, a.homes.identity))) {
+          if (owner !== custodyId || !file.startsWith(chair)) continue;
+          const from = await locate("identity", file, true), to = await locate("identity", `seat-key-h${stays}-${file.slice(chair.length)}`, true);
+          if (from.kind !== "face" || to.kind !== "face") throw new Error("a chair's key rests under no face");
+          if (asReading(await openFaceCarrier({ io, key: keyOf(to), carrier: to.carrier })).reading === "opens") continue;
+          const held = asReading(await openFaceCarrier({ io, key: keyOf(from), carrier: from.carrier }));
+          if (held.reading !== "opens") throw new CustodyRecordUnavailable("identity", file, held.reading === "unavailable" ? held.why : held.reading);
+          try { await writeFaceCarrier({ io, key: keyOf(to), treePath: to.treePath, carrier: to.carrier, plaintext: held.plaintext }); } finally { held.plaintext.fill(0); }
+        }
+        await tombstoneFaceEntry(io, a.homes.identity, custodyId, into);
+      }));
     },
     async faceStanding(face) {
       const found = await resolveFace(face);

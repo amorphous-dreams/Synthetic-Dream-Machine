@@ -295,6 +295,11 @@ export async function bindFaceCustody(custodyId: string, groupDigest: string): P
 export async function retireFaceAskCustody(custodyId: string): Promise<void> {
   return (await openedCustody()).retireFaceAsk(custodyId);
 }
+
+/** An open face leaves the floor index for the one that took it over (`CustodyHolder.retireFace`). */
+export async function retireFaceCustody(custodyId: string, into: string): Promise<void> {
+  return (await openedCustody()).retireFace(custodyId, into);
+}
 /** What the floor index names for a face and whether it stands unlocked. Null when the index names none. */
 export async function faceStandingCustody(face: FaceRef): ReturnType<CustodyHolder["faceStanding"]> {
   return (await openedCustody()).faceStanding(face);
