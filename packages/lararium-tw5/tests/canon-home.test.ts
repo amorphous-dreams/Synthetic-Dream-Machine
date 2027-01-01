@@ -16,11 +16,11 @@ import { pinnedDoc } from "@lararium/mesh/pinned-doc";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { ownEntry, plainRecordOrNull } from "@lararium/mesh/stored-value";
-import { storedLarRecord } from "@lararium/mesh/stored-record";
-import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
+import { recipeFromRecord, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor } from "../src/action-handler.js";
-import { earlierCanonUri, joinCanonChains } from "../src/canon-home.js";
+import { earlierCanonUri, joinCanonChains, retiredWikis, standRetiredWiki } from "../src/canon-home.js";
 import { makeCatalogAccessor } from "../src/catalog-accessor.js";
 import { makeRotateRecipeReactor } from "../src/rotate-recipe.js";
 import { makeAddBagReactor, makeRemoveBagReactor } from "../src/wiki-compose-handlers.js";
@@ -217,6 +217,18 @@ describe.each(["a", "b"] as const)("one device retires or drops a bag the other 
     expect(getHeads(a.face.doc()!), "a garden that stands again takes no further write").toEqual(heads);
     await a.retire(); await settle(a, b);
     for (const d of [a, b]) expect(d.entry(GARDEN), "a retire that saw the rotation holds").toBeUndefined();
+  });
+
+  test("a retired garden stands again with what it carried, by late words or by the other's rotation", async () => {
+    const carries = (d: Device) => recipeFromRecord(plainRecordOrNull(d.entry(recipeUri("catalog", SLUG)) as never)!, SLUG).laysShelves;
+    const { a, b } = await shared(ahead), title = recipeUri("catalog", SLUG);
+    const made = plainRecordOrNull(a.entry(title) as never)!;
+    await landRecords(a.face, { [title]: storedLarRecord(title, { ...made.tiddler, "lays-shelves": "yes" }, "test") }); await settle(a, b);
+    await a.retire(); await b.rotate(); await settle(a, b);
+    expect([carries(a), carries(b)], "the rotation stands it").toEqual([true, true]);
+    await a.retire(); await settle(a, b);
+    for (const wiki of retiredWikis(a.face)) await standRetiredWiki(a.face, wiki);
+    expect(carries(a), "late words stand it").toBe(true);
   });
 
   test("one retires the garden and makes it again, twice, while the other rotates it", async () => {

@@ -17,7 +17,7 @@ import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { landRecords, storedRecord } from "@lararium/mesh/stored-record";
 import { ownEntry, plainField, plainRecordOrNull, type StoredLarRecord } from "@lararium/mesh/stored-value";
-import { recipeRecordFields, wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { CARRIED_FIELDS, recipeRecordFields, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 
 /** One face's road to its canon documents. */
 export interface CanonHome {
@@ -42,12 +42,29 @@ export async function standNextCanon(home: CanonHome, catalog: LarDoc | undefine
 
 /**
  * The entry of a canon its bag left when it was dropped or retired. A bag made again names the fresh canon there (`remade-to`), and
- * whatever the entry already says stands.
+ * whatever the entry already says stands. The wiki's recipe may leave in the same change, so the entry takes along what that alone said
+ * the wiki carries (`CARRIED_FIELDS`), and a wiki that stands again has it back.
  */
 export function retiredCanonEntry(catalog: LarDoc | undefined, bag: string, url: string, remade: string | null, authority: string): Record<string, StoredLarRecord> {
   const title = earlierCanonUri(bag, url), held = plainRecordOrNull(ownEntry(catalog?.tiddlers, title)) ?? mutableLarRecord(title, { text: url, kind: "retired-canon" }, authority);
-  return { [title]: storedRecord({ ...held, tiddler: { ...held.tiddler, ...(remade ? { [REMADE_TO]: remade } : {}) } }) };
+  return { [title]: storedRecord({ ...held, tiddler: { ...carriedIn(catalog, recipeUri("catalog", bag.slice(wikiBagUri("").length))), ...held.tiddler, ...(remade ? { [REMADE_TO]: remade } : {}) } }) };
 }
+
+/** What one entry of the catalog says a wiki carries from its making. */
+const carriedIn = (catalog: LarDoc | undefined, title: string): Record<string, unknown> => {
+  return carriedOf(plainRecordOrNull(ownEntry(catalog?.tiddlers, title))?.tiddler);
+};
+const carriedOf = (said: Readonly<Record<string, unknown>> = {}): Record<string, unknown> =>
+  Object.fromEntries(CARRIED_FIELDS.filter((field) => said[field] !== undefined).map((field) => [field, said[field]]));
+/**
+ * The recipe a wiki stands again on: its own slots, and whatever any canon it left says it carried. One device may file a canon at its
+ * retirement and another the same one at its rotation, so every side gets read.
+ */
+const recipeAgain = (catalog: DocHandle<LarDoc>, slug: string) => mutableLarRecord(recipeUri("catalog", slug), {
+  ...recipeRecordFields({ wikiSlug: slug }),
+  ...Object.assign({}, ...Object.keys(catalog.doc()?.tiddlers ?? {}).filter((title) => title.startsWith(`${wikiBagUri(slug)}/canon/`)).sort()
+    .flatMap((title) => catalogSidesOf(catalog, title).map((side) => carriedOf(side.tiddler)))) as Record<string, unknown>,
+}, "lares-cli:wiki-init");
 
 /** One canon left behind, and the one that followed it: `rotated` lays it beneath, and a bag made again leaves it out of the recipe. */
 interface CanonLink { readonly bag: string; readonly title: string; readonly url: string; readonly to: string; readonly rotated: boolean; readonly aside: boolean }
@@ -101,7 +118,7 @@ export async function joinCanonChains(catalog: DocHandle<LarDoc>): Promise<void>
       const stands = entry ?? catalogEntryFor(null, bag, end, { kind: "registry", "path-filter": "lar-bag-path[wiki-shadow]" }, "lares-cli:rotate-recipe")!;
       puts[bag] = storedRecord({ ...stands, tiddler: { ...stands.tiddler, text: end, ...(last ? { "rotated-prev": last.url, "rotated-from": last.title } : {}) } });
     }
-    const recipe = plainRecordOrNull(ownEntry(tiddlers, recipeTitle)) ?? (last ? mutableLarRecord(recipeTitle, recipeRecordFields({ wikiSlug: slug }), "lares-cli:wiki-init") : null);
+    const recipe = plainRecordOrNull(ownEntry(tiddlers, recipeTitle)) ?? (last ? recipeAgain(catalog, slug) : null);
     if (!recipe) continue;
     const laid = beneath.filter((link) => !link.aside).map((link) => link.title), stack = bagStackFromRec(recipe);
     if (beneath.every((link) => stack.includes(link.title) !== link.aside)) continue;
@@ -134,6 +151,6 @@ export async function standRetiredWiki(catalog: DocHandle<LarDoc>, { slug, bag, 
   const recipe = recipeUri("catalog", slug);
   await landRecords(catalog, {
     [bag]: storedRecord(catalogEntryFor(null, bag, canon, { kind: "registry", "path-filter": "lar-bag-path[wiki-shadow]" }, "lares-cli:wiki-init")!),
-    [recipe]: storedRecord(mutableLarRecord(recipe, recipeRecordFields({ wikiSlug: slug }), "lares-cli:wiki-init")),
+    [recipe]: storedRecord(recipeAgain(catalog, slug)),
   });
 }

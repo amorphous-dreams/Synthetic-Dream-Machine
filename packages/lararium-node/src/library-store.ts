@@ -187,10 +187,10 @@ function servePinned(meta: LibraryEntryMeta, ref: string, realms: string = larRe
 
 const statOrNull = (path: string): ReturnType<typeof statSync> | null => { try { return statSync(path); } catch { return null; } };
 
-/** Each kind whose index carrier stands under `home`, two folders deep or one, ascending. */
-function indexedKinds(home: string): string[] {
+/** Each kind whose index carrier (or catalogue, by `ext`) stands under `home`, two folders deep or one, ascending. */
+function indexedKinds(home: string, ext = ".mem"): string[] {
   const names = (dir: string): string[] => { try { return readdirSync(dir).sort(); } catch { return []; } };
-  const carriers = (dir: string, lead: string): string[] => names(dir).filter((n) => n.endsWith(".mem")).map((n) => `${lead}${n.slice(0, -".mem".length)}`);
+  const carriers = (dir: string, lead: string): string[] => names(dir).filter((n) => n.endsWith(ext)).map((n) => `${lead}${n.slice(0, -ext.length)}`);
   return [...carriers(home, ""), ...names(home).filter((n) => isShelfSegment(n) && statOrNull(join(home, n))?.isDirectory()).flatMap((n) => carriers(join(home, n), `${n}/`))]
     .filter(isStandingKind).sort();
 }
@@ -215,6 +215,8 @@ export function readLibraryBody(ref: string): LibraryBodyRead {
  * hashed as they leave: its page names it that way, and the wiki that draws the shelf asks for it here.
  */
 export function libraryBlobReader(realms: string): (cid: string) => Uint8Array | null {
+  /** The catalogue lands first and its page after, so either one names the shelf. */
+  const kindsNow = (): ReadonlySet<string> => new Set([...indexedKinds(indexDir), ...indexedKinds(join(realms, LIBRARY_REALM, "catalogues"), ".json")]);
   const indexDir = join(realms, LIBRARY_REALM, "bags", "library", ...LIBRARY_INDEX_PREFIX.slice("lar:///".length).split("/").filter(Boolean));
   interface Held { readonly stamp: string; readonly catalogue: string | null; readonly byCid: ReadonlyMap<string, readonly ShelfIndexLine[]> }
   const parsed = new Map<string, Held>();
@@ -233,7 +235,7 @@ export function libraryBlobReader(realms: string): (cid: string) => Uint8Array |
   };
   return (cid) => {
     const want = cid.toLowerCase();
-    for (const kind of indexedKinds(indexDir)) {
+    for (const kind of kindsNow()) {
       let lines: readonly ShelfIndexLine[];
       try {
         const held = heldOf(kind);
