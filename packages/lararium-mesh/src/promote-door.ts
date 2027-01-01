@@ -84,6 +84,15 @@ export function promotions(ports: PromotionPorts) {
   });
   const shadows = (edges: ReadonlySet<string>) => [...edges].filter(e => e.startsWith(`${wiki}\n`)).sort();
   return {
+    /**
+     * Whether the panel has nothing to show of this wiki but code it simply runs. The ledger and the board answer that, both small; only
+     * the herm, where code waits for a hand, reads its pages for it.
+     */
+    async quiet(): Promise<boolean> {
+      const [ledger, board] = await Promise.all([ports.ledger.read(), ports.board()]);
+      if (own(ledger).length > 0 || [...board.shadowed(wiki)].length > 0) return false;
+      return !isWardBoundWiki(wiki) || (await ports.items()).every((item) => promoteClass(item).length === 0);
+    },
     async list() {
       const [ledger, items, board] = await Promise.all([ports.ledger.read(), ports.items(), ports.board()]);
       const ownEntries = own(ledger), shadowed = board.shadowed(wiki), prepared = board.prepared(wiki);
@@ -159,8 +168,10 @@ export function promotions(ports: PromotionPorts) {
         await mutate(ports.local, (standing) => { standingEdges = kapaeStanding(standing, board); return kapaeNoteArrival(standing, standingEdges, new Set()).local; });
         edges = standingEdges;
         // The enumeration serves the hand's reconciliation report ONLY: a rejection never reaches the runnable entries below (ledger verify
-        // and the brake decide those), and rides out by name for the caller to report.
-        try { readings = states(own(ledger), await ports.items()); } catch (error) { itemsError = error; }
+        // and the brake decide those), and rides out by name for the caller to report. A wiki with no approval has nothing to reconcile, and
+        // its pages stay unread: they may weigh tens of megabytes.
+        const entries = own(ledger);
+        if (entries.length > 0) try { readings = states(entries, await ports.items()); } catch (error) { itemsError = error; }
       } else { edges = kapaeBootSet(local, null); }
       // THE DROP FLOOR: this device's drops on the board void a replayed bound entry whatever the ledger's plaintext says; no board or no
       // owner, no bound entry runs.

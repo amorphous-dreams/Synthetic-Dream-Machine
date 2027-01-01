@@ -72,6 +72,38 @@ describe("the rites waiting", () => {
   });
 });
 
+describe("a wiki nobody approved code in", () => {
+  /** The ports of one wiki, with a count of how often its pages got read. */
+  const counted = (ports: PromotionPorts) => { const seen = { reads: 0 }; return { seen, ports: { ...ports, items: () => { seen.reads++; return ports.items(); } } }; };
+
+  test("its boot and its quiet read no page; CONTROL: one approval, and the boot reads them", async () => {
+    const w = await world(); w.state.items.set(W1, [itemOf(RITE), itemOf(NOTE)]);
+    const plain = counted(w.ports(W1, HAND));
+    expect((await promotions(plain.ports).boot()).pluginCids).toEqual([]);
+    expect(plain.seen.reads).toBe(0);
+    expect(await promotions(plain.ports).quiet()).toBe(true);
+    expect(plain.seen.reads).toBe(0);
+    await promotions(w.ports(W1, HAND)).promote({ digest: D });
+    const approved = counted(w.ports(W1, HAND));
+    expect((await promotions(approved.ports).boot()).pluginCids).toEqual([D]);
+    expect(approved.seen.reads).toBe(1);
+    expect(await promotions(approved.ports).quiet()).toBe(false);
+  });
+
+  test("the herm reads its pages, since code waits for a hand there", async () => {
+    const w = await world(); w.state.items.set(HERM_WIKI_SLUG, [itemOf(NOTE)]);
+    expect(await promotions(w.ports(HERM_WIKI_SLUG, HAND)).quiet()).toBe(true);
+    w.state.items.set(HERM_WIKI_SLUG, [itemOf(NOTE), itemOf(RITE)]);
+    expect(await promotions(w.ports(HERM_WIKI_SLUG, HAND)).quiet()).toBe(false);
+  });
+
+  test("code set aside by a hand ends the quiet", async () => {
+    const w = await world(); w.state.acts.push(await w.kapae(W1, D, true, []));
+    expect(await promotions(w.ports(W1, HAND)).quiet()).toBe(false);
+    expect(await promotions(w.ports(W2, HAND)).quiet()).toBe(true);
+  });
+});
+
 describe("the commit", () => {
   test("RED: a seat's promote refuses `promote-needs-hand` and writes no ledger, CAS or pin; CONTROL: the hand's promote writes the (wiki, digest) entry, the bytes under their digest, and the pin", async () => {
     const w = await world();
