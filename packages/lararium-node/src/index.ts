@@ -379,8 +379,7 @@ export { makeNodePersonaPetnameStore, makeNodePublicHandleStore } from "./node-v
 // the private label and the published record so a private compartment name never becomes a public commitment.
 export { makeNodePersonaDeclarationStore } from "./node-vessel-identity.js";
 
-// The IoC follow — the node-fs LOCAL adapters for the private circle-graph + the recogniser's handle-book.
-// Both under the identity home, sealed under the vessel key, never federated (the `lares circle` door drives them via composeFollow).
+// The handle book: cards this face has met, under the identity home and sealed under the vessel key.
 export { loadNodeHandleBook, saveNodeHandleBook, handleBookFile, HANDLE_BOOK_FILE } from "./node-circle-store.js";
 // QR transport — GENERATE a scannable carriage QR (terminal / PNG / SVG / matrix, ECC H) + DECODE a still PNG
 // through an injected decoder shore (the headless node scanner + the browser camera both plug in behind it).

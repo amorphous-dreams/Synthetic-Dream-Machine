@@ -17,23 +17,33 @@ export function namesOnPages(ports: {
   readonly bookOf: (face: string) => Promise<string | null>;
   readonly paint: (face: string, verb: string, args: Record<string, unknown>, session?: string) => void;
 }) {
-  const hearing = new Map<string, { last: Record<string, unknown>; people: Record<string, unknown> | null; stops: (() => void)[] }>();
+  interface Heard { last: Record<string, unknown>; people: Record<string, unknown> | null; book: "unasked" | "asked" | "heard"; stops: (() => void)[] }
+  const hearing = new Map<string, Heard>();
   let closed = false;
+  /** Hear the face's own book. A book this browser could not open yet gets asked for again when a page of the face next draws. */
+  const hearBook = (face: string, at: Heard): void => {
+    if (at.book !== "unasked") return;
+    at.book = "asked";
+    void ports.bookOf(face).then((book) => {
+      if (closed) return;
+      if (book === null) { at.book = "unasked"; return; }
+      at.stops.push(hearPeople(ports.repo, ports.nexus, book as AutomergeUrl, (people) => { at.people = { people }; ports.paint(face, PEOPLE_HEARD_VERB, at.people); }));
+      at.book = "heard";
+    }).catch((err: unknown) => { at.book = "unasked"; console.warn(`[vessel] the people ${face.slice(0, 12)}… knows stay unread: ${err instanceof Error ? err.message : String(err)}`); });
+  };
   return {
     /** Paint this face's names on the page that arrived, and hear the boards for the face from then on. */
     push(face: string, session?: string): void {
       const held = hearing.get(face);
-      if (held) { ports.paint(face, FACE_NAMES_VERB, held.last, session); if (held.people) ports.paint(face, PEOPLE_HEARD_VERB, held.people, session); return; }
-      const at = { last: { board: "unheard", claims: [] } as Record<string, unknown>, people: null as Record<string, unknown> | null, stops: [] as (() => void)[] };
+      if (held) { ports.paint(face, FACE_NAMES_VERB, held.last, session); if (held.people) ports.paint(face, PEOPLE_HEARD_VERB, held.people, session); hearBook(face, held); return; }
+      const at: Heard = { last: { board: "unheard", claims: [] }, people: null, book: "unasked", stops: [] };
       hearing.set(face, at);
+      ports.paint(face, FACE_NAMES_VERB, at.last, session);
       void ports.prefixOf(face).then((prefix) => {
         if (closed) return;
         at.stops.push(hearClaims(ports.repo, ports.nexus, (board, claims) => { at.last = { board, claims }; ports.paint(face, FACE_NAMES_VERB, at.last); }, () => prefix).stop);
       }).catch((err: unknown) => { hearing.delete(face); console.warn(`[vessel] the names of ${face.slice(0, 12)}… stay unread: ${err instanceof Error ? err.message : String(err)}`); });
-      void ports.bookOf(face).then((book) => {
-        if (closed || book === null) return;
-        at.stops.push(hearPeople(ports.repo, ports.nexus, book as AutomergeUrl, (people) => { at.people = { people }; ports.paint(face, PEOPLE_HEARD_VERB, at.people); }));
-      }).catch((err: unknown) => { console.warn(`[vessel] the people ${face.slice(0, 12)}… knows stay unread: ${err instanceof Error ? err.message : String(err)}`); });
+      hearBook(face, at);
     },
     stop(): void { closed = true; for (const at of hearing.values()) for (const off of at.stops) off(); hearing.clear(); },
   };

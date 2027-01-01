@@ -60,7 +60,7 @@ async function handlePublish(args: ParsedArgs): Promise<number> {
   return 0;
 }
 
-/** Read a statement argument: bare JSON, `@<path>`, or `-` (stdin) — the carriage grammar `circle card` keeps.
+/** Read a statement argument: bare JSON, `@<path>`, or `-` (stdin) — the carriage grammar `circle add card=` keeps.
  *  A read fault reads as a refusal, never a crash: WITHHOLD, never forge. */
 function readStatementArg(args: ParsedArgs, raw: string): string | number {
   if (raw === "-") {
@@ -148,12 +148,12 @@ async function handleVerifyAttestation(args: ParsedArgs): Promise<number> {
         error: {
           code: "not-found",
           message: `this vessel has never met ${statement.prefix.slice(0, 24)}… — no chain to verify the statement against`,
-          hint: "carry the Handle's card: `lares handle verify-attestation <statement> card=<card.json>`, or admit it first with `lares circle card <carriage>`",
+          hint: "carry the Handle's card: `lares handle verify-attestation <statement> card=<card.json>`",
         },
         data: { verdict: "unknown", prefix: statement.prefix, chainSource: "none" },
         human: () => {
           console.error(`lares handle verify-attestation: this vessel has never met ${statement.prefix.slice(0, 24)}….`);
-          console.error("  carry its card (card=<card.json>) or admit it first: lares circle card <carriage>");
+          console.error("  carry its card: card=<card.json>");
         },
       });
       return exitFor("not-found");

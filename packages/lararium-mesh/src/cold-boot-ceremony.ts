@@ -101,13 +101,7 @@ export function buildCeremonyTiddlers(
     },
   };
 
-  // M5 — the genesis follow mints the DOTTED observed-remove-set form circle-verbs.ts' `foldMembers` reads
-  // (`mbr+:<nym>#<replica>.<n>`, value = comma-joined observed remove-dots), never an undotted
-  // `mbr+:<nym>` (no membership key at all) and never a clock: an ISO wall-clock string lexically outranks
-  // every zero-padded decimal counter forever (`'0' < '2'`), so a clock stamp could never be unfollowed.
-  // The replica id is this device's own `did` (dot `<did>.0`, the first dot this device ever
-  // mints); the observed-set is empty — nothing has been removed yet at genesis. `circle-verbs.ts` and this
-  // file are the two writers of this shared field-key format and must stay in step (one builder lane, M5).
+  // This device's own key stands in the founding group under one field of its own. Who a person follows rests in their names book (`people-book`).
   const groupTiddler: CeremonyTiddler = {
     title:     circleTiddlerUri("operators"),
     bag:       CIRCLES_NAMESPACE,

@@ -20,9 +20,10 @@
  */
 import { claimsOnBoard, ownerKeysFromBoard, type BoardClaim } from "./board-claims.js";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "./base-doc.js";
-import { HANDLE_ANNOUNCE_PREFIX, readHandleAnnounces } from "./handle-announce.js";
+import { HANDLE_ANNOUNCE_PREFIX, readHandleAnnounces, writeHandleAnnounce } from "./handle-announce.js";
 import { verifyHandleCard, type HandleCard } from "./handle-card.js";
 import { PERSONA_KEL_ENTRY_PREFIX } from "./persona-kel-board.js";
+import type { StoredLarRecord } from "./stored-value.js";
 
 /** How one person in my book reads today. `unheard`: no card of theirs has reached this house, so the page shows my word or the bare id. */
 export type PersonHeard = BoardClaim | { readonly nym: string; readonly stands: "unheard" };
@@ -30,17 +31,17 @@ type Copy = LarDoc | null | undefined;
 
 /** One board out of every copy: the cards of these people, and every owner's key history. */
 function joined(people: ReadonlySet<string>, copies: readonly Copy[]): LarDoc {
-  const board = emptyLarDoc();
+  const board = new Map<string, StoredLarRecord>();
   for (const copy of copies) {
     for (const [title, record] of Object.entries(copy?.tiddlers ?? {})) {
       const card = title.startsWith(HANDLE_ANNOUNCE_PREFIX);
       if (card ? !people.has(title.slice(HANDLE_ANNOUNCE_PREFIX.length).split("/")[0]!) : !title.startsWith(PERSONA_KEL_ENTRY_PREFIX)) continue;
       let at = title;
-      for (let n = 1; board.tiddlers[at] !== undefined && tiddlerText(board.tiddlers[at]) !== tiddlerText(record); n++) at = `${title}#${n}`;
-      board.tiddlers[at] = record;
+      for (let n = 1; board.has(at) && tiddlerText(board.get(at)) !== tiddlerText(record); n++) at = `${title}#${n}`;
+      board.set(at, record);
     }
   }
-  return board;
+  return { ...emptyLarDoc(), tiddlers: Object.fromEntries(board) };
 }
 
 /** What each of these people goes by, in the order asked. */
@@ -57,18 +58,30 @@ const ownersOf = (card: HandleCard): string[] => card.chain.flatMap((step) => [.
  * The records a follow rests in my own book: this person's cards that prove themselves, and their owners' key histories, each under the title it
  * wears on a board. Two devices that follow apart rest the same records under the same titles, so their meeting has nothing to settle.
  */
-export async function proofOf(nym: string, copies: readonly Copy[]): Promise<LarDoc["tiddlers"]> {
+export async function proofOf(nym: string, copies: readonly Copy[]): Promise<Record<string, StoredLarRecord>> {
   const board = joined(new Set([nym]), copies), owners = ownerKeysFromBoard(board);
-  const proof: LarDoc["tiddlers"] = {}, prefixes = new Set<string>();
+  const proof = new Map<string, StoredLarRecord>(), prefixes = new Set<string>();
   for (const [title, record] of Object.entries(board.tiddlers)) {
     const [card] = title.startsWith(HANDLE_ANNOUNCE_PREFIX) ? readHandleAnnounces({ ...board, tiddlers: { [title]: record } }) : [];
     if (card?.nym !== nym || !(await verifyHandleCard(card, async (prefix, key) => (await owners(prefix))?.held.has(key.toLowerCase()) === true)).ok) continue;
-    proof[`${HANDLE_ANNOUNCE_PREFIX}${nym}/${card.actCid}`] = record;
+    proof.set(`${HANDLE_ANNOUNCE_PREFIX}${nym}/${card.actCid}`, record);
     for (const prefix of ownersOf(card)) prefixes.add(prefix);
   }
   for (const [title, record] of Object.entries(board.tiddlers)) {
     const rest = title.startsWith(PERSONA_KEL_ENTRY_PREFIX) ? title.slice(PERSONA_KEL_ENTRY_PREFIX.length) : null;
-    if (rest !== null && prefixes.has(rest.split("/")[0]!)) proof[title] = record;
+    if (rest !== null && prefixes.has(rest.split("/")[0]!)) proof.set(title, record);
   }
-  return proof;
+  return Object.fromEntries(proof);
+}
+
+/**
+ * A card somebody handed me, as a copy of its own beside the others; null where it proves false. It gets judged against the key histories here
+ * with no other card of theirs to speak for it. One whose owner's history has not come yet neither proves nor fails, so it rests and waits.
+ */
+export async function carriedCopy(nym: string, card: HandleCard, copies: readonly Copy[]): Promise<LarDoc | null> {
+  const carried = emptyLarDoc();
+  try { if (card.nym !== nym) return null; writeHandleAnnounce(carried, card); } catch { return null; }
+  const histories = copies.map((copy) => ({ ...emptyLarDoc(), tiddlers: Object.fromEntries(Object.entries(copy?.tiddlers ?? {}).filter(([title]) => title.startsWith(PERSONA_KEL_ENTRY_PREFIX))) }));
+  const { stands } = (await peopleHeard([nym], [carried, ...histories]))[0]!;
+  return stands === "unheard" || stands === "unproven" ? null : carried;
 }

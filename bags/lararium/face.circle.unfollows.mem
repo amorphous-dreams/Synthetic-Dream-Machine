@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "drop a nym from a circle; the handle-book keeps its memory"
+role      = "take somebody out of one of my circles; their page stays"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///face.circle.unfollows"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -14,9 +14,11 @@ uri-path  = "face.circle.unfollows"
 
 <<~ ahu slot=`#/head`>>
 
-! face.circle.unfollows ~ the unfollow: a nym leaves a circle
+! face.circle.unfollows ~ the unfollow: somebody leaves one of my circles
 
-`lares circle remove <nym> to=<circle>` drops the nym from the circle. The handle-book's memory of it stays; nothing crosses the wire.
+`lares circle remove <nym> to=<circle>` takes the circle's tag off their page. The page, my word for them and my notes stay, and nothing crosses the wire.
+
+Blocked lies over every other circle and takes none of their tags off. Lifting it gives those circles back, and the answer names each one they stand in again. Whatever somebody got shared stays shared until the share ends by its own act.
 
 <<~/ahu>>
 
@@ -36,7 +38,7 @@ uri-path  = "face.circle.unfollows"
 
 ```memetic-wikitext
 <<has entity=`arg` name=`nym` params=`takes/nym needs/required seat/1 as/<nym> ~ the handle's lasting id, which holds while its key and its name turn`>>
-<<has entity=`arg` name=`to` params=`takes/circle default/following ~ the circle; following, the primary system circle, stands by default`>>
+<<has entity=`arg` name=`to` params=`takes/circle default/following ~ the circle, by my own word for it; following stands by default`>>
 ```
 
 <<~/ahu>>
@@ -55,11 +57,13 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · error
+!! refuses ~ usage · no-such-person · no-such-circle · not-here-yet
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[face.circle.unfollows nym/<nym>]] ~ remove needs a nym`>>
-<<has entity=`refusal` name=`error` params=`~ the follow store refused; the line names why`>>
+<<has entity=`refusal` name=`no-such-person` params=`~ the nym spells nobody's lasting id, whole`>>
+<<has entity=`refusal` name=`no-such-circle` params=`~ no circle of mine goes by that word`>>
+<<has entity=`refusal` name=`not-here-yet` params=`~ this face's book of names has not reached this device yet`>>
 ```
 
 <<~/ahu>>
@@ -69,7 +73,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ unfollowed
 
 ```memetic-wikitext
-<<has entity=`band` name=`unfollowed` params=`exit/0 fields/[[nym circle federated]] ~ the nym left the circle`>>
+<<has entity=`band` name=`unfollowed` params=`exit/0 fields/[[nym circle removed stands federated]] ~ they left the circle; stands names every circle they stand in now`>>
 ```
 
 <<~/ahu>>
@@ -99,6 +103,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EqZuhSJyC-MGwPgvwg8O7N0lvOy9NOjD1TZKK-LalFo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yw5-RDbaAgKrqrl_1MEIRaV34O4uUBU9LgEcRrnzr4U`>>
 
 <<^ code=`&#x0004;` to=`?`>>

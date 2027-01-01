@@ -12,7 +12,6 @@ import * as ed from "@noble/ed25519";
 import { signHandleCard, type HandleCard } from "../src/handle-card.js";
 import { mintHandleInception, type HandleKelEvent } from "../src/handle-kel.js";
 import { HandleBook } from "../src/handle-book.js";
-import { composeFollow, type CircleStore } from "../src/compose-follow.js";
 import { hex } from "../src/crypto.js";
 
 async function cardOf(fill: number, glamour: string): Promise<HandleCard> {
@@ -123,24 +122,5 @@ describe("one face's snapshot carries that face's records alone", () => {
     const bent = JSON.parse(JSON.stringify(book.snapshotFor(FACE_B))) as { records: Array<{ accepted: Array<{ glamour: string }> }> };
     for (const r of bent.records) for (const c of r.accepted) c.glamour = "bent";
     expect(await new HandleBook().landFor(FACE_B, bent)).toEqual({ landed: 0, kept: 0 });
-  });
-});
-
-describe("a follow tags the face that follows", () => {
-  test("composeFollow hands its face to the card's ingest and to the label", async () => {
-    const book = new HandleBook();
-    const friend = await cardOf(11, "friend");
-    const held = new Map<string, Set<string>>();
-    const circles = {
-      add: async (c: string, n: string) => { (held.get(c) ?? held.set(c, new Set()).get(c)!).add(n); },
-      remove: async () => {}, members: async (c: string) => [...(held.get(c) ?? [])], circles: async () => [...held.keys()],
-    } as unknown as CircleStore;
-    await composeFollow({ book, circles, nym: friend.nym, circleId: "following", card: friend, petname: "Ana", by: FACE_A });
-    expect(book.get(friend.nym)?.recognisedBy).toEqual([{ face: FACE_A, petname: "Ana" }]);
-    // CONTROL: a follow that names no face tags nobody.
-    const other = await cardOf(12, "other");
-    await composeFollow({ book, circles, nym: other.nym, circleId: "following", card: other, petname: "Oto" });
-    expect(book.get(other.nym)?.recognisedBy).toBeUndefined();
-    expect(book.get(other.nym)?.petname).toBe("Oto");
   });
 });
