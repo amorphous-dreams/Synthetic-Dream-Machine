@@ -35,7 +35,7 @@ uri-path  = "realm.steward.seals"
 !! takes ~ bag · realm · join · cosign · with · steward · tier · expiry · charter
 
 ```memetic-wikitext
-<<has entity=`arg` name=`bag` params=`takes/uri needs/required seat/1 as/<bag-uri> ~ the realm bag`>>
+<<has entity=`arg` name=`bag` params=`takes/bag-uri needs/required seat/1 as/<bag-uri> ~ the realm bag, by its address or by your own word for it`>>
 <<has entity=`arg` name=`realm` params=`takes/id ~ a cabal realm (64 hex); absent, the charter-derived realm`>>
 <<has entity=`arg` name=`join` params=`kind/switch ~ ask to keep a bag another hand keeps`>>
 <<has entity=`arg` name=`cosign` params=`kind/switch ~ consent to a record naming this vessel's steward`>>
@@ -114,6 +114,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jD20V_Sps-j7n6bQU1PlfX9kEMXpiC4UpU6qfr82XOg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uifZHxalZFQgYibH8G9RIilXHyWORI_u-tkg0It0RmQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
