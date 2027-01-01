@@ -7,11 +7,12 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { carrierFiles, declaresCarrier, forgetCarrierFiles, rootMetaFields, deserializeCarrier } from "@lararium/tw5";
 import { verdict } from "@lararium/memetic-frame";
 import { kaheaTitles } from "@lararium/tw5/affordance-lines";
 import { carrierBaseRelPath, isPrivateProjectionSlug } from "./bag-paths.js";
+import { checkoutTracking } from "./checkout-carriers.js";
 import {
   cutFloor,
   floorCarriesTier,
@@ -51,7 +52,23 @@ type Items = Record<string, { tiddler: { title: string; [key: string]: unknown }
 
 /** The floor's carrier paths under the keyed bags, as the tracked walk names them (each bag's root `meta.mem` stays out). */
 function floorCarrierPaths(repoRoot: string, slugs: readonly string[]): string[] {
-  return carrierFiles(repoRoot, "bags").filter((path) => slugs.some((slug) => path.startsWith(`bags/${slug}/`) && path !== `bags/${slug}/meta.mem`));
+  return carrierFiles(repoRoot, "bags").filter((path) => inFloorBags(path, slugs));
+}
+const inFloorBags = (path: string, slugs: readonly string[]): boolean => slugs.some((slug) => path.startsWith(`bags/${slug}/`) && path !== `bags/${slug}/meta.mem`);
+
+/**
+ * The canon pages saved under the floor's bags that git tracks nowhere: no cut reads them until somebody adds them. The census's own
+ * reading of untracked files answers (`checkoutTracking`), and a checkout git cannot read throws its words.
+ */
+export function untrackedCanonPages(repoRoot: string): string[] {
+  const read = checkoutTracking(() => null)(join(repoRoot, "bags"));
+  if (read === null) return [];
+  if ("why" in read) throw new Error(read.why);
+  const slugs = genesisFloorSlugs(repoRoot);
+  return read.untracked.map((file) => relative(repoRoot, file).split(sep).join("/")).filter((path) => {
+    if (!path.endsWith(".mem") || !inFloorBags(path, slugs)) return false;
+    try { return declaresCarrier(readFileSync(join(repoRoot, path), "utf8")) !== null; } catch { return false; }
+  });
 }
 
 /** A file's bytes by their sha-256, native: one read hashes the whole canon. */
