@@ -1,0 +1,40 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/my-public-names
+caption: My public names
+role: The worn face's own public names: claim a word at the crossroads, take the claim down, put it back, or end the name for good
+surface-tags: $:/tags/ControlPanel/Info
+type: text/vnd.tiddlywiki
+
+\procedure names() $:/temp/lares/face/names
+\function name.word() [{!!word}!is[blank]] ~[{!!last-word}!is[blank]]
+<!-- The painter clears whatever stands beneath `face/names/`, so the typed word and the press keep their own places. -->
+\procedure name.call() $:/temp/lares/face/name-call
+\procedure claim() <$action-call $word="lar:///face.handle.publishes" glamour={{{ [{$:/temp/lares/face/name-typed}trim[]] }}} $result=<<name.call>> $request=<<name.call>>/>
+\procedure moves(card) <$action-call $word=<<card>> nym={{!!nym}} word={{{ [<name.word>] }}} $result=<<name.call>> $request=<<name.call>>/>
+<!-- A hand act: nothing brings an ended name back, so no card of the call door runs it. -->
+\procedure ends() <$action-setfield $tiddler="lar:///lararium.local.vm/verb/face-burn" verb="face-burn" lares-dispatch="1" arg-nym={{!!nym}} arg-word={{{ [<name.word>] }}}/>
+\procedure name.says()
+<$list filter="[{!!stands}match[stands]]" variable="none">shows at the crossroads</$list>
+<$list filter="[{!!stands}match[down]]" variable="none">taken down for now; the name still belongs to you</$list>
+<$list filter="[{!!stands}match[burned]]" variable="none">ended for good</$list>
+<$list filter="[{!!stands}match[waits]]" variable="none">can't confirm this right now</$list>
+\end
+
+The crossroads shows the words people claim. Anybody there can read yours, and somebody else may claim the same word.
+
+<$let held={{{ [list<names>] :filter[{!!stands}regexp[^(stands|down)$]] +[limit[1]] :map[<name.word>] }}}>
+<$list filter="[<held>!is[blank]]" variable="none">Rename <strong><$text text=<<held>>/></strong> to <$edit-text tiddler="$:/temp/lares/face/name-typed" tag="input" default="" placeholder="another word"/> <$button actions="<<claim>>" disabled={{{ [{$:/temp/lares/face/name-typed}trim[]is[blank]then[yes]else[no]] }}}>Rename</$button></$list>
+<$list filter="[<held>is[blank]]" variable="none"><$edit-text tiddler="$:/temp/lares/face/name-typed" tag="input" default="" placeholder="a word for yourself"/> <$button actions="<<claim>>" disabled={{{ [{$:/temp/lares/face/name-typed}trim[]is[blank]then[yes]else[no]] }}}>Claim this word</$button></$list>
+</$let>
+
+<$list filter="[[$:/temp/lares/face/names/said]has[text]]"><div class="lar-name-said" data-band={{!!band}}><$text text={{!!text}}/></div></$list>
+<$list filter="[<name.call>get[band]match[void]] -[[$:/temp/lares/face/names/said]get[band]match[refused]then[void]]" variable="none"><$transclude $variable="lares-call-card" result=<<name.call>> request=<<name.call>>/></$list>
+
+<$list filter="[<names>get[board]match[heard]]" variable="none" emptyMessage="Your names haven't arrived here yet.">
+<$list filter="[list<names>]" emptyMessage="No claim of yours has reached this page yet.">
+<div class="lar-name" data-stands={{!!stands}}><strong><$text text={{{ [<name.word>] }}}/></strong>: <<name.says>>
+<$list filter="[{!!stands}match[stands]]" variable="none"><$button actions='<<moves card=`lar:///face.claim.rests`>>'>Take my claim down</$button></$list>
+<$list filter="[{!!stands}match[down]]" variable="none"><$button actions='<<moves card=`lar:///face.claim.returns`>>'>Put it back</$button></$list>
+<$list filter="[{!!stands}match[stands]] [{!!stands}match[down]]" variable="none"><details><summary>End this name</summary>This ends the name everywhere, not only on this board. Nothing brings it back. You can claim a new one afterwards, and anyone can still see that both names belong to this face. <$button actions="<<ends>>">End this name for good</$button></details></$list>
+</div>
+</$list>
+</$list>

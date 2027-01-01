@@ -9,7 +9,7 @@
  * the filter door walks them (`tiddler-verbs.ts`).
  */
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { reachAskingWho, readRealm, readWho, startingWord, type AddressFoldContext } from "@lararium/mesh/address-fold";
+import { reachAsking, readRealm, readWho, startingWord, type AddressFoldContext } from "@lararium/mesh/address-fold";
 import { readSlot } from "@lararium/mesh/names-at-the-shore";
 import type { WikiGrantCards } from "@lararium/mesh/island-protocol";
 import { WIKI_CARD_TAG, wikiCardOf, wikiCardTitle } from "@lararium/mesh/lar-uris";
@@ -115,7 +115,7 @@ export function wikiNamed<E>(title: string, { wikis, asker: own, reach }: Pick<W
 
 /** `wikiNamed` for a title whose who slot may hold an id: where this thread holds no face, the house gets asked one id at a time. */
 export async function wikiAsked<E>(title: string, directory: Pick<WikiDirectory<E>, "wikis" | "asker" | "reach">): Promise<ReturnType<typeof wikiNamed<E>>> {
-  const reach = await reachAskingWho(directory.reach, (asking) => wikiNamed(title, { ...directory, reach: asking }));
+  const reach = await reachAsking(directory.reach, (asking) => wikiNamed(title, { ...directory, reach: asking }));
   return wikiNamed(title, { ...directory, reach });
 }
 

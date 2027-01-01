@@ -264,8 +264,9 @@ describe("a browser on a house's own page joins its face and accepts the canon i
     const files = projected();
     expect(files.some(plain), "the plain record projects").toBe(true);
     const titled = files.map((f) => ({ at: f.slice(hearth!.root.length), title: /^title\s*[:=]\s*"?(.*?)"?$/m.exec(readFileSync(f, "utf8").slice(0, 4000))?.[1] ?? "" }));
-    // THE FACE'S OWN BOOK OF NAMES rests in its private layer, and that layer's folder holds it (`ingest-scan.ts`). A name entry anywhere else reads as a leak.
-    const ownBook = ({ at, title }: { at: string; title: string }): boolean => /^\$:\/lares\/names\/(id|handle)-[a-z0-9]+$/.test(title) && /^\/faces\/[^/]+\/daemon\/wikis\/daemon\/personal\/[^/]+$/.test(at);
-    expect(titled.filter((file) => !ownBook(file) && (CONTROL_TITLE.test(file.at) || CONTROL_TITLE.test(file.title)))).toEqual([]);
+    // THE FACE'S OWN BOOK OF NAMES rests in its private layer, and that layer's folder holds it (`ingest-scan.ts`): things by
+    // chance id, people by handle, and the ids the face itself signs by (`user-id.ts`). A name entry anywhere else reads as a leak.
+    const ownBook = ({ at, title }: { at: string; title: string }): boolean => /^\$:\/lares\/names\/((id|handle)-[a-z0-9]+|[0-9a-f]{12})$/.test(title) && /^\/faces\/[^/]+\/daemon\/wikis\/daemon\/personal\/[^/]+$/.test(at);
+    expect(titled.filter((file) => !ownBook(file) && (CONTROL_TITLE.test(file.at) || CONTROL_TITLE.test(file.title))).map(({ at, title }) => `${title} at ${at}`)).toEqual([]);
   });
 });

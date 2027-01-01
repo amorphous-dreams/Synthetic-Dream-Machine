@@ -1,6 +1,9 @@
 /**
- * e2e/a-guest-joins-by-the-pane — the story of `a-guest-joins`, with every act Kai takes pressed on the Join pane's own buttons and
- * every word Kai hands over pasted in its own boxes. Mara's side stays at a terminal.
+ * e2e/a-guest-joins-by-the-pane — Kai keeps no node. In a browser Kai accepts Mara's Nexus, reads the book she shares there and writes in it,
+ * pressing the Join pane's own buttons and pasting every paper in its own boxes. Mara keeps a staged hearth, at a terminal.
+ *
+ * Kai's page comes from a plain file server that holds no house. A TCP relay stands before Mara's gate, so her gate can go away while both
+ * vessels stand.
  *
  *   G1  Kai pastes the invitation, reads its fingerprint, accepts, pastes Mara's answer, and one press opens the lent book
  *   G2  Kai asks for the pen on the pane, Mara agrees, and each reads what the other wrote
@@ -21,13 +24,15 @@ import { standPreview, vite } from "./preview.js";
 import { LIMIT, reportsWaits, until as seen } from "./walk-waits.js";
 
 type Tw = { $tw: any; lares: any };
-const BAG = "lar:///ha.ka.ba/bags/ford", SHORE = "ford-shore", STATE = "$:/temp/lares/nexuses";
-const at = (word: string): string => `lar://${SHORE}/t.ford.ledger/${word}`, own = (word: string): string => `lar:///t.ford.ledger/${word}`;
+const SHORE = "ford-shore", LEDGER = "maras-ledger", STATE = "$:/temp/lares/nexuses";
+const at = (wiki: string, word: string): string => `lar://${wiki}/t.ford.ledger/${word}`, own = (word: string): string => `lar:///t.ford.ledger/${word}`;
 const OUT = resolve(import.meta.dirname, "../../test-results/a-guest-joins-by-the-pane");
 const said = (r: CliResult): string => `${r.stdout}\n${r.stderr}`.trim();
 
 describe.skipIf(!stagedTarget)("a guest joins by the pane", () => {
   const sockets = new Set<Socket>(), lines: string[] = [];
+  /** Mara's book as she made it, and Kai's wiki by the id his press answered. He calls that wiki by a word of his own. */
+  let BAG = "", HIS = "";
   let open = true, port = 0, wire = 0, mara: LarInstance | undefined, preview: ChildProcess | undefined, browser: Browser | undefined, context: BrowserContext, page: Page, scratch = "", baseUrl = "";
   const relay = createServer((near) => {
     if (!open) { near.destroy(); return; }
@@ -42,8 +47,8 @@ describe.skipIf(!stagedTarget)("a guest joins by the pane", () => {
     if (r.json?.["ok"] !== true) throw new Error(`${args.slice(0, 3).join(" ")} refused: ${said(r).slice(-900)}`);
     return (r.json?.["data"] ?? {}) as Record<string, any>;
   };
-  const maraReads = async (word: string): Promise<string> => said(await mara!.cli(["get", `title=${at(word)}`, "bag=ford", "json=true"]));
-  const maraWrites = (word: string, text: string) => did("put", `title=${at(word)}`, "bag=ford", "because=realm-book", `text=${text}`, "create=true", `fields=${JSON.stringify({ type: "text/plain" })}`);
+  const maraReads = async (word: string): Promise<string> => said(await mara!.cli(["get", `title=${at(SHORE, word)}`, "bag=ford", "json=true"]));
+  const maraWrites = (word: string, text: string) => did("put", `title=${at(SHORE, word)}`, "bag=ford", "because=realm-book", `text=${text}`, "create=true", `fields=${JSON.stringify({ type: "text/plain" })}`);
 
   const stood = async (): Promise<void> => {
     await page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: LIMIT })
@@ -82,16 +87,16 @@ describe.skipIf(!stagedTarget)("a guest joins by the pane", () => {
     return { way: fields(first), book: fields(book), alerts: $tw.wiki.filterTiddlers("[all[tiddlers]tag[$:/tags/Alert]]").map((t: string) => String($tw.wiki.getTiddlerText(t))) };
   }, STATE);
   const opensShore = async (): Promise<void> => {
-    expect(await until("Kai's wiki opens", () => page.evaluate((word) => (window as unknown as Tw).lares.boot.state().stood.vessel.openWiki(word) as Promise<string | null>, SHORE), (why) => why === null)).toBeNull();
+    expect(await until("Kai's wiki opens", () => page.evaluate((word) => (window as unknown as Tw).lares.boot.state().stood.vessel.openWiki(word) as Promise<string | null>, HIS), (why) => why === null)).toBeNull();
     await page.locator(".tc-sidebar-scrollable button", { hasText: /^Wikis$/ }).click();
-    if (await page.evaluate((word) => (window as unknown as Tw).$tw.lares.wikis.get(word)?.status !== "open", SHORE)) {
-      await page.locator("input.lar-wiki-word").fill(SHORE); await page.locator(".lar-wiki-open-word").click();
+    if (await page.evaluate((word) => (window as unknown as Tw).$tw.lares.wikis.get(word)?.status !== "open", HIS)) {
+      await page.locator("input.lar-wiki-word").fill(LEDGER); await page.locator(".lar-wiki-open-word").click();
     }
-    await page.waitForFunction((word) => (window as unknown as Tw).$tw.lares.wikis.get(word)?.status === "open", SHORE, { timeout: LIMIT });
+    await page.waitForFunction((word) => (window as unknown as Tw).$tw.lares.wikis.get(word)?.status === "open", HIS, { timeout: LIMIT });
   };
-  const kaiReads = (word: string): Promise<string | null> => page.evaluate(([w, t]) => { const store = (window as unknown as Tw).$tw.lares.wikis.get(w).wiki; return store.tiddlerExists(t) ? String(store.getTiddlerText(t, "")) : null; }, [SHORE, own(word)] as const);
-  const kaiWrites = (word: string, text: string): Promise<string> => page.evaluate(([title, words]) => (window as unknown as Tw).$tw.lares.call("put", { title, bag: "ford", because: "realm-book", text: words, create: "true" })
-    .then((answer: unknown) => JSON.stringify(answer), (e: Error) => `refused: ${e.message}`), [at(word), text] as const);
+  const kaiReads = (word: string): Promise<string | null> => page.evaluate(([w, t]) => { const store = (window as unknown as Tw).$tw.lares.wikis.get(w).wiki; return store.tiddlerExists(t) ? String(store.getTiddlerText(t, "")) : null; }, [HIS, own(word)] as const);
+  const kaiWrites = (word: string, text: string): Promise<string> => page.evaluate(([title, bag, words]) => (window as unknown as Tw).$tw.lares.call("put", { title, bag, because: "realm-book", text: words, create: "true" })
+    .then((answer: unknown) => JSON.stringify(answer), (e: Error) => `refused: ${e.message}`), [at(LEDGER, word), BAG, text] as const);
 
   beforeAll(async () => {
     rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
@@ -102,7 +107,7 @@ describe.skipIf(!stagedTarget)("a guest joins by the pane", () => {
     mara = await openStaged({ tag: "guest-mara", found: async (cli, root) => { await foundStagedHearth(cli, root, "ford-keeper"); } });
     if (!(await awaitRendezvous(mara))) throw new Error(`no rendezvous:\n${mara.bootLog().slice(-900)}`);
     port = mara.port; await new Promise<void>((done) => relay.listen(0, "127.0.0.1", done)); wire = (relay.address() as AddressInfo).port;
-    await did("lar:///carriage.bag.creates", `bag=${BAG}`, "yes=true");
+    BAG = String((await did("lar:///carriage.bag.creates", "bag=lar:///ha.ka.ba/bags/ford", "yes=true"))["bag"]);
     await did("put", `title=${SHORE}:lar:///`, "create=true"); await did("wiki", "add-bag", SHORE, BAG);
     await did("nexus", "realm-bag", "ford");   // a book takes words by hand once a realm holds it
     await maraWrites("salt", "two sacks of salt");
@@ -143,20 +148,23 @@ describe.skipIf(!stagedTarget)("a guest joins by the pane", () => {
     expect(read).toContain("Compare this fingerprint with the person who sent it");
     await picture("1-invitation-read");
     await button("Accept").click();
-    const asked = await until("Kai's page shows what to hand over", way, ({ way: it }) => Boolean(it["answer"]));
-    expect(asked.way["stands"]).toBe("asked");
+    // The page draws a beat after its state lands, so the line and the state get read together until they agree.
     const shown = river().locator("pre", { hasText: "lares nexus contract" });
-    await shown.waitFor({ timeout: LIMIT });
-    expect(await shown.innerText()).toContain(`contract ${asked.way["nym"]} sig=${asked.way["answer"]} `);
+    const asked = await until("Kai's page shows what to hand over", async () => ({ ...await way(), line: (await shown.allInnerTexts()).join("\n") }),
+      ({ way: it, line }) => Boolean(it["answer"]) && line.includes(`contract ${it["nym"]} sig=${it["answer"]} `));
+    expect(asked.way["stands"]).toBe("asked");
     await picture("2-answer-to-hand-over");
     const answer = await did("nexus", "contract", asked.way["nym"]!, `sig=${asked.way["answer"]}`, `sync-url=ws://127.0.0.1:${wire}/ws`);
     await (await box("what comes back")).fill(JSON.stringify({ ok: true, data: answer }, null, 2));
     await button("Take their answer").click();
     const there = await until("the book shows on Kai's page", way, ({ way: it, book }) => it["link"] === "connected" && Boolean(book["bag"]));
-    expect(there.book).toMatchObject({ bag: BAG, pen: "no" });
+    expect(there.book, `the book Kai reads: ${JSON.stringify(there.book)}`).toMatchObject({ bag: BAG, pen: "no" });
     await picture("3-lent-wiki");
+    await river().locator("input.lar-lent-called").fill(LEDGER);
     await button("Open this wiki").click();
-    await until("Kai's wiki opens by the one press", () => page.evaluate((word) => (window as unknown as Tw).$tw.lares.wikis.get(word)?.status as string | undefined, SHORE), (status) => status === "open");
+    const made = await until("his word makes the place", () => page.evaluate((title) => ({ ...(window as unknown as Tw).$tw.wiki.getTiddler(title)?.fields }) as Record<string, string>, `$:/temp/lares/lent/${BAG}/answer`), (answer) => answer["band"] === "answered" || answer["band"] === "void");
+    HIS = String((JSON.parse(made["answer"] ?? "{}") as { slug?: string }).slug); expect(HIS, JSON.stringify(made)).toMatch(/^id-/);
+    await until("Kai's wiki opens by the one press", () => page.evaluate((word) => (window as unknown as Tw).$tw.lares.wikis.get(word)?.status as string | undefined, HIS), (status) => status === "open");
     expect(await until("Kai reads Mara's page", () => kaiReads("salt"), (text) => text !== null)).toBe("two sacks of salt");
     await picture("4-opened");
   });

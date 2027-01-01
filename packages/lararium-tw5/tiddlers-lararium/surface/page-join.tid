@@ -23,9 +23,21 @@ type: text/vnd.tiddlywiki
 <$list filter="[list<way>]" variable="book">
 <$let bag={{{ [<book>get[bag]] }}} nexus={{{ [<way>get[nexus]] }}} name={{{ [<book>get[bag]split[/]last[]] }}}>
 
-<p class="lar-lent-wiki"><strong><$text text=<<name>>/></strong></p>
+<$let shelf={{{ [<bag>addprefix[$:/temp/lares/lent/]] }}} answer={{{ [<shelf>addsuffix[/answer]] }}} called={{{ [<shelf>get[called]trim[]] }}}>
 
-<$button class="lar-lent-open"><$action-sendmessage $message="tm-lares-open-lent" bag=<<bag>> nexus=<<nexus>>/>Open this wiki</$button>
+<p class="lar-lent-wiki">They lend you a wiki. What do you call it? <$edit-text tiddler=<<shelf>> field="called" tag="input" default="" placeholder="a name of your own" class="lar-lent-called"/></p>
+
+<$list filter="[<called>!is[blank]]" variable="none">
+
+<$button class="lar-lent-open"><$action-call $word="lar:///engine.place.makes" title={{{ [<called>addsuffix[:lar:///]] }}} create="true" $result=<<answer>> $request=<<answer>>/><$action-sendmessage $message="tm-lares-open-lent" bag=<<bag>> answer=<<answer>>/>Open this wiki</$button>
+
+</$list>
+<$list filter="[<answer>get[band]match[void]]" variable="none">
+
+<$transclude $variable="lares-call-card" result=<<answer>> request=<<answer>>/>
+
+</$list>
+</$let>
 
 <$list filter="[<book>get[pen]match[no]]" variable="none">
 

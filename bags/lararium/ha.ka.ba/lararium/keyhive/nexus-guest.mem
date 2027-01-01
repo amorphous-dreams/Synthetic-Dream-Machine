@@ -29,10 +29,10 @@ uri-path      = "ha.ka.ba/lararium/keyhive/nexus-guest"
 
 ''The stop waits on nobody far away.'' It closes every call, lets the running turn end, and then says which close failed.
 
-Proof: `packages/lararium-browser/tests/a-guest-from-a-browser.test.ts`, and in Chromium `packages/lararium-web/tests/e2e/a-guest-joins.e2e.test.ts`.
+Proof: `packages/lararium-browser/tests/a-guest-from-a-browser.test.ts`, and in Chromium `packages/lararium-web/tests/e2e/a-guest-joins-by-the-pane.e2e.test.ts`.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9-cz68GyVNh_pvMwqQrxdZXmQbnmUDDkni1Ooj_x8dI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;TcQUb3_mpCgqjbOI1Qvqp76ew7TXTUNx-8TdJxdjbdA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

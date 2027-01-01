@@ -104,12 +104,14 @@ describe.skipIf(!!wikiSkip)(`the guest's pane${skipNote}`, () => {
     expect(verb("nexus-admit-take")).toMatchObject({ verb: "nexus-admit-take", "lares-dispatch": "1", "arg-bundle": JSON.stringify(bundle) });
   });
 
-  test("each lent wiki takes one press to open", async () => {
+  test("a lent wiki opens under the word its reader types, by one press", async () => {
     way("open", "no");
-    const drawn = pane();
-    expect(drawn.words()).toContain("ford");
+    const drawn = pane(), shelf = `$:/temp/lares/lent/${BAG}`;
+    expect([drawn.has("Open this wiki"), drawn.words().includes("id-")], "no button before a word, and no id stands for a name").toEqual([false, false]);
+    e.setTiddler({ title: shelf, called: "ford" }); await drawn.redraw();
     await drawn.press("Open this wiki");
-    expect(drawn.sent.at(-1)).toMatchObject({ type: "tm-lares-open-lent", paramObject: { bag: BAG, nexus: aid } });
+    expect(e.wiki.getTiddler(`${shelf}/answer`)!.fields).toMatchObject({ word: "lar:///engine.place.makes", params: JSON.stringify({ title: "ford:lar:///", create: "true" }) });
+    expect(drawn.sent.at(-1)).toMatchObject({ type: "tm-lares-open-lent", paramObject: { bag: BAG, answer: `${shelf}/answer` } });
   });
 
   test("the pen reads by its state: ask, then waiting, then held, and never a time it runs out", async () => {

@@ -26,7 +26,8 @@ import type { CapabilityVerifier } from "@lararium/mesh/capability";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
 import type { Hand } from "@lararium/mesh/session-contract";
-import { repoReach, seatCallRoad, WHO_SIGNS } from "@lararium/mesh/repo-wear";
+import { repoReach, seatCallRoad, WHERE_LEADS, WHO_SIGNS } from "@lararium/mesh/repo-wear";
+import { ledBy, type BookReader } from "@lararium/mesh/book-reader";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { crossFaceReactor } from "./face-lane.js";
@@ -74,6 +75,8 @@ export interface CallRoadPorts {
   /** What no wiki's island and no house verb answers yet. */
   readonly rest: (verb: string, args: Readonly<Record<string, unknown>>, who: CallAsker, signal: AbortSignal) => Promise<Record<string, unknown>>;
   readonly names?: FaceNames | null;
+  /** The asker's own names, and whether their book still travels to this device. */
+  readonly bookOf?: (who: CallAsker) => Promise<{ readonly names: BookReader; readonly waits: boolean } | null>;
 }
 
 export interface WikiCallRoad {
@@ -182,6 +185,10 @@ export function standCallRoad(ports: CallRoadPorts): WikiCallRoad {
       throw new VerbRefusal("wiki-grant-stale", `wiki-grant-stale: the reach of the face that placed this call has turned since; ${verb} ran nowhere, so ask again under the face worn now`);
     }
     if (verb === WHO_SIGNS) return { name: ports.names?.visits(who).whoOf?.(String(args["id"] ?? ""), String(args["wiki"] ?? "")) ?? null };
+    if (verb === WHERE_LEADS) {
+      const book = await ports.bookOf?.(who) ?? null, said = (name: string): string => (typeof args[name] === "string" ? args[name] : "");
+      return book === null ? { ids: [] } : { ...ledBy(book.names, { realm: said("realm"), who: said("who"), wiki: said("wiki") }, book.waits) };
+    }
     // A CALL RUNS NO CALL: each verb it reaches meets the gate by its own name.
     if (verb === "call") throw new VerbRefusal("call-nested", "call-nested: a call runs inside no other call; nothing ran");
     return answer({ who, at, requestId, signal: ending.signal, linksAt }, verb, args);

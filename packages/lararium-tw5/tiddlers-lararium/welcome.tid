@@ -18,6 +18,15 @@ Another browser or device of yours still opens the face? [[Join it from there|la
 
 <%endif%><%endif%>
 
+<!-- The crossroads' own engine lays the claims, so this list stands there and in no other wiki. -->
+<%if [[$:/status/lares/crossroads/claims]is[tiddler]] %>
+
+! Words people claim
+
+{{lar:///ha.ka.ba/lararium/tw5/ui/crossroads-board}}
+
+<%else%>
+
 ! Welcome to the Lararium
 
 A lararium node keeps a place: its records rest in bags, the wikis compose those bags, and the page you read mirrors one wiki through a port onto its vessel.
@@ -26,3 +35,5 @@ A lararium node keeps a place: its records rest in bags, the wikis compose those
 * [[What the house names a Lararium, and how its parts hold together|lar:///ha.ka.ba/lares/docs/lararium]]
 
 A wiki names its own landing by tagging a record `$:/tags/lares/Landing`; until it does, this page stands in. A wiki that authors its own `$:/DefaultTiddlers` keeps it.
+
+<%endif%>

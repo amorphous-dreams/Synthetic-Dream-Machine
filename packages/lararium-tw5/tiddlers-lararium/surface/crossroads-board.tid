@@ -1,0 +1,36 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/crossroads-board
+caption: Words people claim
+role: The crossroads' board: each word somebody claims, the id behind it, and how the claim stands. It ranks nobody and grants nothing.
+type: text/vnd.tiddlywiki
+
+\procedure claims() $:/status/lares/crossroads/claims
+\function claim.word() [{!!word}!is[blank]] ~[{!!last-word}!is[blank]]
+\function claim.short() [{!!nym}split[/]last[]] :map[length[]compare:integer:gt[12]then<currentTiddler>split[]last[6]join[]addprefix[…]] ~[{!!nym}split[/]last[]]
+\function claim.says()
+[{!!stands}match[stands]then[stands]] ~[{!!stands}match[burned]then[ended by the one who held it]] ~[{!!stands}match[down]then[taken down for now]] ~[{!!stands}match[waits]then[can't confirm this right now]] ~[[nothing here proves it]]
+\end
+\function board.waits()
+[<claims>get[waits-for]match[no-catalog]then[This page was opened without the house's list of wikis. Reload it.]] ~[<claims>get[waits-for]match[face]then[It waits until one of your faces stands open here.]] ~[<claims>get[waits-for]match[nexus]then[This house hasn't heard yet which Nexus it belongs to.]] ~[<claims>get[waits-for]match[board]then[The board itself still has to travel here.]] ~[<claims>get[waits-for]!is[blank]then[This house is still opening its own list of wikis.]]
+\end
+\procedure claim.line()
+<li class="lar-claim" data-stands={{!!stands}} title={{!!nym}}>claimed by <code><$text text=<<claim.short>>/></code>, <$text text=<<claim.says>>/></li>
+\end
+\function claims.of(word) [list<claims>] :filter[<claim.word>match<word>]
+
+People who meet here may claim a word for themselves. Nobody grants one, and nobody here decides between two who claim the same.
+
+<$list filter="[<claims>get[board]match[heard]]" variable="none" emptyMessage="""The board hasn't arrived here yet. <$text text=<<board.waits>>/>""">
+<$list filter="[list<claims>] :map:flat[<claim.word>] +[!is[blank]unique[]]" variable="word" emptyMessage="No claim has reached this house yet.">
+
+<div class="lar-claims"><strong class="lar-claim-word"><$text text=<<word>>/></strong>
+<ul><$list filter="[claims.of<word>]"><<claim.line>></$list></ul>
+<$list filter="[claims.of<word>] :filter[{!!stands}match[stands]] +[count[]compare:integer:gt[1]]" variable="none"><em class="lar-claim-two">More than one person claims this word. Look at the id to tell them apart.</em></$list>
+</div>
+
+</$list>
+<$list filter="[list<claims>] :filter[<claim.word>is[blank]] +[limit[1]]" variable="none">
+
+Some claims arrived without a word anybody can read yet.
+
+</$list>
+</$list>

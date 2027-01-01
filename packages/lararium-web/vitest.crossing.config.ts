@@ -14,7 +14,7 @@ export default defineConfig({
     maxWorkers: 4,
     globalSetup: ["../../tools/vitest-dist-guard.mjs"],
     name: "floor-crossing-e2e",
-    include: ["tests/e2e/floor-crossing.e2e.test.ts", "tests/e2e/genesis-anchor.e2e.test.ts", "tests/e2e/node-and-page.e2e.test.ts", "tests/e2e/a-guest-joins.e2e.test.ts", "tests/e2e/short-seed-page.e2e.test.ts"],
+    include: ["tests/e2e/floor-crossing.e2e.test.ts", "tests/e2e/genesis-anchor.e2e.test.ts", "tests/e2e/node-and-page.e2e.test.ts", "tests/e2e/a-guest-joins-by-the-pane.e2e.test.ts", "tests/e2e/short-seed-page.e2e.test.ts"],
     environment: "node",
     browser: { enabled: false },
     isolate: true,
