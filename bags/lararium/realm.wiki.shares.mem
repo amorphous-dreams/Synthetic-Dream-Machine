@@ -16,7 +16,7 @@ uri-path  = "realm.wiki.shares"
 
 ! realm.wiki.shares ~ one shared working layer every member face syncs
 
-`lares wiki share <wiki>` writes the slug's share entry: its canon by reference and its working layer as one shared document every member face syncs, through a private cabal realm the landing founds once. A line names its delta: `read=` and `write=` add names, `read-remove=` and `write-remove=` take names out (revoking each taken-out face's landed grant), and what the line leaves unnamed stands. `workspace=<name>` rests that layer's mirror in an operator-configured directory; `list=true` shows the resolved answer; `remove=true` unshares. The entry writes through to `config/share.tid` and, with a vessel standing, the vessel's fixed-title state; the daemon wiki never shares.
+`lares wiki share <wiki>` writes the slug's share entry: its canon by reference and its working layer as one shared document every named face syncs, and the landing seats each of them on that layer's lock. A line names its delta: `read=` and `write=` add names, `read-remove=` and `write-remove=` take names out (revoking each taken-out face's landed grant), and what the line leaves unnamed stands. `workspace=<name>` rests that layer's mirror in an operator-configured directory; `list=true` shows the resolved answer; `remove=true` unshares. The entry writes through to `config/share.tid` and, with a vessel standing, the vessel's fixed-title state; the daemon wiki never shares.
 
 A share opens the whole past: whoever joins can read every page the wiki ever held, deleted ones and older wordings too, and the door says so to the person who shares. To share only what stands now, copy the pages into a new wiki under a word never used before.
 
@@ -36,7 +36,7 @@ A share opens the whole past: whoever joins can read every page the wiki ever he
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ wiki · read · write · read-remove · write-remove · owner · handle · note · workspace · list · remove
+!! takes ~ wiki · read · write · read-remove · write-remove · owner · handle · note · workspace · list · remove · card
 
 ```memetic-wikitext
 <<has entity=`arg` name=`recipe` params=`takes/slug rides/inside seat/1 as/<wiki> ~ the act address names the wiki the entry changes`>>
@@ -50,6 +50,7 @@ A share opens the whole past: whoever joins can read every page the wiki ever he
 <<has entity=`arg` name=`workspace` params=`takes/name ~ the operator-configured directory the workspace mirror rests in`>>
 <<has entity=`arg` name=`list` params=`kind/switch ~ show every entry and the resolver's answer`>>
 <<has entity=`arg` name=`remove` params=`kind/switch ~ unshare: the entry leaves the file and the vessel state`>>
+<<has entity=`arg` name=`card` params=`kind/switch ~ end a seat another of your devices gave, by this face's recovery card, when that device is lost or can't answer`>>
 ```
 
 <<~/ahu>>
@@ -126,6 +127,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sBca_hF2PfW3d6jB86LIIRE2HSe9Y03cBfNdL2uZaq0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EqNG3VAthTCGWcpFkqBBbxyE-Iwv8zqT5EXMTpracKg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

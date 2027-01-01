@@ -195,6 +195,7 @@ export interface KeptBook { readonly url: string; readonly writers: ReadonlySet<
 export async function seatMembers(keeper: KeeperHome, register: string, books: readonly KeptBook[], members: Iterable<string>, gone: Iterable<string>): Promise<boolean> {
   const door = doorOf(keeper), here = [...new Set(members)].filter((circle) => circle !== keeper.circle), left = [...new Set(gone)].filter((circle) => circle !== keeper.circle && !here.includes(circle));
   let moved = false;
+  const refused: unknown[] = [];
   const held = async (url: string): Promise<readonly string[]> => {
     const id = documentIdOfUrl(url);
     if (!id || !await door.holds(id)) return [];
@@ -205,10 +206,12 @@ export async function seatMembers(keeper: KeeperHome, register: string, books: r
   // The register comes first: a member seated there trusts the locks of the books.
   for (const { url, writers } of [{ url: register, writers: new Set(here) }, ...books]) {
     const locks = await held(url);
-    if (writers) for (const circle of here) if (await keeper.hive.knows(circle)) moved = await seatOnLocks(door, locks, circle, writers.has(circle) ? "edit" : "read") || moved;
-    for (const circle of left) moved = await unseatOnLocks(door, locks, circle) || moved;
+    if (writers) for (const circle of here) if (await keeper.hive.knows(circle)) moved = await seatOnLocks(door, new Map(locks.map((lock) => [lock, writers.has(circle) ? "edit" : "read"] as const)), circle) || moved;
+    // One seat this keeper cannot end holds no other ending back, and the first refusal speaks once the rest got told.
+    for (const circle of left) try { moved = await unseatOnLocks(door, locks, circle) || moved; } catch (error) { refused.push(error); }
   }
   if (moved) await keeper.backend.news();
+  if (refused.length > 0) throw refused[0];
   return moved;
 }
 

@@ -203,6 +203,7 @@ import { hermLandings } from "./herm-landings.js";
 import {
   SHARE_CONFIG_FILE,
   parseShareFile,
+  sharesAsRun,
   shareFileNames,
   shareEntryOf,
   shareEntryFields,
@@ -247,8 +248,10 @@ import { ensureRealmLabel, healOwnWikis, markWikiFounded, nameRealm, wikiOwnerOf
 import { faceRealmOf, settleFaceFolders } from "./face-realm-folders.js";
 import { watchNewLeaves, type NewLeafWatch } from "./new-leaves.js";
 import { bagLeavesOf, everyWikiLeafOf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
+import { spellsId } from "@lararium/mesh/place-book";
+import { folderWordOf, formerIdsAt, idAtFolder, idMarkedAt, markFolder, marksTorn } from "./folder-marks.js";
 import { fillsFolder, keepsItsOwn, runsUnder, settleHandedWiki, settleOwnWiki, wikiHomeOf } from "./wiki-home.js";
-import { catalogNames, leafAnswers, leafPourOf, mintsAtPour, ownedElsewhere, pourSharesOf, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
+import { catalogNames, leafAnswers, leafPourOf, mintsAtPour, ownedElsewhere, pourSharesOf, realmLeafOutside, sharesFollowId, type LeafPour, type PourOutcome } from "./founding-pour.js";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, sittingsSealed, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
 import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
 import { islandBaseDoor, islandIngestSubmit, mirrorFiles, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
@@ -2757,15 +2760,16 @@ async function prepareNodeBootOn(
     {
       // THE LABEL NAMES THE FOUNDER, so the folder this wiki leaves on disk founds no second one under the next face worn. A word another
       // founder holds takes a folder of this face's own, laid here before any island mounts the wiki.
-      onWikiFounded: (id) => {
+      onWikiFounded: (id, word) => {
         const slug = hatSlugOf(id) ?? id, keyId = hatOfWikiId(id);
         const beside = keyId === null ? undefined : [...hatKeyIds].find(([, one]) => one === keyId)?.[0];
         const folder = keyId === null ? hats.worn()?.folder ?? null : beside === undefined ? null : hatFolderOf(beside)?.folder ?? null;
         if (folder === null) return;
         try {
+          if (word !== undefined) markFolder(larHouseRoot(), { folder }, { id: slug, word });
           settleOwnWiki(larHouseRoot(), slug, { folder });
           // A folder that already holds files founds its wiki through the pour, which clears before it mints.
-          const shelf = wikiHomeOf(larHouseRoot(), slug, folder)?.shelf("wikis") ?? null, dir = shelf === null ? null : join(shelf, slug);
+          const shelf = wikiHomeOf(larHouseRoot(), slug, folder)?.shelf("wikis") ?? null, dir = shelf === null ? null : join(shelf, folderWordOf(larHouseRoot(), slug));
           if (dir !== null && mirrorFiles(dir).length === 0) void bornClean(id, dir).catch((err: unknown) => console.warn(`[realms] ${slug}: a retired wiki's agreements stay (${err instanceof Error ? err.message : String(err)})`));
         } catch (err) { console.warn(`[realms] ${slug}: its label names no founder (${err instanceof Error ? err.message : String(err)})`); }
       },
@@ -5260,7 +5264,7 @@ async function prepareNodeBootOn(
     let shareNames = shareFileNames(null);
     const shareEntries = (() => {
       const path = join(larConfigHome(), SHARE_CONFIG_FILE);
-      try { const text = existsSync(path) ? readFileSync(path, "utf8") : null; shareNames = shareFileNames(text); return text === null ? [] : parseShareFile(text); } catch (err) { console.warn(`[workspaces] the share file reads as none: ${String(err)}`); return [] as ShareEntry[]; }
+      try { const text = existsSync(path) ? readFileSync(path, "utf8") : null; shareNames = shareFileNames(text); return text === null ? [] : sharesAsRun(parseShareFile(text)); } catch (err) { console.warn(`[workspaces] the share file reads as none: ${String(err)}`); return [] as ShareEntry[]; }
     })();
     const workspaces = (() => {
       const entries: ShareEntry[] = shareEntries;
@@ -5279,7 +5283,7 @@ async function prepareNodeBootOn(
     // under its default pet name (the slug; a collision takes the shortest counter), written once and named
     // in the log. Nothing waits and no plaintext mirror goes dark.
     const ensureRealm = (slug: string): boolean => {
-      try { const e = ensureRealmLabel(projectionRoot, slug); if (e.line !== undefined) console.log(`[realms] ${e.line}`); return true; }
+      try { const e = ensureRealmLabel(projectionRoot, folderWordOf(projectionRoot, slug)); if (e.line !== undefined) console.log(`[realms] ${e.line}`); return true; }
       catch (err) { console.warn(`[realms] ${slug}: ${err instanceof Error ? err.message : String(err)}`); return false; }
     };
     // THE QUIET POINT AT THE RE-STAND: a rename or regroup the operator made while a watch held the folders moves them now, before
@@ -5293,7 +5297,7 @@ async function prepareNodeBootOn(
     // FIRST READ AT BOOT: each realm standing on this house (the crossroads, a wiki a share entry names) takes its
     // label now if it holds none, so an existing house lays its folders at once with no step.
     const sourced = projection.sourcedWikis();
-    const standingRealms = new Set([CROSSROADS_WIKI_SLUG, ...shareEntries.filter((r) => r.kind === "wiki").map((r) => r.slug)]);
+    const standingRealms = new Set([CROSSROADS_WIKI_SLUG, ...shareEntries.filter((r) => r.kind === "wiki").map((r) => folderWordOf(projectionRoot, r.slug)).filter((word) => !spellsId(word))]);
     for (const slug of [...standingRealms].sort()) if (!sourced.includes(slug) && slug !== "daemon" && wikiHomeOf(projectionRoot, slug, wornFolder())?.holder !== "face") ensureRealm(slug);
     // The realm folder a face's private layers rest under: the wiki's realm, its default label minted on first read; `daemon` where
     // the wiki rests beside its canon source and no realm holds it.
@@ -5340,6 +5344,7 @@ async function prepareNodeBootOn(
     };
     // THE HERM'S PERSONAL LAYER BELONGS TO THE PLACE, so it projects beside its wiki folder in the herm's realm.
     const folderOf = (hand: () => string | null) => (slug: string): string => wikiHomeOf(projectionRoot, slug, hand())?.word ?? slug;
+    const privateFolderOf = (slug: string): string => folderWordOf(projectionRoot, slug);
     const hermRoot = (slug: string): string | null => {
       const base = isHermWiki(slug) ? realmBaseOf("wikis")(slug) : null;
       return base === null ? null : dirname(base);
@@ -5369,10 +5374,10 @@ async function prepareNodeBootOn(
       // (`<root>/faces/<pet name>/`), never under the shared `wikis/<slug>/` and never beside a canon source: nothing
       // face-private lands in a checkout or a realm pool. No face worn (or one whose pet name makes no folder): none stands.
       // A wiki's personal slot holds the daemon mount's own overlay over the working layer: `<realm>/wikis/<slug>/personal`.
-      { bagId: "personal",       mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "personal", wikiSlot: "personal", faceFolder: hand, faceRealm: (slug) => faceRealm(slug, hand()), placeRoot: hermRoot },
+      { bagId: "personal",       mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "personal", wikiSlot: "personal", faceFolder: hand, faceRealm: (slug) => faceRealm(slug, hand()), folderOf: privateFolderOf, placeRoot: hermRoot },
       // The USER temp layer projects to `<realm>/wikis/<slug>/temp`, and only for a slug the operator's consent entry names
       // (`projection.temp.<slug>`); absent, nothing lands.
-      { bagId: "temp",           mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "temp", wikiSlot: "temp", consentSlugs: tempConsentedSlugs(loadLaresConfig()), faceFolder: hand, faceRealm: (slug) => faceRealm(slug, hand()) },
+      { bagId: "temp",           mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "temp", wikiSlot: "temp", consentSlugs: tempConsentedSlugs(loadLaresConfig()), faceFolder: hand, faceRealm: (slug) => faceRealm(slug, hand()), folderOf: privateFolderOf },
       // self-canon = the per-wiki CANON authority: a minted user wiki's own
       // @{slug} bag projects to realms/<realm pet name>/bags/{slug} (both bagId and leaf fill from the
       // slug at mount), in the realm that holds it (its default label minted on first read). The system wiki (lararium) carries literal grants
@@ -5624,7 +5629,7 @@ async function prepareNodeBootOn(
         sense: (uris?: readonly string[]): Promise<unknown> => inWiki(slug, "shore", { op: "sense", ...(uris !== undefined ? { uris: [...uris] } : {}) }),
         base: (synced: ReturnType<typeof openSyncedTree>) => islandBaseDoor((bag) => [(args) => inWiki(slug, "shore", args), daemonRoad, ...wikiRoads(bag, slug)], synced),
       });
-      const watch = armFacePoolWatch({ settled: () => settledAtClose, pool, owner: poolFolder, ports: pourBehindFloor(poolIngestPorts({ pool, bags, submit, sense, base, did: requestedBy, heads: poolHeads(pool), personal, realmOf: (slug) => faceRealmAt(slug), log }), floorLanded), log });
+      const watch = armFacePoolWatch({ settled: () => settledAtClose, pool, owner: poolFolder, ports: pourBehindFloor(poolIngestPorts({ pool, bags, submit, sense, base, did: requestedBy, heads: poolHeads(pool), personal, realmOf: (slug) => faceRealmAt(slug), runs: (word) => idAtFolder(larHouseRoot(), { folder: poolFolder }, word) ?? word, log }), floorLanded), log });
       facePoolWatch = watch;
       // The producers phase hushes the watch; its commit seam waits for the shore's flush (`the face pool's sitting seam`).
       standForHat({ what: "the face pool's watch", phase: "producers", down: () => watch.hush() });
@@ -5682,7 +5687,7 @@ async function prepareNodeBootOn(
       for (const leaf of [...leaves, ...bagOnly]) placeLeaf(leaf);
       const pouring: Array<{ readonly leaf: string; readonly slug?: string; readonly watch: FacePoolWatch }> = [{ leaf: `${leafOf(pool)}/`, watch }];
       wikiStood = (slug) => {
-        watch.wikiStands(slug);
+        watch.wikiStands(folderWordOf(houseRoot, slug));
         for (const p of pouring) if (p.slug === slug) void p.watch.caughtUp.then((at) => leafPourOf(p.leaf, slug, at).unheld === undefined ? undefined : p.watch.pourAgain());
       };
       const isNamed = (leaf: WikiLeaf): boolean => named.some((n) => n.leaf === leafOf(leaf.dir));
@@ -5701,12 +5706,15 @@ async function prepareNodeBootOn(
       standForHat({ what: "the disk's declared mints", phase: "producers", down: async () => { downed = true; newLeaves?.close(); endPour(); folderLaid = () => {}; wikiStood = () => {}; await minting; } });
       minting = (async () => {
         try {
+          // THE FACE'S OWN PAGES COME FIRST: its book of names rests among them, and a word read before the book came back would begin its wiki twice.
+          await Promise.race([watch.caughtUp, pourEnds]);
+          if (downed) return;
           // THE DISK DECLARES (operator ruling 2026-12-09, by the disk-as-replica ruling): a leaf whose slug names no wiki this
           // house holds (no catalog entry the worn face reads, no working layer the ledger binds) mints here by the one road
           // `wiki init` walks, the island's `init-wiki` under the worn face, before its watch arms. A realm leaf's label then
           // records the realm id the mint bound. A mint the island refuses names the leaf torn by the island's own words.
           const catalogued = await askDaemon("list-wikis", {}).then(
-            (a) => { const w = (a as { wikis?: unknown } | null)?.wikis; return Array.isArray(w) ? w.filter((x): x is { slug: string; kind?: unknown; handed?: unknown; word?: unknown; maker?: unknown; handle?: unknown } => typeof (x as { slug?: unknown })?.slug === "string") : []; },
+            (a) => { const w = (a as { wikis?: unknown } | null)?.wikis; return Array.isArray(w) ? w.filter((x): x is { slug: string; called?: unknown; kind?: unknown; handed?: unknown; word?: unknown; maker?: unknown; handle?: unknown } => typeof (x as { slug?: unknown })?.slug === "string") : []; },
             (e: unknown) => { console.warn(`[faces] the catalog read before the mints answered no list (${e instanceof Error ? e.message : String(e)}); each leaf's mint reads its own answer`); return []; });
           const listed = new Set<string>(catalogued.map((w) => w.slug));
           // THE EXCEPTIONS the share config's file names (`$LAR_ROOT/config/share.tid`, the file wins at each boot): only an entry narrows.
@@ -5714,14 +5722,17 @@ async function prepareNodeBootOn(
           const handleIndex = poolHat.ordinal;
           const petname = (await (await makeNodePersonaPetnameStore()).get(handleIndex).catch(() => undefined)) ?? poolFolder;
           const wornFace = { handleIndex, petname, key: poolHat.proof?.relation ?? null };
+          const markFace = { folder: poolFolder, petname, relation: wornFace.key };
           const ownHere = (slug: string): boolean => keepsItsOwn(houseRoot, slug, poolFolder);
           const sharesHere = (text: string | null): ReturnType<typeof pourSharesOf> =>
-            pourSharesOf({ text, worn: wornFace, label: (key) => readFaceLabel(key, houseRoot), founderOf: (slug) => wikiOwnerOf(houseRoot, slug), ownHere });
-          const { entries: exceptions, entryOf, ownerOf } = (() => {
+            pourSharesOf({ text, worn: wornFace, label: (key) => readFaceLabel(key, houseRoot), founderOf: (slug) => wikiOwnerOf(houseRoot, folderWordOf(houseRoot, slug)), ownHere, folderOf: (id) => { const word = folderWordOf(houseRoot, id); return word === id ? null : word; }, markedAt: (word) => idMarkedAt(houseRoot, word) });
+          const { entries: exceptions, entryOf, ownerOf, unsettled: mayNarrow } = (() => {
             const path = join(larConfigHome(), SHARE_CONFIG_FILE);
             try { return sharesHere(existsSync(path) ? readFileSync(path, "utf8") : null); }
             catch (err) { console.warn(`[workspaces] the share file reads as none: ${String(err)}`); return sharesHere(null); }
           })();
+          // A wiki the house names runs under its word, so its folder needs no mark to settle it.
+          const unsettled = (word: string): readonly string[] => isPlaceWiki(word) || listed.has(word) ? [] : mayNarrow(word);
           for (const w of catalogued) {
             // A handed wiki names its maker first, so no mint below takes its folder for a wiki nobody made.
             if (typeof w.word === "string" && typeof w.maker === "string") {
@@ -5729,22 +5740,48 @@ async function prepareNodeBootOn(
               catch (e) { console.warn(`[realms] ${w.word}: a handed wiki's place on disk waits (${e instanceof Error ? e.message : String(e)})`); }
             }
             if (w.kind !== "user" || w.handed === true || sourcedSlugs.has(w.slug)) continue;
-            try { settleOwnWiki(houseRoot, w.slug, { folder: poolFolder, petname }); }
+            try { if (typeof w.called === "string") markFolder(houseRoot, markFace, { id: w.slug, word: w.called }); settleOwnWiki(houseRoot, w.slug, { folder: poolFolder, petname }); }
             catch (e) { console.warn(`[realms] ${w.slug}: its place on disk waits (${e instanceof Error ? e.message : String(e)})`); }
           }
           // THE SLUG THIS FACE RUNS A LEAF'S WIKI UNDER: a realm folder another face made pours into the wiki that face handed over.
-          const runsAs = (leaf: Pick<WikiLeaf, "owner" | "slug">): string => leaf.owner === "realm" ? runsUnder(houseRoot, leaf.slug, wikiOwnerOf(houseRoot, leaf.slug), poolFolder) : leaf.slug;
+          const runsAs = (leaf: Pick<WikiLeaf, "owner" | "slug">): string => leaf.owner === "realm" ? runsUnder(houseRoot, leaf.slug, wikiOwnerOf(houseRoot, leaf.slug), poolFolder) : idAtFolder(houseRoot, markFace, leaf.slug) ?? leaf.slug;
+          /** TORN MARKS BEGIN NOTHING: with no mark to read, a word might found a second wiki beside the one its folder holds. */
+          const tornMarks = (word: string): string | null => wornFace.key !== null && marksTorn(houseRoot, wornFace.key)
+            ? `the marks that say which wiki each folder holds read torn (config/folder-marks/${wornFace.key}.json), so "${word}" names none yet; its files rest whole` : null;
+          /** Begin the wiki a folder's word names, under the id this face's mark holds or its book answers; the folder takes the mark. */
+          const beginWiki = async (word: string): Promise<{ slug?: unknown; status?: unknown; follows?: unknown } | null> => {
+            const torn = tornMarks(word);
+            if (torn !== null) throw new Error(torn);
+            const begun = await askDaemon("init-wiki", { slug: idAtFolder(houseRoot, markFace, word) ?? word }) as { slug?: unknown; status?: unknown; follows?: unknown } | null;
+            if (typeof begun?.slug !== "string" || begun.slug === word) return begun;
+            // A NEW CARD TAKES A FOLDER ITS PERSON'S FORMER CARD MARKED: each share entry follows the folder to its new wiki, and a start cut
+            // short here finds the former mark standing and turns the entry then.
+            const id = begun.slug, was = formerIdsAt(houseRoot, markFace, word).filter((one) => one !== id), path = join(larConfigHome(), SHARE_CONFIG_FILE);
+            const followed = was.length === 0 || !existsSync(path) ? null : sharesFollowId(readFileSync(path, "utf8"), new Map(was.map((one) => [one, id])));
+            if (followed !== null) { atomicWriteFileSync(path, followed); await reconcileShareConfig(await readStateDoc()); }
+            markFolder(houseRoot, markFace, { id, word });
+            return begun;
+          };
           const mintLeaf = async (leaf: WikiLeaf, arrives = false): Promise<void> => {
             if (isNamed(leaf) || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug)) return;
             const label = readRealmLabels(houseRoot).flatMap((l) => l.realms.filter((r) => r.slug === leaf.slug).map(() => ({ petName: l.petName })))[0] ?? null;
-            if (runsAs(leaf) !== leaf.slug) return;
-            if (!mintsAtPour({ owner: leaf.owner, pet: leaf.pet, slug: leaf.slug, listed: listed.has(leaf.slug), label, ownedElsewhere: ownedElsewhere(ownerOf(leaf.slug), petname) })) return;
+            const own = idAtFolder(houseRoot, markFace, leaf.slug) ?? leaf.slug, elsewhere = ownedElsewhere(ownerOf(leaf.slug), petname);
+            // Another maker's folder runs here under a handed name, and its own maker's wear begins it.
+            if (leaf.owner === "realm" && elsewhere && runsAs(leaf) !== leaf.slug) return;
+            if (!mintsAtPour({ owner: leaf.owner, pet: leaf.pet, slug: leaf.slug, listed: listed.has(own), label, ownedElsewhere: elsewhere })) return;
+            if (leaf.owner === "realm" && unsettled(leaf.slug).length > 0) return;
+            const why = tornMarks(leaf.slug);
+            if (why !== null) {
+              named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: why });
+              console.warn(`[faces] ${leafOf(leaf.dir)}: ${why}`);
+              return;
+            }
             try {
               // The realm's folder pours into this mint, so its label names this face, whomever a former house wrote there.
               if (leaf.owner === "realm") markWikiFounded(houseRoot, leaf.slug, petname);
               // A folder that arrives while the house stands begins its wiki.
-              if (arrives) { await bornClean(leaf.slug, leaf.dir); if (downed) return; }
-              const minted = await askDaemon("init-wiki", { slug: leaf.slug }) as { status?: unknown; follows?: unknown } | null;
+              if (arrives) { await bornClean(own, leaf.dir); if (downed) return; }
+              const minted = await beginWiki(leaf.slug);
               // A START THAT MAKES A RETIRED WIKI AGAIN clears as well, before the folder pours: that wiki's island went down with the last house.
               if (!arrives && typeof minted?.follows === "string") openSyncedTree().leavePaths(leaf.dir);
               console.log(`[faces] ${leafOf(leaf.dir)}: the disk declares "${leaf.slug}", and the pour minted it (${String(minted?.status ?? "minted")})`);
@@ -5760,9 +5797,9 @@ async function prepareNodeBootOn(
           // The worn face's list names only what it reaches; a label that already names its own wiki founds no second one (`healOwnWikis`).
           try {
             // A word another face's label founds stands as that face's wiki, whatever slug this one runs it under.
-            const now = new Set<string>(await askDaemon("list-wikis", {}).then((a) => { const w = (a as { wikis?: unknown } | null)?.wikis; return Array.isArray(w) ? w.flatMap((x) => (typeof (x as { slug?: unknown })?.slug === "string" ? [(x as { slug: string }).slug] : [])) : []; }));
-            for (const slug of [...exceptions.map((e) => e.slug), ...readRealmLabels(houseRoot).flatMap((l) => l.realms.map((r) => r.slug))]) if (ownedElsewhere(ownerOf(slug), petname)) now.add(slug);
-            const healed = await healOwnWikis(houseRoot, now, async (slug) => { await askDaemon("init-wiki", { slug }); });
+            const now = new Set<string>(await askDaemon("list-wikis", {}).then((a) => { const w = (a as { wikis?: unknown } | null)?.wikis; return Array.isArray(w) ? w.flatMap((x) => (typeof (x as { slug?: unknown })?.slug === "string" ? [folderWordOf(houseRoot, (x as { slug: string }).slug)] : [])) : []; }));
+            for (const slug of [...exceptions.map((e) => e.slug), ...readRealmLabels(houseRoot).flatMap((l) => l.realms.map((r) => r.slug))]) if (ownedElsewhere(ownerOf(slug), petname) || unsettled(folderWordOf(houseRoot, slug)).length > 0) now.add(folderWordOf(houseRoot, slug));
+            const healed = await healOwnWikis(houseRoot, now, async (slug) => { await beginWiki(slug); });
             for (const line of healed.lines) console.log(`[realms] ${line}`);
           } catch (e) { console.warn(`[realms] the own-named wikis wait (${e instanceof Error ? e.message : String(e)})`); }
           if (downed) return;
@@ -5777,6 +5814,7 @@ async function prepareNodeBootOn(
             : runsAs(leaf) !== leaf.slug && listed.has(runsAs(leaf)) ? null
             : ownHere(leaf.slug) ? { leaf: leafOf(leaf.dir), slug: leaf.slug, outside: `this folder holds another maker's "${leaf.slug}"; this face keeps its own at ${FACES_PROJECTION_DIR}/${poolFolder}/wikis/${leaf.slug}` }
             : !listed.has(leaf.slug) && ownedElsewhere(ownerOf(leaf.slug), petname) ? { leaf: leafOf(leaf.dir), slug: leaf.slug, outside: `"${leaf.slug}" waits for its owner ${ownerOf(leaf.slug)} to be worn; that wear founds the wiki and pours this folder` }
+            : unsettled(leaf.slug).length > 0 ? { leaf: leafOf(leaf.dir), slug: leaf.slug, outside: `"${leaf.slug}" may hold what ${unsettled(leaf.slug).map((word) => `"${word}"`).join(" or ")} narrows in config/share.tid, and no mark says which folder that share meant. It opens to nobody until a person says: \`lares wiki share ${leaf.slug} owner=<whose>\` says whose it is, and \`lares wiki share <old word> remove=true\` drops the old share` }
             : realmLeafOutside(leafOf(leaf.dir), leaf.slug, entryOf(leaf.slug), wornFace,
               // The worn face's own catalog says whether it holds the wiki (`list-wikis`): a face that does pours its own leaf.
               poolHat.session !== null && listed.has(runsAs(leaf)));

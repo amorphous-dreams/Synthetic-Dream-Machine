@@ -10,6 +10,7 @@ import { islandKeyOf, type IslandGroup } from "@lararium/mesh/island";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { ISLAND_RING_TITLE, islandLabelTitle } from "@lararium/mesh/spirit-summons";
 import { handedSlugOf, handedWikisOf } from "@lararium/mesh/handed-wiki";
+import { bootTestWiki } from "./test-wiki.js";
 import { addressBookFor } from "../src/tiddler-verbs.js";
 import { landingOf } from "../src/navigate-landing.js";
 import { ISLAND_BOOK_PLUGIN, hasIslandBook, islandBookShadows, nameWikis, recipeSlugsOf } from "../src/island-book-cap.js";
@@ -152,5 +153,27 @@ describe("two wikis of one word in the VM's book", () => {
     const sibling = { ...opts, wikisOf: async () => ({ slugs: [at("notes")], handed: [{ slug: at("notes"), word: "notes", maker: MARA }] }) };
     const book = await addressBookFor(sibling, {} as never);
     expect([book.spaceOf("notes"), book.spaceOf("garden")]).toEqual([at("notes"), null]);
+  });
+});
+
+describe("a reader's private words reach an engine's labels and leave by none of its roads", () => {
+  const ID = `id-${"a".repeat(26)}`;
+  const island = (engine: unknown) => ({ tw5: engine, repo: openRepo({ backend: new MemoryBackend() }), recipe: { wikiSlug: "daemon" } }) as unknown as IslandContext;
+  test("the vessel's list draws the word, and a rename said later draws the newer one", async () => {
+    const { wiki, engine } = shadowWiki(), space = (word: string) => islandBookOfWiki(wiki as unknown as KiloTw5Wiki).spaceOf(word);
+    await hasIslandBook().onEa!(island(engine));
+    nameWikis(engine, { slugs: [ID], handed: [], words: new Map([[ID, "garden"]]) }); expect(space("garden")).toBe(ID);
+    nameWikis(engine, { slugs: [ID], handed: [], words: new Map([[ID, "orchard"]]) }); expect([space("orchard"), space("garden")]).toEqual([ID, null]);
+  });
+  test("TiddlyWiki's own whole-wiki save carries neither the word nor its label", async () => {
+    const engine = await bootTestWiki(), down = await hasIslandBook().onEa!(island(engine)); nameWikis(engine, { slugs: [ID], handed: [], words: new Map([[ID, "my-secret-garden"]]) });
+    const wiki = (engine as unknown as { $tw: { wiki: { filterTiddlers(f: string): string[]; getTiddler(t: string): { fields: Record<string, unknown> } | undefined; getTiddlerText(t: string): string } } }).$tw.wiki;
+    expect(islandBookOfWiki(wiki as unknown as KiloTw5Wiki).spaceOf("my-secret-garden"), "the label stands while the engine runs").toBe(ID);
+    const filter = /saveTiddlerFilter[^\n]*?\n?\s*(\[is\[tiddler\]\][^\n]*)/.exec(wiki.getTiddlerText("$:/core/save/all"))?.[1];
+    expect(filter, "the core's own save filter").toContain("[prefix[$:/temp/]]");
+    const kept = (by: string) => wiki.filterTiddlers(by.replace(/\$\([^)]*\)\$/g, "")).map((t) => wiki.getTiddler(t)?.fields ?? {}), saved = kept(filter!);
+    expect(JSON.stringify(kept(filter!.replace("-[prefix[$:/temp/]]", ""))), "the control: only the volatile slot holds it back").toContain("my-secret-garden");
+    expect(saved.length, "the filter keeps something").toBeGreaterThan(0); expect(JSON.stringify(saved)).not.toContain("my-secret-garden");
+    if (typeof down === "function") down();
   });
 });

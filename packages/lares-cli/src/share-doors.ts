@@ -7,9 +7,13 @@
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { larConfigHome, larHouseRoot, readFaceLabel, readRealmLabels, type HandReading } from "@lararium/node";
+import { EdgeDeviceError, larConfigHome, larHouseRoot, readFaceLabel, readRealmLabels, type FaceDevices, type GuestSeatEnded, type HandReading } from "@lararium/node";
 import { canPromptSecret, promptLine } from "./prompt-secret.js";
 import { SHARE_CONFIG_FILE, faceByKey, namesTurned, keyedShareEntries, matchlessShares, parseShareFile, resolveShare, shareEntryBag, serializeShareFile, shareEntryKey, shareFileNames, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
+import type { SeatHeld } from "@lararium/mesh/share-config";
+import { hex } from "@lararium/mesh/crypto";
+import { withFaceOnCard } from "./face-card-prompt.js";
+import { storeVerb } from "./store-door.js";
 import { nameFor } from "@lararium/mesh/name-for";
 import { vesselDid } from "./env.js";
 import { DaemonUnreachable, runVerb } from "./verb-call.js";
@@ -36,6 +40,8 @@ export interface ShareDoors {
   readonly maker?: (slug: string) => Promise<string | null>;
   /** Ask the person for the name readers will see, their own word offered; empty keeps it. Absent where nobody sits at a terminal. */
   readonly askName?: (word: string) => Promise<string>;
+  /** Ask for the owner's recovery card and end each seat another device holds. Absent or throwing: every seat stands. */
+  readonly endByCard?: (held: readonly SeatHeld[], line: string) => Promise<readonly GuestSeatEnded[]>;
   /** The house's projections home, where a founded working layer's realm id reaches its realm label (`realm-labels/<pet>.json`). */
   readonly projections: () => string;
 }
@@ -46,7 +52,7 @@ const shareFilePath = (): string => join(larConfigHome(), SHARE_CONFIG_FILE);
 export function shareSetArgs(entry: ShareEntry): Record<string, unknown> {
   return {
     slug: entry.slug, kind: entry.kind, read: entry.read, write: entry.write,
-    ...(entry.workspace ? { workspace: entry.workspace } : {}), ...(entry.owner ? { owner: entry.owner } : {}), ...(entry.handle ? { handle: entry.handle } : {}), ...(entry.note ? { note: entry.note } : {}),
+    ...(entry.workspace ? { workspace: entry.workspace } : {}), ...(entry.owner ? { owner: entry.owner } : {}), ...(entry.wiki ? { wiki: entry.wiki } : {}), ...(entry.handle ? { handle: entry.handle } : {}), ...(entry.note ? { note: entry.note } : {}),
   };
 }
 
@@ -149,9 +155,20 @@ export const LIVE_SHARE_DOORS: ShareDoors = {
     return typeof said?.["maker"] === "string" ? said["maker"] : null;
   },
   ...(canPromptSecret() ? { askName: (word: string) => promptLine(`The name they will see [${word}]: `) } : {}),
+  endByCard: seatsEndedByCard,
   out: (line) => console.log(line),
   err: (line) => console.error(line),
 };
+
+/** One card, typed once, serves every seat of one owner's face: its two keys cross for these acts and for no other. */
+async function seatsEndedByCard(held: readonly SeatHeld[], line: string): Promise<readonly GuestSeatEnded[]> {
+  const face = held[0]!.owner, { prefix } = (await storeVerb("edge-devices", { face }, EdgeDeviceError)).output as unknown as FaceDevices;
+  return await withFaceOnCard(line, prefix, async ({ root, circle }) => {
+    const ended: GuestSeatEnded[] = [];
+    for (const { circle: guest, locks } of held) ended.push((await storeVerb("guest-seat-end", { face, guest, locks: [...locks] }, EdgeDeviceError, undefined, { rootSeed: hex(root.seed), circleSeed: hex(circle.seed) })).output as unknown as GuestSeatEnded);
+    return ended;
+  });
+}
 
 /** Run one share verb. Every ask of a replay rides `lander`'s session, so none calls the seat away; with none named, a landing rides the worn face's. */
 async function shareVerb(name: string, args: Record<string, unknown>, lander?: number): Promise<Record<string, unknown> | null> {
@@ -197,7 +214,28 @@ export async function landShares(doors: Pick<ShareDoors, "verb" | "projections" 
   let household: string[] = [];
   const kept = sharesOnFile(doors, faces);
   if (kept === null || "entries" in kept) try { household = [...new Set(readRealmLabels(doors.projections()).flatMap((l) => l.realms.map((r) => r.slug)))].sort(); } catch { household = []; }
-  return doors.verb("share-apply", { faces: faces.map((f) => ({ ...f })), household, ...(extra ?? {}) });
+  const applied = await doors.verb("share-apply", { faces: faces.map((f) => ({ ...f })), household, ...(extra ?? {}) });
+  await restTheIds(doors, faces, applied);
+  return applied;
+}
+
+/**
+ * EACH WIKI'S ID COMES TO REST BESIDE ITS WORD, as the landing read it in the maker's own book (`wikis`), and a word its maker moved on
+ * from gives way to the one they use. The vessel takes each entry first and the file follows. A word another entry of that maker wears
+ * stays as it stood, so no entry covers another.
+ */
+async function restTheIds(doors: Pick<ShareDoors, "verb" | "projections" | "file">, faces: readonly ShareFace[], applied: Record<string, unknown> | null): Promise<void> {
+  const read = Array.isArray(applied?.["wikis"]) ? applied["wikis"] as Array<{ at: string; wiki: string; word: string }> : [], kept = sharesOnFile(doors, faces);
+  if (read.length === 0 || kept === null || "torn" in kept) return;
+  const next: ShareEntry[] = [...kept.entries];
+  for (const [i, entry] of kept.entries.entries()) {
+    const found = read.find((one) => one.at === shareEntryKey(entry));
+    if (!found) continue;
+    const turned = { ...entry, slug: found.word, wiki: found.wiki }, taken = next.some((other, at) => at !== i && shareEntryKey(other) === shareEntryKey(turned));
+    next[i] = taken ? { ...entry, wiki: found.wiki } : turned;
+    await layShareEntry(doors, next[i]!, entry);
+  }
+  doors.file.write(shareFileText(doors, next, faces));
 }
 
 /** What this device knows a key by: the label it left, else the word the share file keeps beside it (a founding clears the labels). */

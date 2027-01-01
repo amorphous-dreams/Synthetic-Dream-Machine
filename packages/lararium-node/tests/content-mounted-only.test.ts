@@ -1,6 +1,8 @@
 import { afterEach, expect, test } from "vitest";
 import { FACE_LANE_VERBS, FACE_NEUTRAL_VERBS, operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { makeCapVerify, VerbDispatcher, VerbTable } from "@lararium/tw5";
+import { openFaceBook } from "@lararium/keyhive/face-book";
+import { faceHomeOver } from "@lararium/keyhive/face-home";
 import { HOUSE_VERBS } from "@lararium/keyhive/house-verbs";
 import { foundFaceCatalog } from "@lararium/mesh/worn-catalog";
 import * as ed25519 from "@noble/ed25519";
@@ -100,16 +102,19 @@ test("a wiki verb runs for the face that asked, once this island's hand, fence a
   const island = await standTwoFaces({ handleIndex: 0 }, undefined, { handleIndex: 1 }, () => false), { b, opts, ctx, registry, sibling, mounted } = island;
   await opts.facesSettled();
   await foundFaceCatalog(b.daemonAuth.faceAddressSecret as string, { repo: ctx.repo, begins: async () => {} });
+  // A founding opens the face's book beside its catalog; without one a word names nothing and nothing gets made.
+  await openFaceBook(faceHomeOver(ctx.repo, { begins: () => {}, holds: async () => false }), () => hexToBytes((b.daemonAuth.faceAddressSecret as string).replace(/^0x/, "")));
   /** One ask at the island, whose envelope claims the worn face whoever presents it. */
   const ask = (verb: string, presenter: string, args: object, more: object = {}) => registry.get(verb)!(args as never,
     { ...(island.ctxOf(presenter, true, true) as any), invocation: { requestId: "r1", action: verb, args, requestedBy: mounted, face: "proof-session" }, asker: "cli", ...more });
 
   expect(Object.keys(HOUSE_VERBS).filter((verb) => !registry.has(verb)), "each name stands on the table").toEqual([]);
   // THE SIBLING'S WIKI IS THE SIBLING'S: its own catalog names it, the worn face's never does.
-  expect(await ask("init-wiki", sibling, { slug: "hers" })).toMatchObject({ slug: "hers", status: "minted" });
+  const made = await ask("init-wiki", sibling, { slug: "hers" }) as { slug: string };
+  expect(made).toMatchObject({ slug: expect.stringMatching(/^id-/), status: "minted" });
   const slugs = async (who: string) => JSON.stringify(await ask("list-wikis", who, {}));
-  expect(await slugs(sibling)).toContain("hers");
-  expect(await slugs(mounted)).not.toContain("hers");
+  expect(await slugs(sibling)).toContain(made.slug);
+  expect(await slugs(mounted)).not.toContain(made.slug);
   await expect(ask("circle-list", sibling, {}), "a verb outside a sibling's lane").rejects.toMatchObject({ reason: "content-mounted-only" });
   await expect(ask("add-bag", sibling, { slug: "hers", bagUrl: BAG })).rejects.toMatchObject({ reason: "content-mounted-only" });
   await expect(ask("bag-census", mounted, { bagUrl: BAG }, { asker: "seat", cap: async () => ({ ok: false, reason: "no grant" }) })).rejects.toMatchObject({ reason: "cap-denied" });

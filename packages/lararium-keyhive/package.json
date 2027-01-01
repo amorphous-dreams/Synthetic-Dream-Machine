@@ -161,6 +161,10 @@
       "import": "./dist/src/share-seat.js",
       "types": "./dist/src/share-seat.d.ts"
     },
+    "./circle-by-card": {
+      "import": "./dist/src/circle-by-card.js",
+      "types": "./dist/src/circle-by-card.d.ts"
+    },
     "./share-layer": {
       "import": "./dist/src/share-layer.js",
       "types": "./dist/src/share-layer.d.ts"

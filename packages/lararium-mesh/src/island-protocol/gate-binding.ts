@@ -53,10 +53,12 @@ export interface DaemonMsg_WikiSeatsMoved {
   left?: readonly string[];
   /** The wikis the worn face founded in this act: the vessel's labels name it as their owner. */
   founded?: readonly string[];
+  /** What its maker calls each founded wiki that runs under an id, by the name `founded` gives it: a vessel with a disk names the folder so. */
+  words?: Readonly<Record<string, string>>;
 }
 
-export const mkDaemonWikiSeatsMoved = (slugs: readonly string[], left: readonly string[] = [], founded: readonly string[] = []): DaemonMsg_WikiSeatsMoved =>
-  ({ type: "daemon:wiki-seats-moved", slugs, ...(left.length > 0 ? { left } : {}), ...(founded.length > 0 ? { founded } : {}) });
+export const mkDaemonWikiSeatsMoved = (slugs: readonly string[], left: readonly string[] = [], founded: readonly string[] = [], words: Readonly<Record<string, string>> = {}): DaemonMsg_WikiSeatsMoved =>
+  ({ type: "daemon:wiki-seats-moved", slugs, ...(left.length > 0 ? { left } : {}), ...(founded.length > 0 ? { founded } : {}), ...(Object.keys(words).length > 0 ? { words } : {}) });
 
 /**
  * Vessel → island: clear one face record before main runs it as a session's face (K20). The keyholder island meets the

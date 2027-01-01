@@ -7,7 +7,7 @@
  */
 import { describe, test, expect } from "vitest";
 import {
-  expandRecipe, recipeFromRecord, recipeRecordFields, wikiSlotUri,
+  expandRecipe, recipeFromRecord, carriedFromMaking, recipeRecordFields, wikiSlotUri,
   FLOOR_BAG, LARARIUM_BAG, bagUri, designatedBagOf, bagStackFromRec,
 } from "../src/index.js";
 import { buildGenesisSeed } from "../src/genesis-doc.js";
@@ -115,19 +115,20 @@ test("floor plugin titles round-trip as a TW5 list and torn fields refuse select
   expect(recipeFromRecord(odd, "sdm").floorPlugins).toEqual(["a ] b", "c"]);
 });
 
-test("an unnamed recipe takes the shelf plugins, and the forge's its own plugin ahead of them", () => {
-  const plugin = "lar:///ha.ka.ba/lararium/plugins/lares/lararium-forge";
+test("a wiki's own record says what it carries, whatever id it runs under; a recipe that names no plugin takes the shelf's alone", () => {
+  const plugin = "lar:///ha.ka.ba/lararium/plugins/lares/lararium-forge", id = `id-${"a".repeat(26)}`;
+  const made = (word: string, slug: string) => ({ tiddler: { title: recipeUri("catalog", slug), ...recipeRecordFields({ wikiSlug: slug, ...carriedFromMaking(word) }) } }) as never;
+  expect(recipeFromRecord(made("forge", id), id).floorPlugins).toEqual([plugin, ...SHELF_FLOOR_PLUGINS]);
+  expect([recipeFromRecord(made("library", id), id).laysShelves, recipeFromRecord(made("forge", id), id).laysShelves]).toEqual([true, undefined]);
+  expect(carriedFromMaking("garden")).toEqual({});
   const forge = minted("forge", []);
-  expect(recipeFromRecord(forge, "forge").floorPlugins).toEqual([plugin, ...SHELF_FLOOR_PLUGINS]);
-  expect(recipeFromRecord(minted("other", []), "other").floorPlugins).toEqual(SHELF_FLOOR_PLUGINS);
+  expect(recipeFromRecord(forge, "forge").floorPlugins, "a slug grants nothing").toEqual(SHELF_FLOOR_PLUGINS);
   // A record that names an empty list names none of its own; the selection still adds what every wiki takes (`floor-flip.test.ts`).
   expect(recipeFromRecord({ tiddler: { ...forge.tiddler, "floor-plugins": "" } }, "forge").floorPlugins).toBeUndefined();
 });
 
-test("a wiki with no record of its own takes the shelf plugins, and the forge its own plugin too", () => {
+test("a wiki with no record of its own takes the shelf plugins alone", () => {
   const canonUrl = "automerge:any";
   const read = (slug: string) => { const d = deriveWikiRecipe({ slug, record: null, canonUrl }); return d.ok ? d.recipe.floorPlugins : d; };
-  expect(read("forge")).toEqual(["lar:///ha.ka.ba/lararium/plugins/lares/lararium-forge", ...SHELF_FLOOR_PLUGINS]);
-  expect(read("other")).toEqual(SHELF_FLOOR_PLUGINS);
-  expect(read("herm")).toEqual(SHELF_FLOOR_PLUGINS);
+  for (const slug of ["forge", "other", "herm"]) expect(read(slug), slug).toEqual(SHELF_FLOOR_PLUGINS);
 });

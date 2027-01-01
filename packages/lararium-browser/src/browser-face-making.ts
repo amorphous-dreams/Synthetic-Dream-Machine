@@ -8,7 +8,6 @@ import type { Repo, AutomergeUrl, DocHandle } from "@automerge/automerge-repo";
 import { foundTheFace, foundThePlace } from "@lararium/keyhive";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { FaceCardAsk } from "@lararium/mesh/face-card";
-import { faceRelationOfName } from "@lararium/mesh/face-relation";
 import { restFoundedFace } from "@lararium/mesh/founded-face-rest";
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { standFounderFace, type CustodyAnswer, type CustodyAsk } from "./browser-boot-custody.js";
@@ -114,7 +113,7 @@ export async function makeBrowserFace(seat: FaceMakingSeat, asked: FaceMakingAsk
         await waitHandle(repo, floorDaemon.url);
         made = { daemonUrl: floorDaemon.url as string, secretUrl: secret.handle.url as string, ...await foundTheFace({
           repo,
-          faceRelation: faceRelationOfName(card.name),
+          privateName: card.name,
           daemonHandle: floorDaemon as unknown as Parameters<typeof foundTheFace>[0]["daemonHandle"],
           secretHandle: secret.handle,
           placeVerifyingKey: seat.vesselVerifyingKey,

@@ -95,7 +95,7 @@ const SHARE = entry("share", "share-needs-hand");
  * An act whose hand-only reach turns on its arguments names its verb and its turn (`shore remove`),
  * so no bare op word reaches a verb table. Keys stay disjoint by construction: an object literal refuses a duplicate key.
  *
- *   promote / kapae   the end of a lost device's seat (`edge-seat-end`), and the promote panel and the store door's settling entries (a stage's commit, drop or orphan; a kapae's raise, lower),
+ *   promote / kapae   the end of a lost device's seat (`edge-seat-end`) or a guest's (`guest-seat-end`), and the promote panel and the store door's settling entries (a stage's commit, drop or orphan; a kapae's raise, lower),
  *                     and a seat's signature on a promotion approval (`nexus approve open`, `sign`)
  *   lei               a lei (`lei-show` stays open to a seat)
  *   sense             the sense lifecycle verbs that move what the house keeps
@@ -108,7 +108,7 @@ const SHARE = entry("share", "share-needs-hand");
 export const HAND_ADMITS: Readonly<Record<string, HandAdmitEntry>> = Object.freeze({
   "promote-commit": PROMOTE, "promote-drop": PROMOTE, "promote-orphan": PROMOTE, "promote-keep": PROMOTE, "promote-orphan-drop": PROMOTE,
   "nexus-approve-open": PROMOTE, "nexus-approve-sign": PROMOTE,
-  "kapae-raise": KAPAE, "kapae-lower": KAPAE, "edge-seat-end": KAPAE,
+  "kapae-raise": KAPAE, "kapae-lower": KAPAE, "edge-seat-end": KAPAE, "guest-seat-end": KAPAE,
   "lei-kui": LEI, "lei-unstring": LEI, "lei-restring": LEI,
   promote: SENSE, retire: SENSE, "un-retire": SENSE, purge: SENSE,
   "shore restore": SHORE, "shore remove": SHORE, "shore settle-removal": SHORE,

@@ -54,8 +54,8 @@ function standingLabels(wiki: BookWiki): Record<string, unknown>[] {
   return wiki.filterTiddlers(ISLAND_LABELS_FILTER).filter((t) => !ours(t)).map((t) => wiki.getTiddler(t)?.fields ?? { title: t });
 }
 
-/** The wikis one face's catalog names: every slug, and those another face handed over. */
-export interface FaceWikis { readonly slugs: readonly string[]; readonly handed: readonly HandedWiki[] }
+/** The wikis one face's catalog names: every slug, those another face handed over, and what that face's book calls its own (`wordsOfWikis`). */
+export interface FaceWikis { readonly slugs: readonly string[]; readonly handed: readonly HandedWiki[]; readonly words?: ReadonlyMap<string, string> }
 
 /**
  * THE LABEL RECORDS ONE ASKER'S BOOK READS. The records laid in this engine speak for the face it wears; a lit sibling that asks
@@ -66,18 +66,18 @@ export const bookRecordsFor = (wiki: BookWiki | undefined, theirs: FaceWikis | n
   if (typeof wiki?.filterTiddlers !== "function") return [];   // an engine still booting holds no label
   if (theirs === null) return wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {});
   const standing = standingLabels(wiki);
-  return [...standing, ...derivedIslandLabels([...PLACE_WIKIS, ...theirs.slugs], standing, theirs.handed)];
+  return [...standing, ...derivedIslandLabels([...PLACE_WIKIS, ...theirs.slugs], standing, theirs.handed, null, theirs.words)];
 };
 
 /**
  * The records one laying lays: a label per slug no standing label claims, and the ring record where a group stands. In a wiki another
  * face handed over (`here`), the words read as its maker wrote them.
  */
-export function islandBookShadows(wiki: BookWiki, slugs: Iterable<string>, group: IslandGroup | null, handed: readonly HandedWiki[] = [], here?: string): Record<string, string>[] {
-  return [...derivedIslandLabels(slugs, standingLabels(wiki), handed, handed.find((h) => h.slug === here)?.maker ?? null), ...(group ? [islandRingRecord(group)] : [])];
+export function islandBookShadows(wiki: BookWiki, slugs: Iterable<string>, group: IslandGroup | null, handed: readonly HandedWiki[] = [], here?: string, words?: ReadonlyMap<string, string>): Record<string, string>[] {
+  return [...derivedIslandLabels(slugs, standingLabels(wiki), handed, handed.find((h) => h.slug === here)?.maker ?? null, words), ...(group ? [islandRingRecord(group)] : [])];
 }
 
-/** The wikis a vessel named to a standing engine that reads no catalog, and the laying that hears them (`nameWikis`). */
+/** The wikis a vessel named to a standing engine, with the words its reader calls them, and the laying that hears them (`nameWikis`). */
 const namedTo = new WeakMap<object, { wikis: FaceWikis; lay?: () => void }>();
 
 /**
@@ -113,7 +113,7 @@ export function hasIslandBook(): IslandCap {
         ];
         const face = ctx.wornFace?.() ?? null;
         const group: IslandGroup | null = face && /^[0-9A-Za-z][0-9A-Za-z_-]{0,127}$/.test(face.group) ? { kind: "persona-group", id: face.group } : null;
-        const records = islandBookShadows(wiki, new Set(slugs), group, [...handedWikisOf(catHandle?.doc()), ...named.wikis.handed], ctx.recipe?.wikiSlug);
+        const records = islandBookShadows(wiki, new Set(slugs), group, [...handedWikisOf(catHandle?.doc()), ...named.wikis.handed], ctx.recipe?.wikiSlug, named.wikis.words);
         const said = JSON.stringify(records);
         if (said === laid) return;
         laid = said;

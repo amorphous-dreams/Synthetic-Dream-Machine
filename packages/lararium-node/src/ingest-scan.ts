@@ -1682,6 +1682,8 @@ export interface PoolIngestOptions {
   /** The realm folder that holds a wiki's private layers (`face-realm-folders.ts`). One folder answers a layer: a file under another
    *  realm's folder pours nothing and names itself. */
   readonly realmOf?: (slug: string) => string | null;
+  /** The name a wiki runs under, by its folder's word (`folder-marks.ts`); absent, the word itself. */
+  readonly runs?: (word: string) => string;
   readonly log?: (line: string) => void;
 }
 
@@ -1908,10 +1910,11 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
   // EACH PRIVATE LAYER POURS IN ITS OWN WIKI'S ISLAND: `<realm>/wikis/<slug>/personal/` lands in that wiki's personal
   // layer, so an unfinished edit resting there comes back to the editor as a page does (its `draft.of` and `draft.title` ride as fields), its vanished
   // carriers kept per slug, and what it owes goes to that wiki's own shore.
+  const runs = (word: string): string => o.runs?.(word) ?? word;
   const privateMemory = new Map<string, FolderMemory>();
   const placeOf = new Map<string, FacePrivatePlace>();
   const privateWave = (at: FacePrivatePlace, touched: readonly string[]): Promise<FolderWaveReading> => {
-    const { slug } = at, rel = facePrivateRel(at);
+    const slug = runs(at.slug), rel = facePrivateRel(at);
     const ports = o.personal!(slug);
     const memory = privateMemory.get(rel) ?? folderMemory();
     privateMemory.set(rel, memory);
@@ -1971,7 +1974,7 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
         const refused = r.pour.waveRefused;
         if (refused !== undefined && (refused.reason === "no-such-bag" || NO_WIKI_STANDS.test(refused.why))) { waits(refused.why); continue; }
         for (const file of list) waiting.get(slug)?.delete(file);
-        const wikiSense = o.personal!(slug).sense;
+        const wikiSense = o.personal!(runs(slug)).sense;
         if (whole || r.vanishedNow) await wikiSense();
         else if (r.sense.length > 0) await wikiSense([...new Set(r.sense)]);
         pour = joinPours(pour, r.pour);

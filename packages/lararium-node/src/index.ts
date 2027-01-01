@@ -303,6 +303,7 @@ export { runCabalVouch, CabalVouchError } from "./commands/cabal-vouch.js";
 export { runCabalJoin, CabalJoinError } from "./commands/cabal-join.js";
 export { runCabalFace, CabalFaceError, type CabalFaceResult } from "./commands/cabal-face.js";
 export { runEdgeKapae, EdgeKapaeError } from "./commands/edge-kapae-cmd.js";
+export type { GuestSeatEnded } from "./commands/guest-seat.js";
 export { runFaceDevices, runFaceDevice, runNameDevice, runEndDeviceSeat, runPassDevices, EdgeDeviceError, type FaceDevice, type FaceDevices, type SeatEnded } from "./commands/edge-devices.js";
 export { type WardCardKeys } from "./ward-credential.js";
 export type { EdgeKapaeOptions, EdgeKapaeResult } from "./commands/edge-kapae-cmd.js";
