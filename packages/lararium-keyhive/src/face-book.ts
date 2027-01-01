@@ -80,7 +80,7 @@ export interface FaceBook {
    * Hear the words, and hear them afresh whenever a page of the book moves, here or on another device; `came` says whether the book
    * reached this device at all. Answers the act that stops it.
    */
-  watch(hear: (words: ReadonlyMap<string, string>, came: boolean, stands: ReadonlyMap<string, readonly string[]>) => void): Promise<() => void>;
+  watch(hear: (words: ReadonlyMap<string, string>, came: boolean, stands: ReadonlyMap<string, readonly string[]>, homes: readonly string[]) => void): Promise<() => void>;
 }
 
 const turns = new WeakMap<object, Promise<unknown>>();
@@ -147,7 +147,7 @@ export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName:
       let said = "";
       const say = (): void => {
         const book = bookOfLayer(layer), words = wordsOfWikis(book), came = comeBook(book, ownFace) !== null, stands = realmWordsOf(book), next = JSON.stringify([came, ...words, ...stands]);
-        if (next !== said) { said = next; hear(words, came, stands); }
+        if (next !== said) { said = next; hear(words, came, stands, [...wordsOfWikis(book, "realm").keys()]); }
       };
       layer.on("change", say); say();
       return () => { layer.off("change", say); };

@@ -12,7 +12,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
  */
 import { parseTitleList } from "./field-form.js";
-import { linksOf, livingLink, NAMES_BOOK, type HolderLink, type PageToSave, type PlaceBook } from "./place-book.js";
+import { linksOf, livingLink, NAMES_BOOK, wordKey, type HolderLink, type PageToSave, type PlaceBook } from "./place-book.js";
 
 const tagsOn = (link: Pick<HolderLink, "fields">): readonly string[] => (parseTitleList(link.fields["tags"]) ?? []).map(String);
 const text = (tags: readonly string[]): string => tags.map((tag) => (/\s/.test(tag) ? `[[${tag}]]` : tag)).join(" ");
@@ -50,4 +50,13 @@ export function realmWordsOf(book: PlaceBook | null): ReadonlyMap<string, readon
   const links = book === null ? [] : linksOf(book), called = (id: string): string => livingLink(links, id)?.word || id;
   return new Map(links.filter((link) => (link.names === "wiki" || link.names === "realm") && livingLink(links, link.id) === link)
     .map((link) => [link.id, (link.names === "realm" ? [link.id] : realmsWorn(link)).map(called)]));
+}
+
+/**
+ * The one realm word each wiki's FOLDER may follow: none where its page names no realm or several, and none where two realms wear that word, since a
+ * folder name parts no two realms and their files would blur into one. Each folder then rests where it stands, and the page alone tells them apart.
+ */
+export function foldersFollow(stands: ReadonlyMap<string, readonly string[]>, realms: readonly string[]): Readonly<Record<string, string>> {
+  const worn = realms.map((id) => wordKey(stands.get(id)?.[0] ?? "")), twice = new Set(worn.filter((word, at) => worn.indexOf(word) !== at));
+  return Object.fromEntries([...stands].flatMap(([id, words]) => words.length === 1 && !twice.has(wordKey(words[0]!)) ? [[id, words[0]!]] : []));
 }

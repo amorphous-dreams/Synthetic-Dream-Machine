@@ -80,7 +80,7 @@ export interface VesselResidencyHooks {
   /** `id`: the wiki's slug where the seated face founded it, `<key-id>@<slug>` where a face lit beside the seat did; `word`: what its maker calls it, where it runs under an id. */
   onWikiFounded?: (id: string, word?: string, realm?: string) => void;
   /** The worn face's names page says this wiki stands in this realm. node lays its folder there at the next quiet point; a browser keeps none. */
-  onWikiStands?: (id: string, realm: string) => void;
+  onWikiStands?: (id: string, realm: string, home: boolean) => void;
   /** A non-wiki bag grain cooled. node narrates the repo#358 reserve; browser stays silent. */
   onBagCooled?: (bagId: string) => void;
   /** Lay an alert where a person reads that wiki, rejecting where nobody does. Unsaid, its own live island takes it. */
@@ -345,9 +345,11 @@ export function makeVesselResidency(
     // THE KEPT SPECS FOLLOW THE SEAT: the daemon island names each wiki whose bindings moved, and the cap reads them again. A
     // daemon island that opened afresh answered none of them yet, so the vessel asks for every one it keeps.
     const unkept = new Set<string>();   // the slugs that moved before the pool kept them
-    hear("onWikiSeatsMoved", (slugs, left, founded, words, realms) => {
+    hear("onWikiSeatsMoved", (slugs, left, founded, words, realms, homes) => {
       for (const slug of founded ?? []) hooks.onWikiFounded?.(slug, words?.[slug], realms?.[slug]);
-      for (const [slug, realm] of Object.entries(realms ?? {})) if (!founded?.includes(slug)) hooks.onWikiStands?.(slug, realm);
+      // A realm that took another word turns whole, ahead of the wikis that stand in it.
+      const home = (slug: string): boolean => homes?.includes(slug) === true;
+      for (const [slug, realm] of Object.entries(realms ?? {}).sort(([a], [b]) => Number(home(b)) - Number(home(a)))) if (!founded?.includes(slug)) hooks.onWikiStands?.(slug, realm, home(slug));
       const ids = (named: readonly string[]): string[] => pool.keptWikis().filter((id) => named.includes(slugFromUri(id)));
       for (const id of ids(left)) void wikiActivation.wikiLeft(id).then(() => pool.has(id) ? false : residency.cool(id, "reclaimed")).catch((err: unknown) => console.warn(`[residency] ${id} did not leave whole: ${err instanceof Error ? err.message : String(err)}`));
       for (const slug of left) unkept.delete(slug);

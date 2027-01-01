@@ -210,6 +210,15 @@ describe.skipIf(wikiSkip)(`a put into a layer of the wiki's own${skipNote}`, () 
     expect([await r.layer(PERSONAL, WORDS), await r.layer(DAEMON, WORDS)]).toEqual(["finished", "shared"]);
   });
 
+  test("a realm renamed by its caption keeps its tags and its proof", async () => {
+    r = await rig({ personal: true, shore: true });
+    const title = "$:/lares/names/id-abcdefghijklmnopqrstuvwxyz", page = { title, names: "realm", caption: "work", seed: "s1", "found-by": "id-f", tags: "$:/lares/names/id-g [[my own]]", text: "" };
+    await r.seat(PERSONAL, page);
+    expect(await r.put({ recipe: "default", bag: "personal", title, fields: { caption: "atelier" } }, everywhere)).toMatchObject({ decision: "put" });
+    const held = (await r.get({ bag: "personal", title }, everywhere))["tiddler"].fields as Record<string, unknown>;
+    expect(held).toMatchObject({ names: "realm", caption: "atelier", seed: "s1", "found-by": "id-f" }); expect([held["tags"]].flat().join(" ")).toMatch(/id-g.*my own/);
+  });
+
   test("a daemon wiki still waiting for its private layer says so, and nothing lands", async () => {
     r = await rig();
     await refuses(r.put({ bag: "personal", title: WORDS, text: "x" }, everywhere), "wiki-layer-unstacked");

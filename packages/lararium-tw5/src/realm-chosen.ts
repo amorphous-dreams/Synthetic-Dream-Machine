@@ -41,6 +41,18 @@ export async function realmChosen(book: RealmBook, args: Record<string, unknown>
 }
 
 /**
+ * The same choice where a FOLDER names the realm (`realm-or-none`, the pour): files on disk always get their wiki, so a realm that cannot be picked
+ * or made answers why, and the wiki begins with none. A person's own line refuses instead.
+ */
+export async function realmOrNone(book: RealmBook, args: Record<string, unknown>): Promise<{ readonly realm: RealmChosen | null; readonly unmet?: string }> {
+  try { return { realm: await realmChosen(book, args) }; }
+  catch (error) {
+    if (stringArg(args, "realm-or-none") === "" || !(error instanceof VerbRefusal)) throw error;
+    return { realm: null, unmet: error.message };
+  }
+}
+
+/**
  * Stand a wiki that already has its page in the realm its maker picked: where its page names none it takes this one. Where the page names another,
  * nothing moves, and the words of the realms it stands in come back. `move`: a person says to move it, which also settles two moves made apart.
  */

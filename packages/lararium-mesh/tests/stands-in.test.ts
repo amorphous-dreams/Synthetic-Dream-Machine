@@ -8,7 +8,7 @@ import { nameThing, type PageToSave, type PlaceBook } from "../src/place-book.js
 import { joinByWord, settleTwins } from "../src/gather-twins.js";
 import { mintFace } from "../src/thing-id.js";
 import { makeThing } from "../src/wiki-by-word.js";
-import { realmOf, realmWordsOf, standIn } from "../src/stands-in.js";
+import { foldersFollow, realmOf, realmWordsOf, standIn } from "../src/stands-in.js";
 
 const face = mintFace(), mine = nameThing({ ...face, word: "mine", names: "face" });
 const bookOf = (...pages: PageToSave[]): PlaceBook => { const held = new Map(pages.map((page) => [page.title, page])); return { titles: () => held.keys(), page: (title) => held.get(title) }; };
@@ -57,4 +57,9 @@ test("each wiki answers the words of the realms it stands in, and follows when i
   expect(where(book())).toEqual([["work"], [], ["work"]]);
   expect(where(book({ ...work.page, caption: "atelier" }))).toEqual([["atelier"], [], ["atelier"]]);
   expect(where(book(standIn(book(), garden.id, play.id)!))[0]).toEqual(["play"]); expect(realmWordsOf(null).size).toBe(0);
+});
+test("two realms wearing one word stay two: no folder follows either until one takes another word, and every other folder goes on", () => {
+  const garden = made(realms, "wiki", "garden", work.id), third = made(realms, "realm", "rest"), all = [work.id, play.id, third.id];
+  const follow = (workWord: string) => foldersFollow(realmWordsOf(bookOf(mine, { ...work.page, caption: workWord }, play.page, third.page, garden.page)), all);
+  expect(follow("Play")).toEqual({ [third.id]: "rest" }); expect(follow("atelier")).toEqual({ [work.id]: "atelier", [garden.id]: "atelier", [play.id]: "play", [third.id]: "rest" });
 });

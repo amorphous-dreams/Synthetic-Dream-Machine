@@ -8,7 +8,7 @@ import { nameThing, type PageToSave, type PlaceBook } from "@lararium/mesh/place
 import { mintFace } from "@lararium/mesh/thing-id";
 import { realmOf, standIn } from "@lararium/mesh/stands-in";
 import { makeThing } from "@lararium/mesh/wiki-by-word";
-import { realmChosen, standWhereUnsaid } from "../src/realm-chosen.js";
+import { realmChosen, realmOrNone, standWhereUnsaid } from "../src/realm-chosen.js";
 
 const bookInHand = () => {
   const mine = nameThing({ ...mintFace(), word: "mine", names: "face" }), held = new Map<string, PageToSave>([[mine.title, mine]]);
@@ -52,4 +52,11 @@ test("a new realm takes no word one of this face's wikis wears, so one word neve
   const book = bookInHand(); await book.make("garden");
   await expect(realmChosen(book, { "new-realm": "Garden" })).rejects.toMatchObject({ reason: "realm-word-worn" });
   await expect(realmChosen(book, { "new-realm": "garden" })).rejects.toMatchObject({ reason: "realm-word-worn" }); expect([...await book.realms()]).toEqual([]);
+});
+test("two folders whose words cross both get their wiki: the one whose realm cannot be made begins in none and says why", async () => {
+  const book = bookInHand(), pours = async (pet: string, word: string) => { const { realm, unmet } = await realmOrNone(book, { "new-realm": pet, "realm-or-none": "yes" }); return { at: book.at(idOf(await book.make(word, "wiki", realm?.id))), unmet }; };
+  const first = await pours("house", "work"), second = await pours("work", "garden");
+  expect(first).toMatchObject({ at: { realm: expect.any(String) }, unmet: undefined });
+  expect(second).toEqual({ at: { realm: null }, unmet: expect.stringMatching(/^realm-word-worn: /) });
+  await expect(realmOrNone(book, { "new-realm": "work" }), "a person's own line refuses").rejects.toMatchObject({ reason: "realm-word-worn" });
 });

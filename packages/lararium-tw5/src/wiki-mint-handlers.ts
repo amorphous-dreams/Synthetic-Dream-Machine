@@ -22,7 +22,7 @@ import { retiredCanonEntry, standNextCanon } from "./canon-home.js";
 import { effectiveRecipeOf } from "./recipe-planes.js";
 import type { VerbReactor } from "./verb-dispatcher.js";
 import { stringArg } from "./handler-args.js";
-import { realmChosen, standWhereUnsaid } from "./realm-chosen.js";
+import { realmOrNone, standWhereUnsaid } from "./realm-chosen.js";
 import type { RetiredShellCarry, WikiMintHandlerOptions, WikiRetireOptions, WikiShellCounts } from "./wiki-handler-options.js";
 
 // makeListWikisReactor RELOCATED to @lararium/tw5 (worker-data-verbs) — list-wikis now
@@ -44,7 +44,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
     // THE WORD TURNS INTO THE WIKI'S ID HERE, ONCE (`place-book`). The book's page rests before anything else begins, so a making cut short
     // finds the same id when it runs once more, and the catalog, the layers and every share take the id alone.
     // ITS MAKER PICKS THE REALM IT STANDS IN (`realm-chosen`), before anything gets made, so a word that names no realm makes no wiki.
-    const book = opts.canonHome ? opts.book : undefined, realm = book ? await realmChosen(book, args) : null;
+    const book = opts.canonHome ? opts.book : undefined, { realm, unmet } = book ? await realmOrNone(book, args) : { realm: null, unmet: undefined };
     const made = await book?.make(word, "wiki", realm?.id);
     if (made && "shut" in made) throw new VerbRefusal(made.shut, `${made.shut}: this face's book of names cannot say which wiki "${word}" means, so nothing got made.`);
     const slug = made?.id ?? word;
@@ -129,7 +129,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
       slug,
       status: !existingWikiUrl ? "minted" : completed ? "completed" : "already-exists",
       ...(canonReused ? { canonReused } : {}),
-      ...(standsIn ? { standsIn } : {}),
+      ...(standsIn ? { standsIn } : {}), ...(unmet === undefined ? {} : { realmUnmet: unmet }),
       // A wiki made again names the canon its forebear left: nothing its files agreed on with that one binds this one.
       ...(next?.after ? { follows: next.after } : {}),
       ...(existingWikiUrl && !existingRecipeRec ? { recipeWritten: true } : {}),

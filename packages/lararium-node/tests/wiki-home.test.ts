@@ -8,6 +8,7 @@ import { faceRealmOf } from "../src/face-realm-folders.js";
 import { ensureRealmLabel, followPage, markWikiFounded, placeFounded, readRealmLabels, settleRealmMoves, wikiOwnerOf } from "../src/realm-labels.js";
 import { markFolder } from "../src/folder-marks.js";
 import { derivedIslandLabels, islandBookOfRecords } from "@lararium/mesh/island";
+import { startingPlaceOf } from "@lararium/mesh/realm-label";
 import { mintThing } from "@lararium/mesh/thing-id";
 import { writeFaceLabel } from "../src/face-labels.js";
 import { realmWikiLabels } from "../src/realm-wiki-labels.js";
@@ -154,5 +155,12 @@ describe("the folder follows the page", () => {
     expect(at("Heron"), "until the quiet point the wiki reads where its folder stands").toBe(join(house, "realms", "work", "wikis"));
     settleRealmMoves(house);
     expect([at("Heron"), existsSync(join(house, "realms", "play", "wikis", "notes", "a.tid")), existsSync(join(house, "realms", "work", "wikis"))]).toEqual([join(house, "realms", "play", "wikis"), true, false]);
+  });
+  test("a realm that takes another word turns whole: its wikis and its starting place go with it, so nothing founds a second home", () => {
+    const relation = "1b1b1b1b-0000-4000-8000-000000000001", home = mintThing("x").id, other = mintThing("x").id, who = { ...HERON, relation };
+    writeFaceLabel({ relation, petname: "Heron", handleIndex: 0 }, house);
+    for (const [id, word] of [[home, "work"], [other, "notes"]] as const) { markFolder(house, who, { id, word }); placeFounded(house, id, { realm: "work", owner: "Heron" }); settleOwnWiki(house, id, HERON); }
+    expect(followPage(house, home, { realm: "atelier", folder: "Heron", home: true })).toBe("work"); expect(followPage(house, other, { realm: "atelier", folder: "Heron" })).toBeNull();
+    const [label, ...rest] = readRealmLabels(house); expect([label!.petName, label!.realms.map((one) => one.slug), rest]).toEqual(["atelier", ["work", "notes"], []]); expect(startingPlaceOf(label!)).toBe("work");
   });
 });

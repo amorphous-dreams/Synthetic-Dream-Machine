@@ -243,13 +243,15 @@ export function placeFounded(projections: string, slug: string, at: { readonly r
 /**
  * A WIKI ITS PAGE MOVED: the label that holds its folder turns to the realm the page names, and the folder follows at the next quiet point
  * (`settleRealmMoves`). Only a folder `folder`'s own mark holds moves, and only where a realm's shelf carries it; a wiki resting in its face's root,
- * or founded by another face, stays. Answers the realm it left, or null where nothing moved.
+ * or founded by another face, stays. `home`: the wiki goes by its realm's own id, so its realm took another word, and the whole label takes it with
+ * its starting place and every wiki in it. Answers the realm it left, or null where nothing moved.
  */
-export function followPage(projections: string, id: string, at: { readonly realm: string; readonly folder: string }): string | null {
+export function followPage(projections: string, id: string, at: { readonly realm: string; readonly folder: string; readonly home?: boolean }): string | null {
   const mark = marksHere(projections).find((one) => one.id === id && one.folder === at.folder.normalize("NFC"));
   if (mark === undefined || isPlaceWiki(mark.word)) return null;
   const from = readRealmLabels(projections).find((label) => label.realms.some((realm) => realm.slug === mark.word)), owner = wikiOwnerOf(projections, mark.word);
   if (from === undefined || fold(from.petName) === fold(at.realm) || (owner !== undefined && owner !== mark.petname && owner !== mark.folder)) return null;
+  if (at.home === true && findRealmLabel(projections, at.realm) === null) return nameRealm(projections, at.realm, { from: from.petName }).from ?? null;
   return moveWikiToRealm(projections, mark.word, at.realm).from;
 }
 

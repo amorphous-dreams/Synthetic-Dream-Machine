@@ -144,7 +144,7 @@ export async function cmdWikiInit(args: ParsedArgs): Promise<number> {
       console.log(`  canon doc: ${result["wikiDocUrl"]}`);
       console.log(`  recipe:    ${result["recipeUri"]}`);
       if (hold) console.log(`  hold:      ${hold.note}`);
-if (standsIn.length > 0) console.log(`  realm:     ${standsIn.join(" and ")}`);
+      if (standsIn.length > 0) console.log(`  realm:     ${standsIn.join(" and ")}`);
       console.log("");
     },
   });
