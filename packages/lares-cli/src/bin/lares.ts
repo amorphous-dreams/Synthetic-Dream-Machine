@@ -25,7 +25,7 @@ import { speakFacesFromShelf } from "@lararium/node/door";
 import { fileURLToPath } from "node:url";
 import { realpathSync }  from "node:fs";
 import { stdout }         from "node:process";
-import { bindLine } from "../line-bind.js";
+import { bindLine, wordsPast } from "../line-bind.js";
 import { parseArgs, ArgsError, GLOBAL_PARAMS, bearingArgv, isCallWord, type ParsedArgs } from "../parse-args.js";
 import { bridge, commandScope, crashReading, houseRootUnnamed, shimHelpLines, HOUSE_ABSENT_EXIT } from "../host-bridge.js";
 import { releaseRelays } from "../vessel-dial.js";
@@ -42,7 +42,7 @@ import {
 } from "../door-verbs.js";
 import { BARE_ADDRESS, POOL_COMMITS, seatHostDoor, statusHostDoor, surfaceCommitHostDoor } from "../host-doors.js";
 import { HOUSE_ANSWERS, houseAnswersHostDoor } from "../commands/house-answers.js";
-import { flattenVerbs, verbDepth, type VerbTable } from "../verb-table.js";
+import { flattenVerbs, type VerbTable } from "../verb-table.js";
 import { bearingAddress, renderCommandHelp, renderActsIndex } from "../command-help.js";
 import { emit, exitFor } from "../render.js";
 import { freshBuildGate, needsFreshBuild } from "../build-freshness.js";
@@ -409,7 +409,7 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
     for (const name of [...GLOBAL_PARAMS, "face"]) delete params[name];
     // A CLOSING HUM RESTS BEFORE THE BIND ASKS (outbox.ts): a body ended while the house answers nothing keeps its words.
     const hum = args.command === "spirit" ? await (await import("../commands/spirit.js")).restClosingHum(args) : null;
-    const refused = await bindLine([cmd.name, ...args.positional], params, args.positional.length > verbDepth(cmd.verbs, args.positional));
+    const refused = await bindLine([cmd.name, ...args.positional], params, wordsPast(cmd.name, cmd.verbs, args.positional));
     if (refused !== null) {
       if (hum !== null) (await import("../outbox.js")).settle(hum.id, "burn");
       console.error(`lares: ${refused.message}`);

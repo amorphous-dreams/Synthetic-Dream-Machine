@@ -14,7 +14,9 @@
  * Law: lar:///ha.ka.ba/lares/api/pono/affordance · lar:///ha.ka.ba/lares/docs/pono/cli-test-laws#/L1
  */
 import { houseAsk } from "./house-door.js";
+import { isCallWord } from "./parse-args.js";
 import { readVerbOutcome } from "./verb-result.js";
+import { verbDepth, type VerbTable } from "./verb-table.js";
 
 /** A line the binder refused: the vessel's code and its line, cure included. */
 export interface LineRefusal { readonly code: string; readonly message: string }
@@ -54,6 +56,12 @@ export function seatLineBinder(binder: LineBinder): LineBinder {
 /** A breath binds in its own one ask: its card refuses a word it never took (`spirit/ah.ts`). */
 const breathes = (words: readonly string[], params: Readonly<Record<string, unknown>>): boolean =>
   words[0] === "spirit" && words[1] === "ah" && !["slot", "new", "distill"].some((name) => params[name] !== undefined);
+
+/**
+ * True where a line says words past its verb. A call line (`get`, `put`, an address) keeps its params among its words and binds them in
+ * its own one ask, where the vessel seats them, so nothing asks twice.
+ */
+export const wordsPast = (door: string, verbs: VerbTable | null, words: readonly string[]): boolean => !isCallWord(door) && words.length > verbDepth(verbs, words);
 
 /** Bind one line through the seated binder; a line with no params and no word past its verb (`past`) binds nothing and asks nobody. */
 export async function bindLine(words: readonly string[], params: Readonly<Record<string, unknown>>, past = false): Promise<LineRefusal | null> {

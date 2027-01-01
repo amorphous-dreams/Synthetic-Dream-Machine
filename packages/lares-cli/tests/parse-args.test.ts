@@ -6,7 +6,7 @@
 import { describe, test, expect, vi, afterEach } from "vitest";
 import { isAddressWord, parseArgs, splitCall, ArgsError, GLOBAL_PARAMS, PARAM_TOKEN, FACE_DOORS } from "../src/parse-args.js";
 import { dispatch, COMMANDS } from "../src/bin/lares.js";
-import { bindLine, seatLineBinder } from "../src/line-bind.js";
+import { bindLine, seatLineBinder, wordsPast } from "../src/line-bind.js";
 import { verbDepth } from "../src/verb-table.js";
 
 afterEach(() => vi.restoreAllMocks());
@@ -164,6 +164,8 @@ describe("dispatch: a param the carrier takes nowhere refuses by name, before th
       expect([verbDepth(nexus.verbs, ["approve", "sign"]), verbDepth(nexus.verbs, ["approve", "sign", "f"]), verbDepth(null, ["2"])]).toEqual([2, 2, 0]);
     } finally { seatLineBinder(was); }
     expect(await bindLine(["vault", "lock"], {})).toBeNull();
+    for (const [door, words] of [["put", ["title=plain note", "text=two words", "create=true"]], ["get", ["lar:///a.b.c/x"]]] as const) expect(wordsPast(door, null, words), `${door} binds in its own ask`).toBe(false);
+    expect(wordsPast("wear", null, ["0", "1"])).toBe(true);
   });
   test("★ a dash flag exits 2 from dispatch, naming the door's help, never a stack ★", async () => {
     const { err } = quiet();
