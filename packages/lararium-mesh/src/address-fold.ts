@@ -189,9 +189,10 @@ export async function reachAsking<R extends Pick<AddressFoldContext, "visits"> &
       return signs.get(key) ?? null;
     };
     const wordKeyed = (asked: LeadAsked): string => JSON.stringify([asked.realm, asked.who, asked.wiki]);
+    const waits = [...leads.values()].some((led) => led.waits === true);
     const asked: R = {
       ...reach,
-      ...(visits === undefined ? {} : { visits: { ...visits, ...(askWho === undefined ? {} : { whoOf }), ...([...leads.values()].some((led) => led.waits) ? { bookWaits: true } : {}) } }),
+      ...(visits === undefined && !waits ? {} : { visits: { ...visits ?? { self: null, lit: {}, dark: [] }, ...(askWho === undefined ? {} : { whoOf }), ...(waits ? { bookWaits: true } : {}) } }),
       ...(names === undefined || askWord === undefined ? {} : { names: readerHearing(names, (one) => leads.get(wordKeyed(one)), (one) => { owed.set(`word ${wordKeyed(one)}`, async () => { leads.set(wordKeyed(one), await askWord(one)); }); }) }),
     };
     try { folds(asked); } catch { /* the caller's own fold speaks each refusal */ }

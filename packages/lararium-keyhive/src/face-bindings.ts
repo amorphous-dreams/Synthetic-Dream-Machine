@@ -30,6 +30,7 @@ import { foundFaceCatalog } from "@lararium/mesh/worn-catalog";
 import { faceWho } from "@lararium/mesh/face-who";
 import { handedWikisOf } from "@lararium/mesh/handed-wiki";
 import { bookReader, landsOn, sharersSaid, type BookReader } from "@lararium/mesh/book-reader";
+import type { RealmWord } from "@lararium/mesh/island";
 import { PLACE_WIKIS } from "@lararium/mesh/recipe-planes";
 import { wordsOfWikis } from "@lararium/mesh/wiki-by-word";
 import { waitHandle } from "@lararium/mesh/wait-handle";
@@ -341,10 +342,10 @@ export function faceBindings(ports: FaceBindingPorts) {
     const mine = lit?.atom && lit.faceAddressSecret ? await canonHomeAt(ctx, lit.atom.key, () => lit.faceAddressSecret).book.pages().catch(() => null) : null;
     return { catalog, relation: relation ?? null, handed: handedWikisOf(catalog), slugs: recipeSlugsOf(catalog.tiddlers, "catalog"), mine, words: wordsOfWikis(mine) };
   };
-  /** One lit face's own names, read as a terminal's door reads them, and whether its book still travels to this device. Null where it lists no wikis here. */
-  const bookOfLit = async (ctx: BindingContext, handleIndex: number): Promise<{ readonly names: BookReader; readonly waits: boolean } | null> => {
+  /** One lit face's own names, read as a terminal's door reads them, and whether its book still travels to this device. Null where it lists no wikis here. `realms` says who made each wiki, and the realms this house's folders name. */
+  const bookOfLit = async (ctx: BindingContext, handleIndex: number, realms: readonly RealmWord[] = []): Promise<{ readonly names: BookReader; readonly waits: boolean } | null> => {
     const held = await wikisOfFace(ctx, handleIndex);
-    return held && { names: bookReader({ mine: held.mine ?? null, handed: held.handed, house: ["default", ...PLACE_WIKIS, ...held.slugs] }), waits: !held.mine };
+    return held && { names: bookReader({ mine: held.mine ?? null, handed: held.handed, house: ["default", ...PLACE_WIKIS, ...held.slugs], realms }), waits: !held.mine };
   };
   /** What each face standing here calls its own wikis, by id: for a sentence this house says to its own person, never for another house. */
   const wordsOfFaces = async (ctx: BindingContext): Promise<Record<string, string>> => {

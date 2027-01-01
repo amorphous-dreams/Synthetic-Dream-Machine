@@ -36,7 +36,8 @@ import { readLeaseUnderFace } from "@lararium/keyhive/lease-frontier";
 import { HOUSE_READS, standHouseReads, standJournalRead } from "@lararium/keyhive/house-reads";
 import { journalRead, memoryJournal } from "@lararium/mesh/vessel-journal";
 import { HOUSE_VERBS, standHouseVerbs } from "@lararium/keyhive/house-verbs";
-import { censusOf, reachedWikis } from "@lararium/keyhive/reached-wikis";
+import type { RealmWord } from "@lararium/mesh/island";
+import { censusOf, makersOf, reachedWikis } from "@lararium/keyhive/reached-wikis";
 import { gateOf } from "@lararium/keyhive/verb-gate";
 import { standCallRoad, type CallAsker, type CallRoadPorts } from "@lararium/keyhive/wiki-call-road";
 import { faceNamesOf, floorVerifier, houseVerifier, wikiGrants, type FaceRealms } from "@lararium/keyhive/wiki-grants";
@@ -200,6 +201,12 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
     const recipeOf = async (slug: string) => (await effectiveRecipeOf(slug, {
       catalog: ctx.catalogUrl ? makeCatalogAccessor(repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null, floor: ctx.floorUrl ? makeCatalogAccessor(repo, ctx.floorUrl) : null,
     }))?.record ?? null;
+    /** Who made each wiki here, by the pet names this asker reads for the lit faces: `lar://ben@garden/` and two sharers told apart both read off it. */
+    const makersNamed = async (who: CallAsker): Promise<readonly RealmWord[]> => {
+      const beside = names?.visits(who), named = new Map<number, string>(Object.entries(beside?.lit ?? {}).map(([name, face]) => [face, name])), own = Object.keys(names?.faceRealms(who) ?? {})[0];
+      if (typeof beside?.self === "number" && own !== undefined) named.set(beside.self, own);
+      return makersOf(ctx, bindings, named.keys(), (face) => named.get(face) ?? null);
+    };
     const road = standCallRoad({
       repo, composite, verifier: () => verifier, names, house: at.registry, asksItself: (verb) => Object.hasOwn(HOUSE_VERBS, verb) || HOUSE_READS.has(verb),
       gate: gateOf({ worn: auth.atom ? { key: auth.atom.key, handleIndex: auth.handleIndex } : null, siblings: () => siblings, intents: (key) => vota?.doors.open(key) === true }),
@@ -212,7 +219,7 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
         return face === undefined ? { slug } : { slug, hat: hearthName(key) };
       },
       faceAt: (handleIndex) => faceAt(handleIndex),
-      bookOf: async (who) => { const face = bindings.callingFace(who)?.handleIndex; return typeof face === "number" ? bindings.bookOfLit(ctx, face) : null; },
+      bookOf: async (who) => { const face = bindings.callingFace(who)?.handleIndex; return typeof face === "number" ? bindings.bookOfLit(ctx, face, await makersNamed(who)) : null; },
       // EACH CARD SAYS HOW TO ASK FOR ITS WIKI: the slug each seated face runs it under, and that face where another one asks.
       census: async (who) => {
         const caller = bindings.callingFace(who)?.handleIndex ?? null, worn = auth.handleIndex ?? null;
