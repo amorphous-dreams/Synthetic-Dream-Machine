@@ -97,8 +97,18 @@ import { openFaceTree } from "../src/face-custody.js";
 import { FIXTURE_PASSPHRASE, seatScratchCustody } from "./custody-seat-fixture.js";
 import { nodeSessionDoor } from "../src/uds-session-door.js";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
+import { addressOfDocument } from "@lararium/mesh/automerge-repo";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
+import { wikiLayers } from "@lararium/mesh/layer-address";
+import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { homesOf } from "@lararium/keyhive/repo-homes";
+import { emptyLarDoc } from "@lararium/mesh/base-doc";
+import { writeHandleAnnounce } from "@lararium/mesh/handle-announce";
+import { followIn } from "@lararium/mesh/people-book";
+import { chainHeard } from "@lararium/mesh/people-heard";
+import type { FaceBook } from "@lararium/keyhive/face-book";
 import { grownFace } from "./support/test-face-card.js";
-import { backupDoorHere, cardOfRoot, hiveHere } from "./support/face-circle-here.js";
+import { backupDoorHere, bookHere, cardOfRoot, hiveHere } from "./support/face-circle-here.js";
 
 const REPO_GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const foundFace = direct(init.runFoundTheFace);
@@ -353,6 +363,30 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     // CONTROL: another face of the same place opens nothing of it.
     expect(await withRepo(async (repo) => (await hiveHere(repo, 0)).hive.open(word.store, word.sealed).catch(() => null))).toBeNull();
     expect(rootKey).toBe((await listPersonaRosterLines())[1]!.verifyingKey);
+  });
+
+  test("R18 — Ana's only laptop dies: the people she follows, her word for each and the proof behind it come back with her, and she goes on from there", async () => {
+    const root = await foundVessel("a"), ben = await cardOf(11, "Kiln"), cara = await cardOf(12, "Lamp");
+    const follows = (nym: string, petname: string) => (mine: Parameters<Parameters<FaceBook["turnPeople"]>[0]>[0]) => followIn(mine, { nym, circle: "following", petname });
+    const people = (ordinal: number) => withRepo(async (repo) => (await (await bookHere(repo, ordinal)).people("following"))!.flatMap((one) => one.people.map(({ nym, petname }) => [nym, petname])));
+    const proof = emptyLarDoc();
+    writeHandleAnnounce(proof, ben);
+    await withRepo(async (repo) => { await (await bookHere(repo, 0)).turnPeople(follows(ben.nym, "Benny"), proof.tiddlers); });
+    expect(await people(0)).toEqual([[ben.nym, "Benny"]]);
+    const cut = await cutHere();
+    await leave();
+    rmSync(root, { recursive: true, force: true });
+
+    await foundVessel("b");
+    await restoreFaceBundle({ ...cut, as: 1, withRepo });
+    expect(await people(1)).toEqual([[ben.nym, "Benny"]]);
+    expect(await withRepo(async (repo) => chainHeard(ben.nym, [await (await bookHere(repo, 1)).copies()]))).toEqual(ben.chain);
+    const book = addressOfDocument(documentIdOfUrl(wikiLayers((await readFaceAddressSecret((await loadIdentityAnchors(1))!.personaGroupId))!, DAEMON_WIKI_SLUG).personal)!);
+    const rests = await withRepo(async (repo) => { const mine = (await hiveHere(repo, 1)).key, other = (await hiveHere(repo, 0)).key, { hives } = homesOf(repo); return { mine: await hives.face(mine)!.backend.holds(book), other: await hives.face(other)!.backend.holds(book), place: await hives.place.backend.holds(book) }; });
+    expect(rests, "a private book rests sealed with its own face, never at the place nor with a sister").toEqual({ mine: true, other: false, place: false });
+    await withRepo(async (repo) => { await (await bookHere(repo, 1)).turnPeople(follows(cara.nym, "Cara")); });
+    expect((await people(1)).map(([, petname]) => petname).sort(), "a book that came back goes on taking words").toEqual(["Benny", "Cara"]);
+    expect(await people(0), "CONTROL: the other face of this place heard of nobody").toEqual([]);
   });
 
   test("R16 — the bundle carries the face's address secret, so the face restored on B derives the working address it derived on A; CONTROL: a second face derives another; a bundle without the secret refuses no-address-secret before any write", async () => {
