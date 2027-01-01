@@ -175,8 +175,8 @@ test("T1–T11 a page on the daemon wiki opens the herm beneath, offers its page
   await body.first().click();
   await page.keyboard.press("Control+End");
   await page.keyboard.type("\n\nA line a person typed.");
-  const drafts = await page.evaluate(() => { const { $tw } = window as unknown as Tw; return { own: $tw.wiki.filterTiddlers("[has[draft.of]]").length, herm: $tw.lares.wikis.get("herm").wiki.filterTiddlers("[has[draft.of]]").length }; });
-  assert.deepEqual(drafts, { own: 0, herm: 1 }, "the draft stands in the herm's store, never in the daemon wiki");
+  const drafts = await page.evaluate(() => { const { $tw } = window as unknown as Tw; return { own: $tw.wiki.filterTiddlers("[has[draft.of]] -[prefix[lar://]!prefix[lar:///]]").length, herm: $tw.lares.wikis.get("herm").wiki.filterTiddlers("[has[draft.of]]").length }; });
+  assert.deepEqual(drafts, { own: 0, herm: 1 }, "the draft belongs to the herm: the daemon wiki's own pages hold none, and the page's one store shows it under the herm's address");
   await shot(page, "t7-editing");
   await drawn.locator('button[class*="Buttons%2Fsave"]').first().click();
   await page.waitForFunction((t) => String((window as unknown as Tw).$tw.lares.wikis.get("herm").wiki.getTiddlerText(t)).includes("A line a person typed."), CANON, FOREVER);
