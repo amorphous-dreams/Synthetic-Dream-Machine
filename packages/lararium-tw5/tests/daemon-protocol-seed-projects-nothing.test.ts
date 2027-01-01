@@ -34,7 +34,7 @@ const titlesOf = (s: ReturnType<typeof seeded>): string[] => s.shadows.flatMap((
 describe("the daemon protocol seed rests in the shadow layer", () => {
   test("control: the seed lays the daemon UI surfaces and every flow a full vessel enacts", () => {
     const titles = titlesOf(seeded(HULLS_FULL));
-    expect(titles.filter((t) => t.startsWith("$:/lares/ui/")).length).toBe(11);
+    expect(titles.filter((t) => t.startsWith("$:/lares/ui/")).length).toBe(9);
     expect(titles.filter((t) => t.includes("/daemon/flows/")).length).toBe(3);
   });
 

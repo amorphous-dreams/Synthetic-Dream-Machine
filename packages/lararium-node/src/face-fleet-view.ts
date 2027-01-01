@@ -10,7 +10,7 @@
  *   · THE FACE comes from the gate alone: the PersonaGroup grant its ring answered for the session (`GateSession.face`).
  *     A session that carries none reads no face document here.
  *   · THE FACETS come from this vessel's bootstrap alone (`boot-face-planes`), for that PersonaGroup: its plane and
- *     the four planes that travel with it (identities, circles, sessions, intents), each in the `plane` layer, and the
+ *     the three planes that travel with it (identities, sessions, intents), each in the `plane` layer, and the
  *     vessel's daemon doc, the door the face's joined vessel reads its cap events through. A PersonaGroup this
  *     vessel carries no plane for has no facets: its session reads no face document.
  *   · THE VIEW is the mesh's own (`SessionDocumentView`), opened once per session under the `face` profile, and its
@@ -53,7 +53,6 @@ export function faceFleetFacets(bootstrapTiddlers: BootTiddlers, personaGroup: s
   const add = (name: string, document: string | null): void => { if (document) documents.push({ name, document, layer: "plane" }); };
   add("persona", planes.personaUrl);
   add("identities", planes.identitiesUrl);
-  add("circles", planes.circlesUrl);
   add("sessions", planes.sessionsUrl);
   add("intents", planes.intentsUrl);
   const promote = promoteOf?.(personaGroup) ?? null;
@@ -67,7 +66,7 @@ export function faceFleetFacets(bootstrapTiddlers: BootTiddlers, personaGroup: s
  * title that is NOT a face-scoped bag id: the vessel's books (a wiki, a draft, the catalog, the oracle) and the pointers its planes
  * stand on (a realm's doc, its steward, its standing), as document IDs. An ALLOW-LIST: a document the catalog does not point at
  * reads nothing across the bridge, so a foreign face's plane whose catalog record is absent, withheld or face-scoped is shut out by
- * default and never let in by an omission. The mounted face's own five planes ride its view. The Kahu canon this vessel
+ * default and never let in by an omission. The mounted face's own four planes ride its view. The Kahu canon this vessel
  * stands (`lararium` among them, registered by the realm and never the catalog) rides the bridge as the vessel's books too.
  */
 export function bridgeBooks(catalog: LarDoc | undefined | null, canon: KahuCanonDocs = {}): ReadonlySet<string> {

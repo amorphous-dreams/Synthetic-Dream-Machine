@@ -106,10 +106,10 @@ describe("the relation class — a secret only the other party re-issues", () =>
     } finally { v.drop(); }
   });
 
-  test("CONTROL: a non-relation face-hot record (the handle-book) names no key class", async () => {
+  test("CONTROL: a non-relation face-hot record (the pet-names) names no key class", async () => {
     const v = scratch();
     try {
-      expect((await recordsOf(v.homes, { [`faces/${"ab".repeat(16)}/.handle-book-h0.json`]: "{}" })).get("handle-book-h0")?.keyClass).toBeNull();
+      expect((await recordsOf(v.homes, { [`faces/${"ab".repeat(16)}/.persona-petnames-h0.json`]: "{}" })).get("persona-petnames-h0")?.keyClass).toBeNull();
     } finally { v.drop(); }
   });
 

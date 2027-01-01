@@ -54,7 +54,7 @@ export async function readFaceCircle(repo: Repo, handleIndex: number, wornKey: s
   // again, and a copy written fresh would never merge with the one another device holds.
   const named = readFace(await readLocalPersonaKelChain(repo, anchors.personaKelPrefix!), accepted)?.project([...acts], group).planes ?? {};
   const planes: Record<string, string> = { [personaUrl]: bytesToBase64(stoodDocumentBytes(persona)) };
-  for (const url of [named["intents"], named["identities"], named["circles"]]) {
+  for (const url of [named["intents"], named["identities"]]) {
     const held = url ? await findOrThrow(repo, url, "a plane of the face").catch(() => null) : null;
     if (held) planes[held.url] = bytesToBase64(stoodDocumentBytes(held));
   }

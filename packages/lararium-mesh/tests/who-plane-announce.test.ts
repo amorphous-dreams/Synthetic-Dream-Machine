@@ -6,16 +6,16 @@
  *
  * The sync model under test is the per-nexus shared board (canon: "one public board per confederation"): both
  * vessels write their card into their own replica of the WHO-face doc, the replicas MERGE (the relay's job in
- * production), and both read the merged board into a HandleBook. Recognition is self-certifying + local
- * petname — never a registry. Proven over real Automerge merge, so it stands on the transport a relay carries.
+ * production), and both read the merged board. A card proves itself, off its own chain. Proven over real Automerge merge, so it stands on the transport a relay carries.
  */
 import { describe, test, expect } from "vitest";
 import * as ed from "@noble/ed25519";
 import { merge, change, clone } from "@automerge/automerge";
 import { mintHandleInception, type HandleKelEvent } from "../src/handle-kel.js";
 import { signHandleCard, handleCardId, type HandleCard } from "../src/handle-card.js";
-import { HandleBook } from "../src/handle-book.js";
-import { writeHandleAnnounce, ingestAnnounceDoc } from "../src/handle-announce.js";
+import { peopleHeard } from "../src/people-heard.js";
+import { writeHandleAnnounce } from "../src/handle-announce.js";
+import type { LarDoc } from "../src/base-doc.js";
 import { nexusHandlesUri } from "../src/lar-uris.js";
 import { hex } from "../src/crypto.js";
 
@@ -61,20 +61,7 @@ describe("two vessels announce onto one shared per-nexus WHO face and recognise 
     const boardA = merge(clone(replicaA), replicaB);
     const boardB = merge(clone(replicaB), replicaA);
 
-    // Each vessel reads the converged board into its own recogniser book.
-    const bookA = new HandleBook();
-    const bookB = new HandleBook();
-    await ingestAnnounceDoc(bookA, boardA);
-    await ingestAnnounceDoc(bookB, boardB);
-
-    // BOUND: each vessel now recognises the OTHER's Handle (and its own).
-    expect(bookA.get(nymB)?.card?.glamour).toBe("Dodger");     // A recognises B
-    expect(bookB.get(nymA)?.card?.glamour).toBe("FastJack");   // B recognises A
-    expect(bookA.nyms().sort()).toEqual([nymA, nymB].sort());  // the whole island is on A's board
-
-    // The petname is LOCAL — A names B in its own book; the name never rode the wire.
-    expect(bookA.setPetname(nymB, "the mover who healed Neo-Thracia")).toBe(true);
-    expect(bookB.get(nymA)?.petname).toBeNull();               // B's book knows no such petname
+    for (const board of [boardA, boardB]) expect((await peopleHeard([nymA, nymB], [board])).map((one) => "word" in one && one.word)).toEqual(["FastJack", "Dodger"]);
   });
 
   test("the shared face is nexus-scoped — the same cards on a different island are a distinct board", () => {
@@ -90,17 +77,15 @@ describe("two vessels announce onto one shared per-nexus WHO face and recognise 
 
     // The board starts at v1; a straggler replica freezes there while the main board re-announces v2.
     const boardV1 = change(freshLarDoc(), (d) => writeHandleAnnounce(d, v1));
-    const book = new HandleBook();
-    await ingestAnnounceDoc(book, boardV1);
+    const word = async (...boards: LarDoc[]) => (await peopleHeard([nymA], boards)).map((one) => "word" in one && one.word);
+    expect(await word(boardV1)).toEqual(["FastJack"]);
     const straggler = clone(boardV1);                                    // a replica still carrying only v1
     const board = change(clone(boardV1), (d) => writeHandleAnnounce(d, v2));   // main advances to v2
-    await ingestAnnounceDoc(book, board);
-    expect(book.get(nymA)?.heads).toEqual([v2.actCid]);
+    expect(await word(board)).toEqual(["FastJack the Healer"]);
 
     // the straggler merges back in — retained causal closure keeps the settled frontier intact
     const merged = merge(clone(board), straggler);
-    await ingestAnnounceDoc(book, merged);
-    // The duplicate ancestor does not replace the settled descendant projection.
-    expect(book.get(nymA)?.heads).toEqual([v2.actCid]);
+    expect(await word(merged)).toEqual(["FastJack the Healer"]);
+    expect(await word(board, straggler), "nor beside it, on a board of its own").toEqual(["FastJack the Healer"]);
   });
 });

@@ -37,7 +37,7 @@
  *
  * ── A SEALED RECORD'S ACT RIDES THIS DOOR, NEVER A STORE VERB ──────────────────────────────────────
  * A store verb's output rests in the daemon's document as an outcome, in the clear, and the digest of its
- * arguments rests in a receipt. A roster key, a pet-name or a handle-book snapshot on that road would leave its
+ * arguments rests in a receipt. A roster key or a pet-name on that road would leave its
  * sealed record for an unsealed document. An `act` frame never becomes an invocation: no digest, no receipt, no
  * outcome and no worker message carries its arguments or its answer. The frame names an act of the table and
  * that act's typed arguments and nothing else: a key beside `op`, `act` and `args` refuses the frame, an act the

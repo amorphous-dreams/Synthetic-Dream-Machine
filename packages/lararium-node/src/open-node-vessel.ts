@@ -745,18 +745,17 @@ export type WearAnswer = HatTurnAnswer | { readonly whole: string };
 /** A bootstrap's planes for one face, whole or none: some standing and others absent names a half-finished founding, and guessing which
  *  half to trust would confuse one face with another. */
 function facePlanesWhole(planes: ReturnType<typeof bootFacePlanes>): FacePlaneUrls {
-  const { identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl, personaBagId } = planes;
-  const held = [identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl, personaBagId].filter(Boolean).length;
-  if (held > 0 && held < 6) {
+  const { identitiesUrl, sessionsUrl, intentsUrl, personaUrl, personaBagId } = planes;
+  const held = [identitiesUrl, sessionsUrl, intentsUrl, personaUrl, personaBagId].filter(Boolean).length;
+  if (held > 0 && held < 5) {
     throw new Error(
       `[lararium] the face this vessel carries reads TORN — some social planes stand and others do not.\n` +
-      `  missing: ${[!identitiesUrl && "the identities plane", !circlesUrl && "the circles plane", !sessionsUrl && "the sessions plane", !intentsUrl && "the intents plane", !personaUrl && "the PersonaGroup plane", !personaBagId && "the PersonaGroup sentinel"].filter(Boolean).join(", ")}\n` +
+      `  missing: ${[!identitiesUrl && "the identities plane", !sessionsUrl && "the sessions plane", !intentsUrl && "the intents plane", !personaUrl && "the PersonaGroup plane", !personaBagId && "the PersonaGroup sentinel"].filter(Boolean).join(", ")}\n` +
       `  Re-light the face (\`lares persona new 0\`) rather than booting on half of one.`,
     );
   }
   return {
     ...(identitiesUrl ? { identitiesUrl } : {}),
-    ...(circlesUrl    ? { circlesUrl }    : {}),
     ...(sessionsUrl   ? { sessionsUrl }   : {}),
     ...(intentsUrl    ? { intentsUrl }    : {}),
     ...(personaUrl    ? { personaUrl }    : {}),
@@ -1135,7 +1134,7 @@ async function prepareNodeBootOn(
   // The hearth dial an admission pinned (null on a self-founded vessel — it IS the hearth).
   const hearthPin = readHearthDialPin(bootstrapPath);
   // THE VESSEL'S PRIVATE DOCUMENTS, classed by IDENTITY off its own bootstrap before any peer can ask (lane `ralias`): the
-  // daemon document and every face's five planes, then the catalog once it stands. The book re-reads the bootstrap where
+  // daemon document and every face's four planes, then the catalog once it stands. The book re-reads the bootstrap where
   // it changed and never drops a class; the one guard below withholds each from every peer no proven relation opens it to.
   const vesselPrivate = vesselPrivateBook({ bootstrapPath });
   // THE FACE THE COMPOSITION MOUNTS: the one the selector names (h0 where it names none), lit from that face's OWN mount
@@ -1515,7 +1514,7 @@ async function prepareNodeBootOn(
     seatedDeviceKey(peerSessions.get(peerId), (x) => (deviceOfPresenter ? deviceOfPresenter(x) : { unreadable: "face-device-unbound" }));
   // The refold's same-operator sweep, set once the gates' readers stand (below).
   let sweepSameOperator: (() => void) | null = null;
-  // The mounted face's persona/identities/circles planes pass the face proof in the daemon open, which dresses the hat's `proof`: the
+  // The mounted face's persona/identities planes pass the face proof in the daemon open, which dresses the hat's `proof`: the
   // gates, the same-operator views and every other reader of the mounted face's planes read nothing until it stands.
   // The persona planes a face proof vouched for, by group: the mounted face's own, and each anchored face's whose held log names its url.
   // Registration and every reader of a face's plane (the selves plane, the bag list) read THIS, never the bootstrap's list.
@@ -3368,9 +3367,9 @@ async function prepareNodeBootOn(
         });
         const proof = proveFaceFromLog({ records, chain: personaKelChain, group: personaGroupId,
           anchor: faceAnchor, deviceKey: hatAtom.key, ...(deviceEdge ? { edge: deviceEdge } : {}),
-          // The face's SHARED documents: its persona plane, its circles and its identities, each named by a signed act. Sessions
+          // The face's SHARED documents: its persona plane, its identities and its intents, each named by a signed act. Sessions
           // stay per vessel (motion, never a decision that crosses devices), so no act names them.
-          planes: { persona: bootstrap.personaUrl, identities: bootstrap.identitiesUrl, circles: bootstrap.circlesUrl, intents: bootstrap.intentsUrl } });
+          planes: { persona: bootstrap.personaUrl, identities: bootstrap.identitiesUrl, intents: bootstrap.intentsUrl } });
         if (!proof.ok) throw new Error(`[lararium] Face proof: ${proof.refusal.why}${"plane" in proof.refusal ? ` ${proof.refusal.plane}` : ""}; re-found or re-admit the face`);
         // THE BOOT ADOPTS, NEVER PINS: the face's founding act signed the promote board's pin, by whichever device founded the
         // face; every boot, the founding device's among them, reads that pin off the verified projection.
@@ -3449,9 +3448,9 @@ async function prepareNodeBootOn(
           };
           promoteHandlers = promoteMainVerbs({ api: core, push });
         };
-        // THIS DEVICE'S OWN ENTRY joins the face's shared documents the moment its replica holds them (a causal read, never a timer or the next boot).
-        if (bootstrap.identitiesUrl && bootstrap.circlesUrl) {
-          const joining = joinFaceDocumentsOnArrival(repo, { identities: bootstrap.identitiesUrl, circles: bootstrap.circlesUrl }, hatAtom.key);
+        // THIS DEVICE'S OWN ENTRY joins the face's identities plane the moment its replica holds it (a causal read, never a timer or the next boot).
+        if (bootstrap.identitiesUrl) {
+          const joining = joinFaceDocumentsOnArrival(repo, bootstrap.identitiesUrl, hatAtom.key);
           standForHat({ what: "the face documents join", down: () => joining.stop() });
         }
       }
@@ -3724,8 +3723,8 @@ async function prepareNodeBootOn(
     // verbs that read a persona plane resolve it the way every user bag resolves, from the catalog registry. This boot
     // carries the seed across that gap.
     //
-    // ALL FIVE OF A FACE'S PLANES, including intents: the circles, identities, sessions and intents planes carry
-    // the same tag and answer the same ownership question, so one bridge serves the whole face and the five
+    // ALL FOUR OF A FACE'S PLANES, including intents: the identities, sessions and intents planes carry
+    // the same tag and answer the same ownership question, so one bridge serves the whole face and the four
     // cannot drift onto different registries.
     //
     // Idempotent by construction: it writes the url the seed already names, so a plane registered on an
@@ -3783,7 +3782,7 @@ async function prepareNodeBootOn(
         if (!await lightHomeOf(plane.personaGroupId)) return null;
         let opened: { readonly custodyId: string; readonly opening: string } | null = null;
         return await siblingFaceProof({ group: plane.personaGroupId, personaUrl: plane.url, anchor: other, chain,
-          urls: { circles: otherFace.circlesUrl, identities: otherFace.identitiesUrl, sessions: otherFace.sessionsUrl, intents: otherFace.intentsUrl },
+          urls: { identities: otherFace.identitiesUrl, sessions: otherFace.sessionsUrl, intents: otherFace.intentsUrl },
           read: (url) => docAtRest(repo, url),
           face: {
             open: async () => {
@@ -3824,7 +3823,7 @@ async function prepareNodeBootOn(
     if (wornFaceProved && bootstrap.personaBagId) {
       // The bootstrap file rests in cleartext, so a url read from it proves nothing alone: each sibling registers only as the
       // face's signed log names it (a sessions url no act names, as on a joined device, stays out of the catalog).
-      const named = wornFaceProjection ? provenPlaneUrls(wornFaceProjection, { circles: bootstrap.circlesUrl ?? null, identities: bootstrap.identitiesUrl ?? null, sessions: bootstrap.sessionsUrl ?? null, intents: bootstrap.intentsUrl ?? null }) : null;
+      const named = wornFaceProjection ? provenPlaneUrls(wornFaceProjection, { identities: bootstrap.identitiesUrl ?? null, sessions: bootstrap.sessionsUrl ?? null, intents: bootstrap.intentsUrl ?? null }) : null;
       if (bootstrap.personaUrl) dressDocs({ plane: { url: bootstrap.personaUrl, proved: named } });
       registerProvenPlanes(registerInCatalog, personaGroupId!, named);
     }
@@ -5177,7 +5176,7 @@ async function prepareNodeBootOn(
       const pinFace = bootstrap.personaBagId ? personaSiblingBagIds(bootstrap.personaBagId) : null;
       void residency.holdLit(`face-${lit.group}`, [
         BAG_IDS.catalog, BAG_IDS.floor, BAG_IDS.lararium,
-        ...(pinFace ? [pinFace.identities, pinFace.circles, pinFace.sessions, pinFace.intents] : []),
+        ...(pinFace ? [pinFace.identities, pinFace.sessions, pinFace.intents] : []),
         DAEMON_BAG_ID,
       ]);
     }
@@ -6031,8 +6030,8 @@ async function prepareNodeBootOn(
   const wornDocuments = (): string[] => {
     const worn = hats.worn();
     if (worn === null) return [];
-    const { identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl } = bootstrap;
-    const urls = [identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl, selvesRecordOf(worn.group).url].map((url) => url ? documentIdOfUrl(url) : null);
+    const { identitiesUrl, sessionsUrl, intentsUrl, personaUrl } = bootstrap;
+    const urls = [identitiesUrl, sessionsUrl, intentsUrl, personaUrl, selvesRecordOf(worn.group).url].map((url) => url ? documentIdOfUrl(url) : null);
     const layers = [...slotDocsNamed].flatMap(([bagId, ids]) => isFaceSlotBag(bagId) && !hermBag(bagId) ? [...ids] : []);
     return [...new Set([...urls, faceCatalogDocId, ...layers])].filter((id): id is string => id !== null && id !== undefined);
   };

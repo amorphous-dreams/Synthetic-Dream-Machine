@@ -306,8 +306,6 @@
   "tests/hand-lineage.test.ts": 0.1,
   "tests/hand-refusal.test.ts": 0,
   "tests/handle-announce.test.ts": 0.3,
-  "tests/handle-book-faces.test.ts": 0.3,
-  "tests/handle-book.test.ts": 0.3,
   "tests/handle-card.test.ts": 0.2,
   "tests/handle-frontier.test.ts": 0,
   "tests/handle-kel.test.ts": 0.7,

@@ -348,7 +348,7 @@ export * from "./genesis-intake.js";
 export * from "./island-protocol.js";
 export * from "./conformance-verb-breathing.js";
 export * from "./social-seed.js";
-export { didKeyFromVerifyingKey, buildCeremonyTiddlers, landCeremonyTiddlers } from "./cold-boot-ceremony.js";
+export { didKeyFromVerifyingKey, deviceEntryOf, landDeviceEntry } from "./cold-boot-ceremony.js";
 export type { CeremonyTiddler } from "./cold-boot-ceremony.js";
 export { PLACE_WIKIS, RECIPE_PLANES, effectiveRecipe, placeRecipe, recipeRecordStands } from "./recipe-planes.js";
 export type { EffectiveRecipe, RecipePlane } from "./recipe-planes.js";
@@ -562,7 +562,6 @@ export * from "./claim-edge.js";
 export * from "./handle-orchestration.js";
 export * from "./ahi-ka.js";
 export * from "./cas-caps.js";
-export * from "./handle-book.js";
 // The card-arrival front door — decode a carried (paste / QR / URL-fragment) HandleCard so a follow can admit
 // an unmet nym WITHOUT the CLI's `--card <file>` (the card arrives as data, carried as an invite is).
 // The type-blind PERSONA-ADMISSION ceremony (airgapped device-to-device persona handoff) — the 3-hop ECDH-sealed

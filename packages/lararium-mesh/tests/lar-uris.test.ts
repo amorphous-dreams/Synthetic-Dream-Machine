@@ -139,13 +139,13 @@ describe("crossroads â€” the public oracle plane (three-plane model)", () => {
 // mismatch FOLDED EMPTY or ROUTED WRONG rather than throwing. `circle-list` returned no circles; a record's
 // `bag` field carried a title stem. Neither raised. These vectors make the pairing structural.
 describe("â˜… an inner path names its own record, never the entity holding it â˜…", () => {
-  const { IDENTITIES_INNER, CIRCLES_INNER, SESSIONS_INNER,
-          IDENTITIES_NAMESPACE, CIRCLES_NAMESPACE, SESSIONS_NAMESPACE } = uris;
+  const { IDENTITIES_INNER, SESSIONS_INNER,
+          IDENTITIES_NAMESPACE, SESSIONS_NAMESPACE } = uris;
   // A VACUOUS GREEN WOULD BE WORSE THAN THE FAULT: an absent export reads `undefined`, every
   // `not.toContain("@")` passes on it, and the whole describe blesses nothing. Prove they exist first.
   test("the six constants this block reasons over actually stand", () => {
-    for (const v of [IDENTITIES_INNER, CIRCLES_INNER, SESSIONS_INNER,
-                     IDENTITIES_NAMESPACE, CIRCLES_NAMESPACE, SESSIONS_NAMESPACE]) {
+    for (const v of [IDENTITIES_INNER, SESSIONS_INNER,
+                     IDENTITIES_NAMESPACE, SESSIONS_NAMESPACE]) {
       expect(typeof v).toBe("string");
       expect(v.startsWith("lar:///")).toBe(true);
     }
@@ -155,7 +155,6 @@ describe("â˜… an inner path names its own record, never the entity holding it â˜
     // A lister folds by the stem; a builder that stopped extending it makes that fold return nothing,
     // silently. Pair them here so the two can never drift apart unobserved.
     expect(uris.identityTiddlerUri("did:key:zX").startsWith(`${IDENTITIES_INNER}/`)).toBe(true);
-    expect(uris.circleTiddlerUri("following").startsWith(`${CIRCLES_INNER}/`)).toBe(true);
     expect(uris.sessionTiddlerUri("s1").startsWith(`${SESSIONS_INNER}/`)).toBe(true);
     expect(uris.sessionEventLogUri("s1").startsWith(`${SESSIONS_INNER}/`)).toBe(true);
     expect(uris.deviceDelegationUri("did:key:zA", "did:key:zB").startsWith(`${IDENTITIES_INNER}/`)).toBe(true);
@@ -171,7 +170,6 @@ describe("â˜… an inner path names its own record, never the entity holding it â˜
     // reader would take its refusal for law. `/bags/` marks an entity address either way.
     for (const title of [
       uris.identityTiddlerUri("did:key:zX"),
-      uris.circleTiddlerUri("following"),
       uris.sessionTiddlerUri("s1"),
       uris.sessionEventLogUri("s1"),
       uris.deviceDelegationUri("did:key:zA", "did:key:zB"),
@@ -179,7 +177,7 @@ describe("â˜… an inner path names its own record, never the entity holding it â˜
     ]) {
       expect(title).not.toContain("/bags/");
       expect(title).not.toContain("/wikis/");
-      for (const entity of [IDENTITIES_NAMESPACE, CIRCLES_NAMESPACE, SESSIONS_NAMESPACE]) {
+      for (const entity of [IDENTITIES_NAMESPACE, SESSIONS_NAMESPACE]) {
         expect(title.startsWith(entity)).toBe(false);   // never its own bag, nor any other's
       }
     }
@@ -189,12 +187,12 @@ describe("â˜… an inner path names its own record, never the entity holding it â˜
     // The fault this fences: a single constant serving both slots. A record's `bag` then carries a title
     // stem, and every consumer routing by that field sends it somewhere else without complaint.
     expect(IDENTITIES_INNER).not.toBe(IDENTITIES_NAMESPACE);
-    expect(CIRCLES_INNER).not.toBe(CIRCLES_NAMESPACE);
     expect(SESSIONS_INNER).not.toBe(SESSIONS_NAMESPACE);
-    for (const entity of [IDENTITIES_NAMESPACE, CIRCLES_NAMESPACE, SESSIONS_NAMESPACE]) {
+    expect(SESSIONS_INNER).not.toBe(SESSIONS_NAMESPACE);
+    for (const entity of [IDENTITIES_NAMESPACE, SESSIONS_NAMESPACE]) {
       expect(entity).toContain("/bags/");       // an entity address, named by its slot
     }
-    for (const stem of [IDENTITIES_INNER, CIRCLES_INNER, SESSIONS_INNER]) {
+    for (const stem of [IDENTITIES_INNER, SESSIONS_INNER]) {
       // A stem stands where no entity does. Checked by the SLOT it occupies, so the vector still holds
       // when entities stop spelling themselves with a leading character.
       expect(stem).not.toContain("/bags/");
