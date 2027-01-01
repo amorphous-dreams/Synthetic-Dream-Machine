@@ -12,7 +12,7 @@ const CARD = "lar:///engine.layer.reads", W = "lar:///ha.ka.ba/wikis/works";
 const DENIED = "cap-denied: no Keyhive document registered for this bag";
 
 describe.skipIf(wikiSkip)(`the layers page${skipNote}`, () => {
-  let r: CallRig, said: Record<string, unknown> | null = null;
+  let r: CallRig, said: Record<string, unknown> | null = null, survey: { readonly wikis: unknown[]; readonly active: string[] } | null = null;
   const asked: Array<Record<string, unknown>> = [];
   const page = async (params: Record<string, unknown>, surface = "cli", by?: By): Promise<string> => String((await r.on(surface, CARD, params, by))["human"]);
   beforeAll(async () => {
@@ -23,8 +23,8 @@ describe.skipIf(wikiSkip)(`the layers page${skipNote}`, () => {
     r.table.register("wiki-render", makeWikiRenderReactor(r.opts));
     r.table.register("wiki-status", async (args, ctx) => { asked.push({ ...args }); return said ?? await real(args, ctx); });
     r.table.register("wiki-survey", async () => ({
-      catalog: { wikis: [{ slug: "works", uri: "lar:///r/works", automergeUrl: "automerge:w", kind: "user", composition: "own", defaultDiffers: true }, { slug: "herm", uri: "lar:///r/herm", automergeUrl: null, canon: "floor" }, { slug: "bare", uri: "lar:///r/bare", automergeUrl: null }] },
-      activation: { active: ["works", "herm"], held: ["herm"], activeSurface: "works", activationCap: 4, holdBudget: 3, holdBudgetSource: "default", holdBudgetNote: "the herm wiki did not read" },
+      catalog: { wikis: survey?.wikis ?? [{ slug: "works", uri: "lar:///r/works", automergeUrl: "automerge:w", kind: "user", composition: "own", defaultDiffers: true }, { slug: "herm", uri: "lar:///r/herm", automergeUrl: null, canon: "floor" }, { slug: "bare", uri: "lar:///r/bare", automergeUrl: null }] },
+      activation: { active: survey?.active ?? ["works", "herm"], held: ["herm"], activeSurface: "works", activationCap: 4, holdBudget: 3, holdBudgetSource: "default", holdBudgetNote: "the herm wiki did not read" },
       residency: { scope: "vessel", clockKind: "realm", pinned: Array.from({ length: 42 }, (_, i) => `automerge:p${i}`), wela: [{ url: "automerge:a", idleFor: 4 }, { url: "automerge:b" }], anuCount: 5, hotCap: 8 },
     }));
   });
@@ -76,6 +76,16 @@ describe.skipIf(wikiSkip)(`the layers page${skipNote}`, () => {
 
   test("a bag names no wiki and refuses", async () => {
     await expect(page({ bag: "lararium" })).rejects.toThrow("wiki-not-anchored");
+  });
+
+  test("RED: the survey names each wiki by the word its person gave it, and its id stays beside", async () => {
+    const id = `id-${"g".repeat(26)}`;
+    survey = { wikis: [{ slug: id, uri: bagUri(id), automergeUrl: "automerge:g", kind: "user", called: "garden" }], active: [id, "herm"] };
+    try {
+      const lines = (await page({})).split("\n");
+      expect(lines[1]).toBe(`  garden (user) ${bagUri(id)}`);
+      expect(lines.slice(4, 6)).toEqual([`     garden  ${id}`, "  📌 herm"]);
+    } finally { survey = null; }
   });
 
   test("a call that names no wiki draws the survey", async () => {

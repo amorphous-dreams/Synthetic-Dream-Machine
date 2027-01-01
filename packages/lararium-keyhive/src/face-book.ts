@@ -16,7 +16,7 @@ import type { DocHandle } from "@lararium/mesh/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 
 import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
-import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { wikiLayers } from "@lararium/mesh/layer-address";
 import { comeBook, linksOf, livingLink, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
@@ -42,7 +42,7 @@ const layerOf = (home: Pick<FaceHome, "stand">, privateName: () => Uint8Array): 
   home.stand<LarDoc>(documentIdOfUrl(wikiLayers(privateName(), DAEMON_WIKI_SLUG).personal)!, emptyLarDoc());
 
 const rest = async (home: Pick<FaceHome, "flush">, layer: DocHandle<LarDoc>, page: PageToSave): Promise<void> => {
-  await layer.change((doc) => { doc.tiddlers[page.title] = storedLarRecord(page.title, { ...page }, "face-book"); });
+  await landRecords(layer, { [page.title]: storedLarRecord(page.title, { ...page }, "face-book") });
   await home.flush([layer.documentId]);
 };
 

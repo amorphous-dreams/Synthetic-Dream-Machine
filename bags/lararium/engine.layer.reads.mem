@@ -67,7 +67,10 @@ Testimony: the door checks; this slot grants nothing.
 \function layer.differs() [<entry>jsonget[defaultDiffers]match[true]then[ (default differs)]]
 \function layer.maker() [<entry>jsonget[by]] ~[<entry>jsonget[maker]!match[null]split[]first[8]join[]] ~[[its maker]]
 \function layer.kind() [<entry>jsonget[ended]match[true]then[ (]addsuffix<layer.maker>addsuffix[ ended the share; your own words stay)]] ~[<entry>jsonget[handed]match[true]then[ (shared by ]addsuffix<layer.maker>addsuffix[)]] ~[<entry>jsonget[kind]addprefix[ (]addsuffix[)]]
-\function layer.word() [<entry>jsonget[word]] ~[<entry>jsonget[slug]]
+\function layer.word() [<entry>jsonget[called]] ~[<entry>jsonget[word]] ~[<entry>jsonget[slug]]
+\function layer.wordAt(at) [<catalog>jsonget[wikis],<at>,[called]] ~[<catalog>jsonget[wikis],<at>,[word]]
+\function layer.named() [<catalog>jsonindexes[wikis]] :filter[<catalog>jsonget[wikis],<currentTiddler>,[slug]match<wiki>] +[limit[1]] :map[function[layer.wordAt],<currentTiddler>]
+\function layer.name() [<layer.named>!is[blank]addsuffix[  ]addsuffix<wiki>] ~[<wiki>]
 \function layer.live(key) [<live>jsonget<key>] ~[[?]]
 \function layer.budget() [<live>jsonget[holdBudgetSource]match[herm]then[set by]] ~[<live>jsonget[holdBudgetSource]match[default]then[the default, moved by]] ~[[set in]]
 \function layer.note() [<live>jsonget[holdBudgetNote]addprefix[ (]addsuffix[)]]
@@ -92,7 +95,7 @@ Testimony: the door checks; this slot grants nothing.
 </$let></$list>
 <$lar.line text=```wela wikis (${ [<live>jsonindexes[active]count[]] }$/${ [function[layer.live],[activationCap]] }$; 📌 held, exempt from cooling; each other wiki cools to anu when idle):```/>
 <$list filter="[<live>jsonindexes[active]]" variable="at"><$let wiki={{{ [<live>jsonget[active],<at>] }}}>
-<$lar.line text=```  ${ [<layer.held>] }$ $(wiki)$${ [<layer.surface>] }$```/>
+<$lar.line text=```  ${ [<layer.held>] }$ ${ [<layer.name>] }$${ [<layer.surface>] }$```/>
 </$let></$list>
 <$lar.line text="     daemon  (always live; it holds one slot of the cap and stands outside this list)"/>
 <$lar.line text=```  hold budget: ${ [function[layer.live],[holdBudget]] }$, ${ [<layer.budget>] }$ the herm wiki's $:/config/lares/wiki/hold-budget${ [<layer.note>] }$```/>
@@ -164,6 +167,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WbWDeWqA9BSiTKvzY4BvhYh_T9e3DTTnjfR7HqnZ6HQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DEy_MHP-8n3p2Md9y5AhfA2gAG8fN9tIMDiSTNDpFYE`>>
 
 <<^ code=`&#x0004;` to=`?`>>
