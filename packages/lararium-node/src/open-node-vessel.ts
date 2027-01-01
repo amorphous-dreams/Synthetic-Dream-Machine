@@ -1,4 +1,5 @@
 import { faceWho } from "@lararium/mesh/face-who";
+import { fnv32 } from "@lararium/mesh/small-hash";
 import { restsOrWaits } from "@lararium/mesh/document-backend";
 import { serveHives } from "@lararium/keyhive/hive-port";
 import { docAtRest, standRepoHomes } from "@lararium/keyhive/repo-homes";
@@ -455,17 +456,9 @@ function defaultGenesisDir(): string {
   return daemonGenesisDir();
 }
 
-/** FNV-1a 32-bit over a string → a STABLE non-negative index label. Deterministic per axis-id, so
- *  the SAME axis id maps to the SAME index in EVERY turn's vector — the cross-turn alignment a sparse
- *  form-vector needs. (A dense global basis index would be exact, but the stored `document` does not
- *  carry it — see parseFormVector; this keeps the axis IDENTITY instead of discarding it.) */
+/** Map an axis id to its stable unsigned 32-bit vector index. */
 function axisIdToIndex(id: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < id.length; i++) {
-    h ^= id.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return h >>> 0;   // unsigned 32-bit
+  return fnv32(id);
 }
 
 /**

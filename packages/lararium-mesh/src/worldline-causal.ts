@@ -30,6 +30,7 @@
  * Meme: lar:///ha.ka.ba/lararium/api/agent-worldline#/time
  */
 
+import { fnv32Hex } from "./small-hash.js";
 import { itcSeed, itcFork, itcEvent, itcJoin, itcPeek, itcCompare, type ItcStamp, type ItcOrder, type ItcEvent } from "./itc.js";
 
 /**
@@ -46,27 +47,13 @@ export interface WorldlineCausal {
 const FRONTIER_SEP = "@";
 
 /**
- * FNV-1a/32 → 8 hex — a short, stable, dependency-free fingerprint (twin of branch-frontier's fnv1a8,
- * inlined here so this module — and the pure `@lararium/mesh/worldline` VM subpath it feeds — pulls
- * in NOTHING heavier). NOT cryptographic; it only DISTINGUISHES frontiers deterministically.
- */
-function fnv1a8(s: string): string {
-  let h = 0x811c9dc5; // FNV-1a 32-bit offset basis
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0; // FNV prime, keep unsigned
-  }
-  return h.toString(16).padStart(8, "0");
-}
-
-/**
  * The stamp's CAUSAL FRONTIER fingerprint — a short, stable hash of its ITC event heads (the causal
  * history). The MOVING antichain: it advances on every event (tick, message, retire) and holds across a bare fork
  * (which leaves the event unchanged). Two spawns of one handle across a rewind carry different
  * re-projected histories → different frontiers. Derived, never authoritative (the guard).
  */
 export function frontierOf(stamp: ItcStamp): string {
-  return fnv1a8(canonEvent(stamp.event));
+  return fnv32Hex(canonEvent(stamp.event));
 }
 
 /** Canonical string of an ITC event tree — a deterministic fold (arrays + numbers only, JSON-safe). */

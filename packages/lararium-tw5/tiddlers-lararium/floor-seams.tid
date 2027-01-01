@@ -90,7 +90,7 @@ GUARDS keyhive-capability-plane e2e face-join share-grant-reaches-face one-face-
 GUARDS keyhive-capability-plane node-e2e persona-ring-cross-operator-admit two-vessel-mesh
 
 SEAM sealed-store-rest trunk
-MOVES sealed-store-rest m sealed-* s-envelope* stored-record* store-integrity* automerge* base-doc* deterministic-doc* composite-store* tiddler-store* cas*
+MOVES sealed-store-rest m sealed-* s-envelope* stored-record* store-integrity* automerge* base-doc* deterministic-doc* composite-store* tiddler-store* cas* small-hash*
 MOVES sealed-store-rest n sealed-store-* plane-seal* ciphertext-cas-seal* durable-storage-adapter* owned-store* node-cas*
 MOVES sealed-store-rest t memory-store* wiki-store-adapter*
 GUARDS sealed-store-rest e2e boot-holds-the-store sealed-wiki-restart vessel-sealed nexus-two-root face-catalog-split

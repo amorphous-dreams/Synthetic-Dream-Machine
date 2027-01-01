@@ -23,6 +23,7 @@
  */
 
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
+import { fnv32 } from "@lararium/mesh/small-hash";
 import { parseTitleList } from "@lararium/mesh/field-form";
 import { findTopLevelAhuBlocks, scanAhu, type AhuBlock } from "./meme-ast/ahu-scan.js";
 import { byteLength, carrierSlots, allCarrierSlots, hasLine, param, blockSpan, type CarrierSlot } from "./has-line.js";
@@ -130,9 +131,7 @@ export function readBase(raw: string | null, verb: string, writesText: boolean, 
 export function pagePlaneEntries<T>(entries: readonly T[], after?: string | null, limit = 32): { entries: T[]; count: number; next: string | null } {
   if (!Number.isInteger(limit) || limit < 1) throw new VerbRefusal("plane-limit-malformed", "plane-limit-malformed: name a positive whole entry count");
   const text = JSON.stringify(entries);
-  let fingerprint = 2166136261;
-  for (let i = 0; i < text.length; i++) fingerprint = Math.imul(fingerprint ^ text.charCodeAt(i), 16777619);
-  const tag = (fingerprint >>> 0).toString(16);
+  const tag = fnv32(text).toString(16);
   const match = after ? /^([0-9]+)\.([0-9a-f]+)$/.exec(after) : null;
   if (after && (!match || match[2] !== tag)) throw new VerbRefusal("plane-cursor-stale", "plane-cursor-stale: the list moved; read its first page again");
   const offset = match ? Math.min(Number(match[1]), entries.length) : 0;

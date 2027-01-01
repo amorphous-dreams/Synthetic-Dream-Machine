@@ -20,6 +20,7 @@
  */
 
 import { redactSecretShapes } from "./secret-shapes.js";
+import { fnv32Hex } from "./small-hash.js";
 
 /** Where each event's record rests: one title per key, in the daemon wiki's temp layer. */
 export const SHORE_LOG_PREFIX = "$:/lares/shore/log/event/";
@@ -112,18 +113,11 @@ export function classifyLogLine(raw: string, stream: ShoreLogStream = "stdout"):
   return { kind, subject, severity };
 }
 
-/** FNV-1a 32 over a string, as eight hex digits: a key's stable short tail. */
-function fnv32(text: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-  return h.toString(16).padStart(8, "0");
-}
-
 /** An event's key: kind and subject as one title-safe slug, with a hash tail so two subjects that fold alike stay apart. */
 export function shoreLogKey(kind: string, subject: string): string {
   const slug = (s: string, max: number): string => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, max);
   const head = [slug(kind, 48), slug(subject, 24)].filter((p) => p !== "").join("--");
-  return `${head}--${fnv32(`${kind}\u0000${subject}`)}`;
+  return `${head}--${fnv32Hex(`${kind}\u0000${subject}`)}`;
 }
 
 /** The record's title in the temp layer. */
