@@ -23,8 +23,8 @@
  * (`share-apply`): each lit grantee takes the bag's entry by reference and a delegation from the owner's hive, and a grant whose
  * face stands shut waits behind an opaque flag until it lights.
  *
- * A WIKI'S SHARE RIDES A PRIVATE CABAL (cabal-realm#/the-working-layer): the landing founds (once) a cabal realm of the faces the
- * entry names, whose working layer (the wiki's shared working layer, one CRDT) every member face syncs. `workspace=<name>` rests
+ * A WIKI'S SHARE SEATS PEOPLE ON A LOCK: the landing seats each face the entry names on the lock of the wiki's working layer, one CRDT
+ * every named face syncs. It founds no realm. `workspace=<name>` rests
  * the working layer's plaintext mirror in the operator-configured directory the host shim binds at `/lar/workspaces/<name>`, else
  * under `<root>/realms/<pet name>/wikis/<slug>`. The daemon wiki refuses (`share-face-private`).
  *
