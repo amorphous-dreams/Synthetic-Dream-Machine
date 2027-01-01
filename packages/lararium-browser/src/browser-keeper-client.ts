@@ -46,7 +46,9 @@ export interface KeeperActPort {
 export type KeeperToVessel =
   | { readonly t: "done"; readonly id: number; readonly ok: true; readonly v: unknown; readonly mirror: KeeperMirrorWire }
   | { readonly t: "done"; readonly id: number; readonly ok: false; readonly err: ActRefusal; readonly mirror: KeeperMirrorWire }
-  | { readonly t: "mirror"; readonly mirror: KeeperMirrorWire };
+  | { readonly t: "mirror"; readonly mirror: KeeperMirrorWire }
+  /** The keeper could not open the store: its one answer to this door's open. */
+  | { readonly t: "unopened"; readonly err: ActRefusal };
 /** What the act door carries, vessel → keeper. */
 export type VesselToKeeper =
   | { readonly t: "open"; readonly idbName: string; readonly life: string }
@@ -99,7 +101,8 @@ type SessionState =
 export interface BrowserKeeperClient extends KeeperSeat {
   /** This vessel's life, as its hellos name it. */
   readonly life: string;
-  /** Settles once the keeper answered this door's open with its first mirror (the face last worn rides it, `KeeperMirror.worn`). */
+  /** Settles once the keeper answered this door's open with its first mirror (the face last worn rides it, `KeeperMirror.worn`);
+   *  rejects with the keeper's reason where the store did not open. */
   readonly opened: Promise<void>;
   /** Leave the keeper: the session closes, the seat leaves, and the custody doors on this thread run on their own (keyless). */
   dispose(): void;
@@ -126,12 +129,21 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
   };
   const post = (msg: VesselToKeeper, transfer: Transferable[] = []): void => port.postMessage(msg, transfer);
 
-  let answered!: () => void;
-  const opened = new Promise<void>((resolve) => { answered = resolve; });
+  let answered!: () => void, shut!: (why: Error) => void, unopened: Error | null = null;
+  const opened = new Promise<void>((resolve, reject) => { answered = resolve; shut = reject; });
+  opened.catch(() => {});   // whoever waits hears it; a door nobody waits on raises nothing
   port.addEventListener("message", (event: MessageEvent) => {
     const msg = event.data as KeeperToVessel | null;
     if (!msg || typeof msg !== "object") return;
     if (msg.t === "mirror") { setMirror(msg.mirror); answered(); return; }
+    if (msg.t === "unopened") {
+      // No act behind this open can land, so each one waiting, and each one after, answers the same reason.
+      unopened = actRefusalError(idbName, msg.err);
+      for (const held of acts.values()) held.reject(unopened);
+      acts.clear();
+      shut(unopened);
+      return;
+    }
     if (msg.t !== "done") return;
     const held = acts.get(msg.id);
     if (!held) return;
@@ -222,6 +234,7 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
 
   const act = <T>(name: string, args: readonly unknown[]): Promise<T> => new Promise<T>((resolve, reject) => {
     if (disposed) { reject(new PulamaRefused("pulama-keeper-left", "this vessel left its keeper")); return; }
+    if (unopened) { reject(unopened); return; }
     const id = nextAct++;
     acts.set(id, { resolve: resolve as (v: unknown) => void, reject });
     post({ t: "act", id, name, args });
@@ -231,6 +244,7 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
   const tickets = new FinalizationRegistry<string>((ticket) => { if (!disposed) post({ t: "drop", ticket }); });
   const route = (ask: unknown, ceremony: MessagePort): Promise<KeeperRoute | null> => new Promise<KeeperRoute | null>((resolve, reject) => {
     if (disposed) { ceremony.close(); reject(new PulamaRefused("pulama-keeper-left", "this vessel left its keeper")); return; }
+    if (unopened) { ceremony.close(); reject(unopened); return; }
     const id = nextAct++;
     acts.set(id, {
       resolve: (v) => {

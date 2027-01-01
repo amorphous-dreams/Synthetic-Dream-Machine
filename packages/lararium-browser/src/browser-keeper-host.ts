@@ -373,7 +373,8 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader; /**
         // A VESSEL'S OPEN lets go every route another vessel's tickets named over the same store.
         for (const [ticket, held] of routes) if (held.store === msg.idbName && held.door !== port) routes.delete(ticket);
         for (const [pass, held] of passes) if (held.store === msg.idbName && held.door !== port) passes.delete(pass);
-        void keeper.then((k) => { k.life = msg.life; k.served = report; k.doors.add(port); port.postMessage({ t: "mirror", mirror: mirrorOf(msg.idbName, k) } satisfies KeeperToVessel); });
+        void keeper.then((k) => { k.life = msg.life; k.served = report; k.doors.add(port); port.postMessage({ t: "mirror", mirror: mirrorOf(msg.idbName, k) } satisfies KeeperToVessel); },
+          (err: unknown) => { port.postMessage({ t: "unopened", err: refusalOf(err) } satisfies KeeperToVessel); });
         return;
       }
       if (!opened) return;

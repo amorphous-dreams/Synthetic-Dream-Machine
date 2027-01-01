@@ -34,6 +34,8 @@
  *       keeper's own worn record (the ordinal and its group digest, no secret), and a fresh keeper worker (the page reloaded, its
  *       place locked) answers the vessel's open with that face in its mirror, ahead of any unlock. CONTROL: a store no wear ever
  *       landed on answers none, and a record whose digest the face index no longer names at its ordinal answers none.
+ *   KW15 A STORE THAT WILL NOT OPEN SAYS WHY: the keeper's first answer carries the reason, so the vessel's open rejects with it, and
+ *       an act asked before or after that answer rejects with the same words; nothing waits unheard.
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
  */
@@ -603,5 +605,19 @@ describe("the browser keeper worker", () => {
     const third = dial(await keeperWorker(), other.idbName);
     await third.opened;
     expect(third.mirror().worn, "a stale record names no face").toBeUndefined();
+  });
+
+  it("KW15: a store that will not open says why at the open, and every act behind it hears the same reason", async () => {
+    const idbName = `kw15-${crypto.randomUUID()}`;
+    await new Promise<void>((resolve, reject) => {   // a newer build left this database at a version no keeper here opens
+      const ask = indexedDB.open(idbName, 99);
+      ask.onsuccess = () => { ask.result.close(); resolve(); };
+      ask.onerror = () => { reject(ask.error!); };
+    });
+    const client = dial(await keeperWorker(), idbName), early = client.act("face.lock", ["group-a"]).then(() => "landed", (e: Error) => e.name);
+    const open = await client.opened.then(() => null, (e: Error) => e);
+    expect(open?.name, "the browser's own reason crosses").toBe("VersionError");
+    expect(await early, "an act asked ahead of the answer hears it").toBe("VersionError");
+    await expect(client.act("face.lock", ["group-a"]), "and one asked after it").rejects.toThrow(open!.message);
   });
 });
