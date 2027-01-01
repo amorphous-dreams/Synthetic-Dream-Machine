@@ -42,7 +42,9 @@ test("a founding opens the book with one circle, and the same founding run again
 test("a making rests its page and answers that id ever after, and the book says what its person calls it", async () => {
   const { book, pages } = await founded(), made = await book.make("garden");
   expect(made).toMatchObject({ id: expect.stringMatching(/^id-/) }); expect(await book.make("garden")).toMatchObject({ id: (made as { id: string }).id, page: null });
-  expect([...await book.words()]).toEqual([[(made as { id: string }).id, "garden"]]); expect(await pages()).toHaveLength(2);
+  expect([...await book.words()]).toEqual([[(made as { id: string }).id, "garden"]]);
+  const heard: string[][] = [], stop = await book.watch((words) => { heard.push([...words.values()].sort()); });
+  await book.make("orchard"); stop(); await book.make("pond"); expect(heard, "each move heard once, and none after the stop").toEqual([["garden"], ["garden", "orchard"]]); expect(await pages()).toHaveLength(4);
 });
 test("two asks at once for one word make one wiki", async () => {
   const { book, pages } = await founded(), [a, b] = await Promise.all([book.make("garden"), book.make("garden")]);

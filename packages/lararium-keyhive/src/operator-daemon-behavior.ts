@@ -21,7 +21,7 @@ import {
   makeDraftReactor,
   makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions, VERB_SURFACE,
   makeWikiFilterReactor, canonFromTheHerm, drawnInTheHerm, makeTiddlerGetReactor, makeWikiRenderReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeTiddlerPutReactor, makeTiddlerDeleteReactor, makeTiddlerRenameReactor, makeCourseLeaveReactor, makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, makeEwerPourReactor, makeFilterWatchReactor,
-  makeOracleCastReactor, ORACLE_CALL_SEATS, makeCallReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, addressBookFor, foldedDoorArgs, type FaceWikis, statusByAddress, renderByAddress, makeMsgReactor, MSG_CALL_SEATS,
+  nameWikis, makeOracleCastReactor, ORACLE_CALL_SEATS, makeCallReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, addressBookFor, foldedDoorArgs, type FaceWikis, statusByAddress, renderByAddress, makeMsgReactor, MSG_CALL_SEATS,
   ddateVerb, makeForgeAshListReactor, FORGE_CALL_SEATS,
   makeWardAlertReactor, makeIngestAlertRail,
   makeSwitcherStateReactor, makePromoteStateReactor,
@@ -708,6 +708,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // `kh` binds late — booted before dispatch.
       // THE CONTENT VERBS NEED A FACE. Every ACTION verb mints or writes under the face's reach; a floor holds no face, so each refuses by naming the lift
       // BEFORE the cap check, the mint or any registry write. The set derives from the mesh table, never a list.
+      // EVERY ACT READS A WIKI'S WORD IN ONE PLACE, the label book of this engine; the worn face's own words reach it here, as its book moves.
+      void wornCanonHome(ctx).book?.watch((words) => { nameWikis(ctx.tw5, { slugs: [], handed: [], words }); }).then((stop) => { stops.push(stop); })
+        .catch((error: unknown) => { console.warn(`[names] the face's book opened for no label: ${String(error)}`); });
       if (daemonAuth.personaGroupId) {
         const reach: NonNullable<Parameters<typeof registerActionReactors>[1]["reach"]> = {
           repo: ctx.repo, catalogUrl: ctx.catalogUrl, faceCatalogUrl: ctx.faceCatalogUrl ?? null, floorUrl: ctx.floorUrl,

@@ -21,6 +21,7 @@
  * Every island in a book derives from its causes (a label table, a ring's group, a cabal's group) and keys by them, so it rests in
  * temp state and never syncs: two replicas holding the same causes derive the same book (causes-cross-derivations-stay).
  */
+import { spellsId } from "./place-book.js";
 import { sha256HexSync } from "./crypto.js";
 import { ISLAND_KEY_DOMAIN } from "./domains.js";
 import { nameFor, shortKey } from "./name-for.js";
@@ -414,8 +415,9 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
     if (island !== undefined) byLabel.set(`${owner}:${slug}`, island);
   }
   const byKey = new Map(islands.flatMap((i) => (i.key === null ? [] : [[i.key, i] as const])));
-  // The slug a handed wiki runs under reads back, so an answer that names one already settles; no address here prints it.
-  const bySlug = new Map(islands.filter((i) => i.group?.kind === "face").map((i) => [i.space, i] as const));
+  // The slug a handed wiki runs under reads back, so an answer that names one already settles; no address here prints it. So does the id
+  // of a wiki this reader made: a saved link carries it, whatever word they call the wiki by.
+  const bySlug = new Map(islands.filter((i) => i.group?.kind === "face" || spellsId(i.space)).map((i) => [i.space, i] as const));
   // THE PREFIXED WORD (realm-prefixes-the-crossing): `<owner>:<slug>` names the label its (owner, slug) key rests at, the word a
   // crossing lays in `place` and a door reads off `<owner>:lar://<slug>/…`; `<who>@<slug>` names the label a handle's petname
   // binds (who-at-island). Each reads the label's island; it lists no second one.

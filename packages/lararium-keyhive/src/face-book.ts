@@ -53,6 +53,8 @@ export async function openFaceBook(home: Pick<FaceHome, "stand" | "flush">, priv
 export interface FaceBook {
   make(word: string): Promise<WikiMaking>;
   words(): Promise<ReadonlyMap<string, string>>;
+  /** Hear the words, and hear them afresh whenever a page of the book moves, here or on another device. Answers the act that stops it. */
+  watch(hear: (words: ReadonlyMap<string, string>) => void): Promise<() => void>;
 }
 
 const turns = new WeakMap<object, Promise<unknown>>();
@@ -69,5 +71,12 @@ export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName:
       return turn;
     },
     words: async () => wordsOfWikis(bookOfLayer(await layerOf(home, privateName))),
+    watch: async (hear) => {
+      const layer = await layerOf(home, privateName);
+      let said = "";
+      const say = (): void => { const words = wordsOfWikis(bookOfLayer(layer)), next = JSON.stringify([...words]); if (next !== said) { said = next; hear(words); } };
+      layer.on("change", say); say();
+      return () => { layer.off("change", say); };
+    },
   };
 }

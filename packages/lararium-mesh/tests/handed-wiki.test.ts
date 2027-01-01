@@ -155,3 +155,8 @@ it("a word with capitals leads by its plain key, and one no address spells leave
   const book = islandBookOfRecords(derivedIslandLabels(["id-aaaa", "id-bbbb"], [], [], null, new Map([["id-aaaa", "Garden"], ["id-bbbb", "my songs"]])));
   expect([book.spaceOf("garden"), book.spaceOf("id-bbbb")]).toEqual(["id-aaaa", "id-bbbb"]);
 });
+
+it("a wiki's id leads to it whatever word its reader calls it, so a saved link outlives a rename", () => {
+  const id = `id-${"a".repeat(26)}`, book = (word: string) => islandBookOfRecords(derivedIslandLabels([id], [], [], null, new Map([[id, word]])));
+  expect([book("garden").spaceOf(id), book("orchard").spaceOf(id), book("garden").spaceOf(`id-${"b".repeat(26)}`)]).toEqual([id, id, null]);
+});

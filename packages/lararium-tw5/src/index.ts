@@ -263,7 +263,7 @@ export type { ResidencyHandlerOptions } from "./residency-handlers.js";
 export { makeCatalogAccessor, makeCatalogAccessorOver, findOrThrow, catalogCanonAddress } from "./catalog-accessor.js";
 export type { CatalogAccessor } from "./catalog-accessor.js";
 export { RECIPE_PLANES, effectiveRecipe, effectiveRecipeOf } from "./recipe-planes.js";
-export { recipeSlugsOf, type FaceWikis } from "./island-book-cap.js";
+export { nameWikis, recipeSlugsOf, type FaceWikis } from "./island-book-cap.js";
 export { reachSent, type ReachedWiki, type WikiDirectory } from "./wiki-directory.js";
 export type { RecipePlane, EffectiveRecipe } from "./recipe-planes.js";
 export {

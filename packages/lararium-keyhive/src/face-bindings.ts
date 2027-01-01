@@ -308,7 +308,10 @@ export function faceBindings(ports: FaceBindingPorts) {
   const wikisOfFace = async (ctx: BindingContext, handleIndex: number): Promise<FaceWikis & { readonly relation: string | null; readonly catalog: LarDoc } | null> => {
     const catalog = (await heldCatalogOf(ctx, handleIndex))?.doc() ?? null;
     const relation = daemonAuth.handleIndex === handleIndex ? daemonAuth.faceRelation : [...ports.siblings().values()].find((face) => face.handleIndex === handleIndex)?.faceRelation;
-    return catalog === null ? null : { catalog, relation: relation ?? null, handed: handedWikisOf(catalog), slugs: recipeSlugsOf(catalog.tiddlers, "catalog") };
+    if (catalog === null) return null;
+    const lit = daemonAuth.handleIndex === handleIndex ? daemonAuth : [...ports.siblings().values()].find((face) => face.handleIndex === handleIndex);
+    const words = lit?.atom && lit.faceAddressSecret ? await canonHomeAt(ctx, lit.atom.key, () => lit.faceAddressSecret).book.words().catch(() => null) : null;
+    return { catalog, relation: relation ?? null, handed: handedWikisOf(catalog), slugs: recipeSlugsOf(catalog.tiddlers, "catalog"), ...(words ? { words } : {}) };
   };
   /**
    * THE SLUG A FACE RUNS A WIKI UNDER, where another face spoke it: a slug that face's own catalog names stands; the slug of a wiki that
