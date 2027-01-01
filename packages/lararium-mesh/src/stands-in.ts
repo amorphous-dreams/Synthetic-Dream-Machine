@@ -12,10 +12,9 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
  */
 import { parseTitleList } from "./field-form.js";
-import { linksOf, livingLink, NAMES_BOOK, wordKey, type HolderLink, type PageToSave, type PlaceBook } from "./place-book.js";
+import { linksOf, livingLink, NAMES_BOOK, titleList as text, wordKey, type HolderLink, type PageToSave, type PlaceBook } from "./place-book.js";
 
 const tagsOn = (link: Pick<HolderLink, "fields">): readonly string[] => (parseTitleList(link.fields["tags"]) ?? []).map(String);
-const text = (tags: readonly string[]): string => tags.map((tag) => (/\s/.test(tag) ? `[[${tag}]]` : tag)).join(" ");
 
 /** The tag a page wears to stand in a realm. */
 export const realmTag = (realm: string): string => NAMES_BOOK + realm;

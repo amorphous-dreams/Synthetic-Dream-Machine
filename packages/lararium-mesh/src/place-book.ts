@@ -28,6 +28,7 @@
  *              on everything one face makes, so no list and no share carries it. A face's own page carries the word `face` here
  *   seed       the chance its id digests beside `found-by`: a page that fails to give its id back opens nothing
  *   made-as    the word at its making, until the first rename: two edges made as one word tell of one wish, made on two devices apart
+ *   wore       each word it went by before, as a title list: where nothing answers to one any more, it still leads here (`thing-at`)
  *   joined-to  the id that goes on for this one; the older id goes on leading there
  *   joined-by  "holder" where the holder said so; without it a matching word alone gathered them, and nobody's share follows
  *
@@ -35,15 +36,18 @@
  * both into a third whose id grows from theirs, so every device settles alike whoever hears first, and no clock decides. A renamed thing
  * wears its word by choice, and a realm serves the people who joined it: neither joins.
  *
- * The walk's shape comes from Onomancy (Ink & Switch): an edge holds an id and never a name, and a book that has not come differs from a
- * name nobody wrote.
+ * The walk runs in our fork of Onomancy (Ink & Switch, `onomancy-walk`): an edge holds an id and never a name, and a book that has not come
+ * differs from a name nobody wrote. This module says what each book answers; the walk decides what follows.
  *
  * THE BOOK READS; ITS WIKI WRITES. Each act answers the page to save, and whoever stands in that wiki saves it by the wiki's own road,
  * where fields merge one by one. So a name takes no second way into a document.
  *
- * Pure: no document, no disk, no DOM, no clock, no import, so it rides in a TiddlyWiki module as it stands.
+ * Pure: no document, no disk, no DOM, no clock, so it rides in a TiddlyWiki module as it stands.
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
  */
+import { parseTitleList } from "./field-form.js";
+import { walkBooks } from "./onomancy-walk.js";
+
 /** What a page's `joined-by` says where its holder joined the two. */
 export const JOINED_BY_HOLDER = "holder";
 /** What opens every thing's id, so no word a person writes reads as one by chance. */
@@ -81,9 +85,12 @@ export const answersFor = (link: { readonly names: ThingKind }, kind: ThingKind)
 export interface HolderLink {
   readonly title: string; readonly id: string; readonly names: ThingKind; readonly word: string;
   readonly seed?: string; readonly madeAs?: string; readonly foundBy?: string; readonly joinedTo?: string; readonly oneSpace?: true;
+  readonly wore: readonly string[];
   readonly fields: Page;
 }
 
+/** Words as one field holds them, each with a space in it bracketed. */
+export const titleList = (words: readonly string[]): string => words.map((word) => (/\s/.test(word) ? `[[${word}]]` : word)).join(" ");
 const said = (value: unknown): string | undefined => typeof value === "string" && value !== "" ? value : undefined;
 
 /**
@@ -95,7 +102,7 @@ export function linksOf(book: PlaceBook): readonly HolderLink[] {
     const id = idAt(title)!, fields = book.page(title), word = said(fields?.["caption"]) ?? "", names = fields?.["names"];
     if (!fields || !KINDS.has(names) || (title.startsWith(LISTED_BOOK) && HOLDERS_ALONE.has(names))) continue;
     const seed = said(fields["seed"]), madeAs = said(fields["made-as"]), foundBy = said(fields["found-by"]), joinedTo = said(fields["joined-to"]);
-    links.set(id, { title, id, names: names as ThingKind, word, ...(seed ? { seed } : {}), ...(madeAs ? { madeAs } : {}), ...(foundBy ? { foundBy } : {}), ...(joinedTo ? { joinedTo } : {}), ...(joinedTo && fields["joined-by"] === JOINED_BY_HOLDER ? { oneSpace: true as const } : {}), fields });
+    links.set(id, { title, id, names: names as ThingKind, word, wore: (parseTitleList(fields["wore"]) ?? []).map(String), ...(seed ? { seed } : {}), ...(madeAs ? { madeAs } : {}), ...(foundBy ? { foundBy } : {}), ...(joinedTo ? { joinedTo } : {}), ...(joinedTo && fields["joined-by"] === JOINED_BY_HOLDER ? { oneSpace: true as const } : {}), fields });
   }
   return [...links.values()];
 }
@@ -131,6 +138,9 @@ export function livingLink(links: readonly HolderLink[], id: string): HolderLink
 
 /** A word as it compares, for every reader of a name: `Kitchen` and `kitchen` name one thing, and so does `kīnā` however its keyboard writes the accents. */
 export const wordKey = (word: string): string => word.trim().normalize("NFC").toLowerCase();
+/** Every id a list of words calls `word`, by that one compare, for a reader who holds the words and no book. */
+export const idsCalled = (words: Iterable<readonly [id: string, word: string]>, word: string): readonly string[] =>
+  [...words].filter(([, said]) => wordKey(said) === wordKey(word)).map(([id]) => id);
 /** Every living thing of one kind this holder calls `word`, whatever its capitals: one as a rule, more where two things wear it, none where nothing does. */
 export const readWord = (links: readonly HolderLink[], names: ThingKind, word: string): readonly HolderLink[] =>
   links.filter((l) => answersFor(l, names) && l.word !== "" && wordKey(l.word) === wordKey(word) && livingLink(links, l.id) === l);
@@ -148,17 +158,14 @@ export type Walked =
  * rest on one, and a person told "no such name" would make the thing twice. An id points by itself; where the book knows it joined another thing, the walk follows.
  */
 export function walk(open: (route: readonly string[]) => PlaceBook | null | undefined, start: string, steps: readonly Step[]): Walked {
-  let route: readonly string[] = [start];
-  for (const [step, { names, word }] of steps.entries()) {
-    const book = open(route), links = book ? linksOf(book) : [];
-    if (!book && !spellsId(word)) return { stopped: "not-here-yet", step, route, ids: [] };
-    const ids = spellsId(word) ? [livingLink(links, word)?.id ?? word] : readWord(links, names, word).map((link) => link.id);
-    const unread = book && ids.length === 0 ? unreadIn(book) : [];
-    if (unread.length > 0) return { stopped: "unread-page", step, route, ids: unread };
-    if (ids.length !== 1) return { stopped: ids.length ? "several" : "no-such-name", step, route, ids };
-    route = [...route, ids[0]!];
-  }
-  return { route };
+  const [route, stopped, step, ids] = walkBooks(start, steps.length, (route, at) => {
+    const { names, word } = steps[at]!, book = open(route), links = book ? linksOf(book) : [];
+    if (!book && !spellsId(word)) return null;
+    const named = spellsId(word) ? [livingLink(links, word)?.id ?? word] : readWord(links, names, word).map((link) => link.id);
+    const unread = book && named.length === 0 ? unreadIn(book) : [];
+    return unread.length > 0 ? ["unread", ...unread] : ["", ...named];
+  }) as [string[], Extract<Walked, { stopped: string }>["stopped"] | undefined, number, string[]];
+  return stopped === undefined ? { route } : { stopped, step, route, ids };
 }
 
 const saves = (title: string, page: Page, turned: Readonly<Record<string, string>>): PageToSave => ({ ...page as Record<string, string>, ...turned, title });
@@ -171,8 +178,14 @@ export const nameThing = (thing: { readonly id: string; readonly seed: string; r
 export const listThing = (thing: { readonly id: string; readonly names: Exclude<ThingKind, "face" | "circle">; readonly word: string }): PageToSave =>
   saves(LISTED_BOOK + thing.id, {}, { caption: thing.word, names: thing.names });
 
-/** The page that calls a thing by another word, or null where the book names no such thing. Its id and every address that names it stand. */
+/**
+ * The page that calls a thing by another word, or null where the book names no such thing. Its id and every address that names it stand.
+ * A private page keeps the word it leaves, so an address somebody typed by word outlives the rename. A list others read keeps none.
+ */
 export function renameThing(book: PlaceBook, id: string, word: string): PageToSave | null {
   const link = livingLink(linksOf(book), id);
-  return link && saves(link.title, link.fields, { caption: word, ...(link.madeAs ? { "made-as": "" } : {}) });
+  if (!link) return null;
+  const wore = [...new Map([...link.wore, link.word].filter((one) => one !== "" && wordKey(one) !== wordKey(word)).map((one) => [wordKey(one), one])).values()];
+  const keeps = link.title.startsWith(NAMES_BOOK) && (wore.length > 0 || link.wore.length > 0);
+  return saves(link.title, link.fields, { caption: word, ...(link.madeAs ? { "made-as": "" } : {}), ...(keeps ? { wore: titleList(wore) } : {}) });
 }

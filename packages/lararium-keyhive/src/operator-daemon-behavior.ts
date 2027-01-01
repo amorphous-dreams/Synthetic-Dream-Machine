@@ -13,7 +13,7 @@
  * Meme: lar:///ha.ka.ba/lararium/keyhive/operator-daemon-behavior
  */
 
-import { wordKey } from "@lararium/mesh/place-book";
+import { idsCalled } from "@lararium/mesh/place-book";
 import { ownEntry, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
 import { repoReach } from "@lararium/mesh/repo-wear";
 import {
@@ -909,7 +909,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       };
       const bagsCalled = async (word: string, vctx: VerbContext): Promise<readonly string[]> => {
         const bags = wearsMount(vctx) ? await wornCanonHome(ctx).book?.bags().catch(() => null) : null;
-        return [...bags ?? []].filter(([, said]) => wordKey(said) === wordKey(word)).map(([id]) => id);
+        return idsCalled(bags ?? [], word);
       };
       // The worn face alone reads its names off this engine; a sibling that asks brings its own.
       const visitsNow: NonNullable<typeof faceRealmsNow>["visits"] = (vctx) => {

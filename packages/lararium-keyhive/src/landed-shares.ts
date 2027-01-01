@@ -4,6 +4,7 @@
  * THE MEMORY STAYS ON THIS DEVICE. It says which of its lines changed since it last acted, and never who sits on a lock: the
  * lock says that. It names faces of this house by key, so no face's book and no shared document takes it.
  */
+import { wordKey } from "@lararium/mesh/place-book";
 import { mutableLarRecord } from "@lararium/mesh/base-doc";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { LandedSeats, LandedShare } from "./share-apply.js";
@@ -52,7 +53,7 @@ export function sharesToEnd(typed: readonly string[], inFile: readonly string[],
   for (const one of typed) {
     const key = words.keyOf(one);
     if (inFile.includes(key)) { ends.push(key); continue; }
-    const met = [...landed].filter(([share, { line, entry }]) => line && (kind === undefined || entry.kind === kind) && (share === one || share === key || words.said(share) === one || (!one.includes("/") && word(words.said(share)).toLowerCase() === one.toLowerCase())));
+    const met = [...landed].filter(([share, { line, entry }]) => line && (kind === undefined || entry.kind === kind) && (share === one || share === key || words.said(share) === one || (!one.includes("/") && wordKey(word(words.said(share))) === wordKey(one))));
     const seating = met.filter(([, { seats, torn }]) => seats.size > 0 || torn), [first, ...more] = seating.length > 0 ? seating : met.slice(0, 1);
     if (more.length > 0) among.push(...seating.map(([share]) => words.said(share))); else if (first) ends.push(first[0]);
   }

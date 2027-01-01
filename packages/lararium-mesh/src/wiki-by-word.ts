@@ -15,7 +15,7 @@
 import { isHouseCanonBag } from "./house-canon.js";
 import { DAEMON_WIKI_SLUG, isPlaceWiki } from "./wiki-recipe.js";
 import { bagUri, wikiUri } from "./lar-uris.js";
-import { answersFor, comeBook, spellsId, linksOf, livingLink, nameThing, walk, type PageToSave, type PlaceBook } from "./place-book.js";
+import { answersFor, idsCalled, comeBook, spellsId, linksOf, livingLink, nameThing, walk, type PageToSave, type PlaceBook } from "./place-book.js";
 import { realmTag } from "./stands-in.js";
 import { VerbRefusal } from "./verb-refusal.js";
 import { mintFace, mintThing, ownFace } from "./thing-id.js";
@@ -66,7 +66,7 @@ export interface WikiListed { readonly slug: string; readonly called?: string }
  */
 export function wikiInSetting(said: string, wikis: readonly WikiListed[]): string {
   if (houseWiki(said) || wikis.some((wiki) => wiki.slug === said)) return said;
-  const ids = wikis.filter((wiki) => wiki.called?.toLowerCase() === said.toLowerCase()).map((wiki) => wiki.slug);
+  const ids = idsCalled(wikis.flatMap(({ slug, called }) => called === undefined ? [] : [[slug, called] as const]), said);
   if (ids.length > 1) throw new VerbRefusal("address-word-shared", `address-word-shared: this face holds ${ids.length} wikis it calls ${said}; name one by its id: ${ids.join(" · ")}`);
   return ids[0] ?? said;
 }

@@ -12,7 +12,7 @@
  */
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { parseShareFilter, shareEntryKey, shareFilterOf, type ShareEntry } from "@lararium/mesh/share-config";
-import { spellsId } from "@lararium/mesh/place-book";
+import { idsCalled, spellsId } from "@lararium/mesh/place-book";
 
 /** One lit face's own words for the wikis they made, by id (`FaceBook.words`). */
 export interface MakerWords {
@@ -28,7 +28,7 @@ export interface MakerWords {
 
 /** The one wiki a maker's word names; null where their book holds none, or two. */
 export const idOfWord = (words: ReadonlyMap<string, string>, word: string): string | null => {
-  const ids = [...words].filter(([, said]) => said.toLowerCase() === word.toLowerCase()).map(([id]) => id);
+  const ids = idsCalled(words, word);
   return ids.length === 1 ? ids[0]! : null;
 };
 
@@ -64,7 +64,7 @@ export function sharesById(entries: readonly ShareEntry[], makers: readonly Make
   const turned = entries.map((entry): ShareEntry => {
     if (spellsId(entry.slug)) return entry;
     // A bag's word means the maker's own bag of that word, else the bag their wiki of that word keeps its pages in.
-    const wornByBag = (maker: MakerWords): boolean => entry.wiki === undefined ? [...maker.bags?.values() ?? []].some((said) => said.toLowerCase() === entry.slug.toLowerCase()) : maker.bags?.has(entry.wiki) === true;
+    const wornByBag = (maker: MakerWords): boolean => entry.wiki === undefined ? idsCalled(maker.bags ?? [], entry.slug).length > 0 : maker.bags?.has(entry.wiki) === true;
     const wordsOf = (maker: MakerWords): ReadonlyMap<string, string> => entry.kind === "bag" && wornByBag(maker) ? maker.bags! : maker.words;
     const asked = entry.owner ? makers.filter((maker) => maker.key === entry.owner) : makers;
     const ids = entry.wiki === undefined ? [...new Set(asked.flatMap((maker) => idOfWord(wordsOf(maker), entry.slug) ?? []))] : [one.get(entry.wiki) ?? entry.wiki];
