@@ -33,6 +33,7 @@ import { yieldToHost } from "@lararium/mesh/host-task";
 import { INGEST_WAVE_LIMITS, INGEST_WAVE_OVER_BUDGET, RECORD_OBJECTS, ingestCarrierWeight } from "@lararium/mesh/ingest-wave-budget";
 import { canonicalizeCarrierText } from "@lararium/tw5/carrier-canonical";
 import { SyncedTree, syncedTreeKey, syncedTreeDir } from "./synced-tree.js";
+import type { WikiAtPlace } from "./face-realm-folders.js";
 import { bagsFileToUri, carrierBaseRelPath, houseIgnored, isViewStateTitle, isAtomicTemp, siteFileToTitle, facePlaneOf, facePlaneSiteDir, facePrivateFolders, facePrivatePlaceOf, facePrivateRel, type FacePrivatePlace, FACES_PROJECTION_DIR, FACE_PLANES, REALMS_PROJECTION_DIR, REALM_PLANES, TEMP_LAYER_DIR, type FacePlane, type FileSiting } from "./bag-paths.js";
 import { larProjectionCheckpointDir } from "./vessel-paths.js";
 import { KAPAE_EXT, readKapaeShadow } from "./kapae-shadow.js";
@@ -1679,11 +1680,9 @@ export interface PoolIngestOptions {
    * personal-layer file takes the shore's look.
    */
   readonly personal?: (slug: string) => PersonalPorts;
-  /** The realm folder that holds a wiki's private layers (`face-realm-folders.ts`). One folder answers a layer: a file under another
-   *  realm's folder pours nothing and names itself. */
-  readonly realmOf?: (slug: string) => string | null;
-  /** The name a wiki runs under, by its folder's word (`folder-marks.ts`); absent, the word itself. */
-  readonly runs?: (word: string) => string;
+  /** The wiki a private folder's place leads back to (`face-realm-folders.ts`); absent, the folder's word names it. One folder answers a
+   *  layer: a file under another realm's folder pours nothing and names itself. */
+  readonly wikiAt?: (at: FacePrivatePlace) => WikiAtPlace;
   readonly log?: (line: string) => void;
 }
 
@@ -1910,11 +1909,11 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
   // EACH PRIVATE LAYER POURS IN ITS OWN WIKI'S ISLAND: `<realm>/wikis/<slug>/personal/` lands in that wiki's personal
   // layer, so an unfinished edit resting there comes back to the editor as a page does (its `draft.of` and `draft.title` ride as fields), its vanished
   // carriers kept per slug, and what it owes goes to that wiki's own shore.
-  const runs = (word: string): string => o.runs?.(word) ?? word;
   const privateMemory = new Map<string, FolderMemory>();
   const placeOf = new Map<string, FacePrivatePlace>();
-  const privateWave = (at: FacePrivatePlace, touched: readonly string[]): Promise<FolderWaveReading> => {
-    const slug = runs(at.slug), rel = facePrivateRel(at);
+  const wikiAt = (at: FacePrivatePlace): WikiAtPlace => o.wikiAt?.(at) ?? { slug: at.slug };
+  const privateWave = (at: FacePrivatePlace, slug: string, touched: readonly string[]): Promise<FolderWaveReading> => {
+    const rel = facePrivateRel(at);
     const ports = o.personal!(slug);
     const memory = privateMemory.get(rel) ?? folderMemory();
     privateMemory.set(rel, memory);
@@ -1938,8 +1937,8 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
       if (wave !== null && bag !== undefined) { const list = byPlane.get(wave) ?? []; list.push(file); byPlane.set(wave, list); continue; }
       const own = facePrivatePlaceOf(rel.join("/"));
       if (own !== null && poursBack(own) && rel.length > 4 && o.personal !== undefined) {
-        const holds = o.realmOf?.(own.slug) ?? own.realm;
-        if (holds !== own.realm) { log(`${rel.join("/")} waits: the realm "${holds}" holds the wiki "${own.slug}", and one folder answers a layer`); continue; }
+        const wiki = wikiAt(own);
+        if ("heldBy" in wiki) { log(`${rel.join("/")} waits: the realm "${wiki.heldBy}" holds the wiki "${own.slug}", and one folder answers a layer`); continue; }
         const key = facePrivateRel(own), wave = byPlace.get(key) ?? { at: own, files: [] }; wave.files.push(file); byPlace.set(key, wave); placeOf.set(key, own); continue;
       }
       // No daemon layer takes this plane: the shore's look, as a title, or whole where the file left (it states no title).
@@ -1970,11 +1969,12 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
         log(`${folder} waits, its files whole on the disk: no wiki "${slug}" stands for this face yet`);
       };
       try {
-        const r = await privateWave(at, list);
+        const wiki = wikiAt(at), runs = "slug" in wiki ? wiki.slug : slug;
+        const r = await privateWave(at, runs, list);
         const refused = r.pour.waveRefused;
         if (refused !== undefined && (refused.reason === "no-such-bag" || NO_WIKI_STANDS.test(refused.why))) { waits(refused.why); continue; }
         for (const file of list) waiting.get(slug)?.delete(file);
-        const wikiSense = o.personal!(runs(slug)).sense;
+        const wikiSense = o.personal!(runs).sense;
         if (whole || r.vanishedNow) await wikiSense();
         else if (r.sense.length > 0) await wikiSense([...new Set(r.sense)]);
         pour = joinPours(pour, r.pour);

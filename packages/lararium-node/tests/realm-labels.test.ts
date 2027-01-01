@@ -23,10 +23,11 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  ensureRealmLabel, findRealmLabel, healOwnWikis, markWikiFounded, moveWikiToRealm, nameRealm, renameWikiOwner, wikiOwnerOf, placeInRealm, readRealmLabels, realmLabelPath, realmPlacement, RealmRefused, REALM_LABEL_SCHEMA, realmMoveWaits, settleRealmMoves,
+  ensureRealmLabel, findRealmLabel, healOwnWikis, markWikiFounded, moveWikiToRealm, nameRealm, wikiOwnerOf, placeInRealm, readRealmLabels, realmLabelPath, realmPlacement, RealmRefused, REALM_LABEL_SCHEMA, realmMoveWaits, settleRealmMoves,
 } from "../src/realm-labels.js";
 import { carrierHash } from "@lararium/mesh/crypto";
-import { SyncedTree } from "../src/synced-tree.js";
+import { writeFaceLabel } from "../src/face-labels.js";
+import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 import { realmRoot, REALMS_PROJECTION_DIR } from "../src/bag-paths.js";
 
 let p: string;
@@ -54,16 +55,24 @@ describe("the realm label", () => {
     expect(readRealmLabels(p)[0]!.realms).toEqual([{ slug: "notes" }, { slug: "works" }]);
   });
 
-  test("RL1b the label names the face that founded a wiki, and a regroup or a new face name carries it; a place wiki names none", () => {
-    expect(markWikiFounded(p, "notes", "Heron")).toBe(true);
-    expect(markWikiFounded(p, "notes", "Heron")).toBe(false);
-    expect(wikiOwnerOf(p, "notes")).toBe("Heron");
+  test("RED RL1b the label keeps its founder's relation, so a name turned on any device carries it; a place wiki, and a face with no label here, name none", () => {
+    const relation = "1b1b1b1b-0000-4000-8000-000000000001", heron = { folder: "Heron" };
+    expect(markWikiFounded(p, "notes", heron), "no label tells whose card this name means").toBe(false);
+    writeFaceLabel({ relation, petname: "Heron", handleIndex: 0 }, p);
+    expect([markWikiFounded(p, "notes", heron), markWikiFounded(p, "notes", heron), wikiOwnerOf(p, "notes")]).toEqual([true, false, "Heron"]);
     nameRealm(p, "Garden"); placeInRealm(p, "Garden", { slug: "notes" });
-    expect(findRealmLabel(p, "Garden")!.realms).toEqual([{ slug: "notes", owner: "Heron" }]);
-    renameWikiOwner(p, "Heron", "Egret");
-    expect(wikiOwnerOf(p, "notes")).toBe("Egret");
-    expect(markWikiFounded(p, "herm", "Heron")).toBe(false);
-    expect(wikiOwnerOf(p, "herm")).toBeUndefined();
+    expect(findRealmLabel(p, "Garden")!.realms).toEqual([{ slug: "notes", owner: relation }]);
+    writeFaceLabel({ relation, petname: "Moth", handleIndex: 0 }, p);
+    expect(wikiOwnerOf(p, "notes"), "the face label alone moved, as it does when another device turned the name").toBe("Moth");
+    expect([markWikiFounded(p, "herm", { folder: "Moth" }), wikiOwnerOf(p, "herm")]).toEqual([false, undefined]);
+  });
+
+  test("RL1c a person's next card of the same name takes up what their former card founded", () => {
+    const [former, next] = ["1b1b1b1b-0000-4000-8000-000000000001", "2b2b2b2b-0000-4000-8000-000000000002"];
+    writeFaceLabel({ relation: former!, petname: "Heron", handleIndex: 0 }, p); markWikiFounded(p, "notes", { folder: "Heron" });
+    writeFaceLabel({ relation: next!, petname: "Heron", handleIndex: 0 }, p);
+    expect(wikiOwnerOf(p, "notes")).toBe("Heron");
+    expect(markWikiFounded(p, "notes", { folder: "Heron", relation: next! })).toBe(true); expect(findRealmLabel(p, "notes")!.realms).toEqual([{ slug: "notes", owner: next }]);
   });
 
   test("RL2 the pet-name rule refuses by name", () => {
@@ -101,6 +110,19 @@ describe("the realm label", () => {
     expect(code(() => placeInRealm(p, "Forge", { slug: "daemon" }))).toBe("realm-slug-private");
   });
 
+  test("RED RL3e a folder whose agreements will not all come along stays where it stood, and the answer names it", () => {
+    nameRealm(p, "Garden"); placeInRealm(p, "Garden", { slug: "notes" });
+    const from = join(p, "realms", "Garden", "wikis", "notes"), at = join(from, "Leaf.tid");
+    mkdirSync(from, { recursive: true }); writeFileSync(at, "title: Leaf\n\nmoss");
+    const tree = new SyncedTree(null);
+    tree.set(syncedTreeKey("lar:///ha.ka.ba/wikis/notes/working", "Leaf"), at, "a");
+    const move = tree.movePaths.bind(tree);
+    tree.movePaths = (one, other) => one === from ? 0 : move(one, other);
+    nameRealm(p, "Forge"); placeInRealm(p, "Forge", { slug: "notes" });
+    const settled = settleRealmMoves(p, tree);
+    expect([settled.moved, existsSync(at)]).toEqual([[], true]);
+    expect(settled.held.join()).toMatch(/agreed file/);
+  });
   test("RL3d what the house last agreed with a file follows its folder, for one wiki moved and for a realm renamed whole", () => {
     const tree = new SyncedTree(null), at = (realm: string): string => join(realmRoot(p, realm), "wikis", "notes", "a.tid"), agreed = carrierHash("the words both sides held");
     nameRealm(p, "Garden"); nameRealm(p, "Forge"); placeInRealm(p, "Garden", { slug: "notes" });
