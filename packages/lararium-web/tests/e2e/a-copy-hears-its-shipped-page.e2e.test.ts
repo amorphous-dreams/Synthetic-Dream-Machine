@@ -2,8 +2,9 @@
  * e2e/a-copy-hears-its-shipped-page — THE SHIPPED PAGE MOVES UNDER A PERSON'S COPY, walked in a real Chromium on a scratch profile. The preview
  * serves a scratch copy of the genesis; the walk then serves a second cut whose two pages differ, the page offers that canon, the person takes
  * it, and the note above each copy offers its three presses: see what differs, keep yours, use the shipped page.
+ * The page wears no face, so it stands the herm: canon stacks there alone, and an edit to a canon page rests there.
  *
- * `LAR_GENESIS` names the genesis the page founds on, and `LAR_GENESIS_MOVED` the later cut whose two pages differ.
+ * The page founds on the checkout's own genesis. `LAR_GENESIS_MOVED` names a later release whose two pages differ; tools/page-walks.sh cuts it.
  */
 import assert from "node:assert/strict";
 import { type ChildProcess, execFileSync } from "node:child_process";
@@ -68,8 +69,8 @@ beforeAll(async () => {
   if (SHOTS) mkdirSync(SHOTS, { recursive: true });
   walkOut = mkdtempSync(resolve(tmpdir(), "lar-fork-walk-"));
   serving = resolve(walkOut, "genesis");
-  assert.ok(process.env["LAR_GENESIS"] && process.env["LAR_GENESIS_MOVED"], "both cuts stand named");
-  cpSync(process.env["LAR_GENESIS"]!, serving, { recursive: true });
+  assert.ok(process.env["LAR_GENESIS_MOVED"], "the later release stands named");
+  cpSync(resolve(root, "genesis"), serving, { recursive: true });
   process.env["LAR_GENESIS"] = serving;
   execFileSync(process.execPath, [vite, "build", "--outDir", resolve(walkOut, "page"), "--emptyOutDir"], { cwd: resolve(root, "packages/lararium-web"), stdio: "ignore" });
   const stand = await standPreview(resolve(walkOut, "page"));
@@ -79,8 +80,6 @@ beforeAll(async () => {
   await armTestCustody(context, "a-copy-hears-its-shipped-page");
   one = await context.newPage(); hear(one);
   await one.goto(baseUrl);
-  await stood(one);
-  await Promise.all([one.waitForEvent("load", { timeout: LIMIT }), one.evaluate(() => (window as unknown as Tw).lares.foundFace("gecko"))]);
   await stood(one);
 });
 afterAll(async () => {
