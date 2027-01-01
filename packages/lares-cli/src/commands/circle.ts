@@ -1,38 +1,26 @@
 /**
- * `lares circle {add <nym> to=<circle> | remove <nym> to=<circle> | list [to=<circle>]}` — the FOLLOW
- * VERB, the operator's door to the INVERSION-OF-CONTROL social graph. "Adding to a circle IS the follow"
- * (social-seed): this command edits the LOCAL private graph and NOTHING crosses the wire.
+ * `lares circle {add [<nym>] to=<circle> | remove <nym> to=<circle> | list [to=<circle>]}` — who I follow, typed.
  *
- *   add <nym> to=<circle> [petname=<label>] [card=<file>]
- *                        recognise the nym (already-known, or TOFU-admit a carried self-certifying card),
- *                        optionally set its PRIVATE local label, and add it to the circle — one gesture over
- *                        the three LOCAL stores (handle-book · petname · circle).
- *   remove <nym> to=<circle>   drop the nym from the circle (unfollow; the handle-book memory stays).
- *   list [to=<circle>]         the private follow-view — nyms under the recogniser's OWN names (petname +
- *                                last-seen glamour). No to= lists every circle.
+ * Who I know rests in my face's own names book: one page for each person, tagged with the circles I put them in, and it travels to each device
+ * of that face and to nobody else. The house writes it (`circle-add`, `circle-remove`, `circle-list`); this command carries the words.
  *
- * NEVER A FEDERATED WRITE. This drives `composeFollow` over the circles-backed CircleStore (the FOLLOW-GRAPH
- * daemon verbs — circle-add/circle-remove/circle-list — over the sovereign circles doc) + the LOCAL handle-
- * book (the recogniser's private memory, a 0o600 file under the identity home). The membership rides the circles doc,
- * a PRIVATE bag the self-slot FLEET-syncs same-operator (a follow lands on ALL the operator's own devices) and
- * NEVER federates to a stranger. No board, announce, or crossroads shore is reachable here, so a follow leaves
- * NO central trace. Publishing a public glamour stays a SEPARATE, deliberate act (`lares persona` + a who-face
- * publish), never fired here. The default circle is `following` (the primary system circle seedCirclesDoc plants).
+ *   add [<nym>] to=<circle> [petname=<word>] [card=<carriage>]
+ *                        put them in a circle, made where none goes by that word. `card=` carries their signed card: a file, `@<file>`, `-` for
+ *                        stdin, or a `#card=` token; with a card the nym may stay off the line.
+ *   remove <nym> to=<circle>   take them out of it; their page, my word for them and my notes stay.
+ *   list [to=<circle>]         each circle with its people: my word for them, and the public name they go by today.
  *
- * Fail-closed: following an UNMET nym with no `card=` REFUSES (you cannot name-into-a-circle a handle you
- * have never met) — carry its self-certifying HandleCard to admit it first. Recognition stays CLIENT-side
- * (the local handle-book) ahead of the circles membership write; the handle-book co-move is the open fork.
+ * SOMEBODY WHOSE CARD HAS NOT COME still gets a page, and the line says no card has come yet. Their lasting id grows from their name's first
+ * signed act, so a card that comes later proves itself against it or never counts.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/membership-doctrine#/the-two-stacks
  */
 
 import { readFileSync } from "node:fs";
-import { composeFollow, composeUnfollow, listFollows, FollowRefused } from "@lararium/mesh/compose-follow";
-import { type HandleCard } from "@lararium/mesh/handle-card";
+import type { HandleCard } from "@lararium/mesh/handle-card";
 import { parseHandleCardCarriage } from "../handle-carriage.js";
-import { bookFace, faceRootKey, loadHandleBook, saveHandleBook } from "../sealed-records.js";
-import { actingFace } from "../face-option.js";
-import { makeDaemonCircleStore } from "../daemon-circle-store.js";
+import { runVerb } from "../verb-call.js";
+import { summaryOutput } from "../verb-result.js";
 import { vesselDid } from "../env.js";
 import { emit, exitFor, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
@@ -42,28 +30,34 @@ import { CIRCLE_VERBS } from "../door-verbs.js";
 
 class UsageError extends Error {}
 
-/** The system circles seedCirclesDoc plants — the follow lands in one of these unless the operator names another. */
+/** The circle a follow lands in where the line names none. */
 const DEFAULT_CIRCLE = "following";
+const option = (args: ParsedArgs, name: string): string => typeof args.options[name] === "string" ? args.options[name].trim() : "";
+const circleOf = (args: ParsedArgs): string => option(args, "to") || DEFAULT_CIRCLE;
 
 function usage(args: ParsedArgs, typed?: string): number {
   return refuseUsage(args, "circle", helpLines("circle"), typed ? `unknown sub-verb "${typed}"` : undefined);
 }
 
-/** Read the `to=<circle>` option, defaulting to the primary follow circle. */
-function circleOf(args: ParsedArgs): string {
-  const to = typeof args.options["to"] === "string" ? args.options["to"].trim() : "";
-  return to.length > 0 ? to : DEFAULT_CIRCLE;
+/** A carried card off `card=`: a `#card=` token on the line, `-` for stdin, or a file (`@` optional) that holds its JSON or its token. */
+function carriedCard(raw: string): HandleCard {
+  let text = raw;
+  if (!raw.includes("#card=")) {
+    try { text = readFileSync(raw === "-" ? 0 : raw.replace(/^@/, ""), "utf8"); }
+    catch (err) { throw new UsageError(`cannot read card= "${raw}": ${err instanceof Error ? err.message : String(err)}`); }
+  }
+  let card: HandleCard | null = null;
+  try { card = JSON.parse(text) as HandleCard; } catch { card = parseHandleCardCarriage(text); }
+  if (card === null || typeof card !== "object" || typeof card.nym !== "string") throw new UsageError("card= carries no signed card that reads; ask them for it again");
+  return card;
 }
 
-/** Load + parse a carried HandleCard JSON file — the self-certifying card that TOFU-admits an unmet nym. */
-function readCardFile(path: string): HandleCard {
-  let raw: string;
-  try { raw = readFileSync(path, "utf8"); }
-  catch (err) { throw new UsageError(`cannot read card= file "${path}": ${err instanceof Error ? err.message : String(err)}`); }
-  try { return JSON.parse(raw) as HandleCard; }
-  catch { throw new UsageError(`card= file "${path}" holds no JSON that parses`); }
+/** One ask of the house, and what it answered. A refusal keeps the house's own words. */
+async function asked(verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const r = await runVerb(verb, args, await vesselDid());
+  if (r.status === "error") throw new Error(r.errorMessage ?? `${verb} failed`);
+  return summaryOutput(r) ?? {};
 }
-
 
 export async function cmdCircle(args: ParsedArgs): Promise<number> {
   const sub = args.positional[0];
@@ -72,7 +66,6 @@ export async function cmdCircle(args: ParsedArgs): Promise<number> {
     const v = sub as (typeof CIRCLE_VERBS)[number];
     switch (v) {
       case "add":    return await circleAdd(args);
-      case "card":   return await circleCard(args);
       case "remove": return await circleRemove(args);
       case "list":   return await circleList(args);
       default:
@@ -87,93 +80,26 @@ export async function cmdCircle(args: ParsedArgs): Promise<number> {
   }
 }
 
+/** What a card's reading says to a person. */
+const heardLine = (heard: unknown, word: unknown): string =>
+  heard === "stands" ? `they go by "${String(word)}" in public today.`
+    : heard === "burned" ? "they ended their public name."
+      : heard === "unheard" ? "no card of theirs has come yet; their name shows here once one does."
+        : "a card of theirs came, and nothing here proves it yet.";
+
 async function circleAdd(args: ParsedArgs): Promise<number> {
-  const nym = args.positional[1];
-  if (!nym) throw new UsageError("add needs a nym (e.g. `lares circle add <handle-id> to=following`)");
-  const circleId = circleOf(args);
-  const petname  = typeof args.options["petname"] === "string" ? args.options["petname"].trim() : undefined;
-  const cardPath = typeof args.options["card"] === "string" ? args.options["card"] : undefined;
-  const card     = cardPath ? readCardFile(cardPath) : undefined;
-
-  const circles = makeDaemonCircleStore(await vesselDid());
-  const face    = await bookFace(await actingFace());
-  const book    = await loadHandleBook(face);
-  const by      = await faceRootKey(face);
-
-  let result;
-  try {
-    result = await composeFollow({
-      book, circles, nym, circleId,
-      ...(by ? { by } : {}),
-      ...(petname && petname.length > 0 ? { petname } : {}),
-      ...(card ? { card } : {}),
-    });
-  } catch (err) {
-    if (err instanceof FollowRefused) throw new UsageError(err.message);   // fail-closed → clean usage error
-    throw err;
-  }
-  await saveHandleBook(face, book);   // persist the recogniser's memory (a card ingest / petname landed on it)
-
+  const carried = option(args, "card"), card = carried === "" ? undefined : carriedCard(carried);
+  const nym = args.positional[1] ?? card?.nym, petname = option(args, "petname");
+  if (!nym) throw new UsageError("add needs somebody: `lares circle add <nym> to=following`, or `card=<their card>`");
+  const said = await asked("circle-add", { circle: circleOf(args), nym, ...(petname === "" ? {} : { petname }), ...(card ? { card } : {}) });
   emit(args, {
     ok: true,
-    data: { nym: result.nym, circle: result.circleId, recognized: result.recognized, petname: result.petname, federated: result.federated },
+    data: { nym, circle: said["circle"], added: said["added"], heard: said["heard"], word: said["word"] ?? null, petname: petname || null, federated: false },
     human: () => {
-      console.log(`followed ${result.petname ? `"${result.petname}"` : nym.slice(0, 16) + "…"} into circle "${result.circleId}".`);
-      console.log(`  the follow is PRIVATE and LOCAL — nothing reached the crossroads plane (no central trace).`);
-      if (!result.petname) console.log(`  name it for yourself with petname='<label>' (private; never federates).`);
-    },
-  });
-  return 0;
-}
-
-/** Read the carriage argument for `circle card`: a bare string, `@<path>` (a file), or `-` (stdin). The bytes
- *  ride verbatim to the decoder, which shapes them; the handle-book verifies. WITHHOLD-not-forge: a read fault
- *  reads as a usage error, never a crash. */
-function readCarriageArg(raw: string): string {
-  if (raw === "-") {
-    try { return readFileSync(0, "utf8"); }   // fd 0 = stdin (a piped paste)
-    catch (err) { throw new UsageError(`cannot read the carriage from stdin: ${err instanceof Error ? err.message : String(err)}`); }
-  }
-  if (raw.startsWith("@")) {
-    const path = raw.slice(1);
-    try { return readFileSync(path, "utf8"); }
-    catch (err) { throw new UsageError(`cannot read the carriage file "${path}": ${err instanceof Error ? err.message : String(err)}`); }
-  }
-  return raw;
-}
-
-/**
- * `lares circle card <carriage | @file | ->` — the CARD-ARRIVAL front door. Decode a carried, self-certifying
- * HandleCard (a paste, a QR scan, a `#card=…` URL fragment, or stdin) and INGEST it into the local handle-book
- * (TOFU / monotone reader rule). A pure LOCAL recognition write — nothing crosses the wire. Afterward the nym is
- * KNOWN, so `lares circle add <nym> to=<circle>` follows it WITHOUT carrying `card=`.
- *
- * Fail-closed: a garbled / absent / wrong-domain carriage refuses (the card did not arrive — re-carry it); a card
- * whose signature or lineage the book rejects refuses with the book's named verdict. Neither ever half-admits.
- */
-async function circleCard(args: ParsedArgs): Promise<number> {
-  const raw = args.positional[1];
-  if (!raw) throw new UsageError("card needs a carriage (e.g. `lares circle card '#card=<base64url>'`, `@card.txt`, or `-` for stdin)");
-  const card = parseHandleCardCarriage(readCarriageArg(raw));
-  if (!card) throw new UsageError("no self-certifying HandleCard in the carriage — the card did not arrive (re-carry a `#card=<base64url>` token).");
-
-  const face    = await bookFace(await actingFace());
-  const book    = await loadHandleBook(face);
-  const verdict = await book.ingest(card, undefined, await faceRootKey(face));
-  if (!verdict.ok) throw new UsageError(`handle-card refused (${verdict.reject}) — the book holds this nym to its own lineage (anti-rollback / anti-fork).`);
-  await saveHandleBook(face, book);   // persist the recogniser's memory — the nym is now known, ready to follow
-
-  const rec = book.get(card.nym);
-  emit(args, {
-    ok: true,
-    data: {
-      nym: card.nym, actCid: card.actCid, parents: [...card.parents],
-      glamour: card.glamour ?? null, petname: rec?.petname ?? null, recognized: true,
-    },
-    human: () => {
-      console.log(`admitted ${card.glamour ? `"${card.glamour}" ` : ""}${card.nym.slice(0, 16)}… into the handle-book (act ${card.actCid.slice(0, 16)}…, ${card.parents.length} parent(s), TOFU).`);
-      console.log(`  now follow it locally:  lares circle add ${card.nym} to=${DEFAULT_CIRCLE}`);
-      console.log(`  the admission is PRIVATE and LOCAL — nothing reached the wire.`);
+      const who = petname ? `"${petname}"` : said["word"] ? `"${String(said["word"])}"` : `${nym.slice(0, 16)}…`;
+      console.log(said["added"] === false ? `${who} already stands in "${String(said["circle"])}"; nothing moved.` : `${who} stands in your circle "${String(said["circle"])}".`);
+      console.log(`  ${heardLine(said["heard"], said["word"])}`);
+      console.log("  only your own devices hold this.");
     },
   });
   return 0;
@@ -181,43 +107,33 @@ async function circleCard(args: ParsedArgs): Promise<number> {
 
 async function circleRemove(args: ParsedArgs): Promise<number> {
   const nym = args.positional[1];
-  if (!nym) throw new UsageError("remove needs a nym (e.g. `lares circle remove <handle-id> to=following`)");
-  const circleId = circleOf(args);
-  const result = await composeUnfollow({ circles: makeDaemonCircleStore(await vesselDid()), nym, circleId });
+  if (!nym) throw new UsageError("remove needs a nym (e.g. `lares circle remove <nym> to=following`)");
+  const said = await asked("circle-remove", { circle: circleOf(args), nym }), stands = Array.isArray(said["stands"]) ? said["stands"] as string[] : [];
   emit(args, {
     ok: true,
-    data: { nym: result.nym, circle: result.circleId, federated: result.federated },
-    human: () => console.log(`unfollowed ${nym.slice(0, 16)}… from circle "${result.circleId}" (local; no trace).`),
+    data: { nym, circle: said["circle"], removed: said["removed"], stands, federated: false },
+    human: () => {
+      console.log(said["removed"] === false ? `${nym.slice(0, 16)}… stood in no "${String(said["circle"])}"; nothing moved.` : `${nym.slice(0, 16)}… left your circle "${String(said["circle"])}".`);
+      console.log(stands.length > 0 ? `  they stand in: ${stands.join(", ")}.` : "  they stand in none of your circles now; their page and your notes stay.");
+    },
   });
   return 0;
 }
 
+interface ListedPerson { readonly nym: string; readonly petname?: string | null; readonly word?: string }
 async function circleList(args: ParsedArgs): Promise<number> {
-  const circles = makeDaemonCircleStore(await vesselDid());
-  const face    = await bookFace(await actingFace());
-  const book    = await loadHandleBook(face);
-  const to      = typeof args.options["to"] === "string" ? args.options["to"].trim() : "";
-  const circleIds = to.length > 0 ? [to] : [...await circles.circles()];
-
-  const entries = await Promise.all(
-    circleIds.map(async (circleId) => ({ circleId, follows: await listFollows(book, circles, circleId) })),
-  );
-
+  const to = option(args, "to"), said = await asked("circle-list", to === "" ? {} : { circle: to });
+  const circles = (to === "" ? said["circles"] ?? [] : [{ circle: to, people: said["people"] ?? [] }]) as { circle: string; people: ListedPerson[] }[];
   emit(args, {
     ok: true,
-    data: { circles: entries },
+    data: { circles },
     human: () => {
-      if (entries.length === 0 || entries.every((r) => r.follows.length === 0)) {
-        console.log("no follows yet — add one with `lares circle add <nym> card=<card.json> to=following`.");
-        return;
+      if (circles.every(({ people }) => people.length === 0)) { console.log("nobody in your circles yet; put somebody in with `lares circle add <nym> to=following`."); return; }
+      for (const { circle, people } of circles) {
+        if (people.length === 0) continue;
+        console.log(`${circle} (${people.length}):`);
+        for (const one of people) console.log(`  ${[one.petname, one.word ? `goes by "${one.word}"` : null, `${one.nym.slice(0, 16)}…`].filter(Boolean).join(" · ")}`);
       }
-      for (const { circleId, follows } of entries) {
-        console.log(`circle "${circleId}" (${follows.length}):`);
-        for (const f of follows) {
-          console.log(`  ${f.petname ?? "(unnamed)"}  ${f.glamour ? `~ "${f.glamour}"` : ""}  ${f.nym.slice(0, 16)}…`);
-        }
-      }
-      console.log("  (the follow-graph is PRIVATE; only a glamour you deliberately publish ever federates.)");
     },
   });
   return 0;

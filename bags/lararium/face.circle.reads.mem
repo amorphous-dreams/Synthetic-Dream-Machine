@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "read the private follow-view under the face's own names"
+role      = "read my circles and who stands in them, under my own words"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///face.circle.reads"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -14,9 +14,9 @@ uri-path  = "face.circle.reads"
 
 <<~ ahu slot=`#/head`>>
 
-! face.circle.reads ~ the follow-view: nyms under the recogniser's own names
+! face.circle.reads ~ my circles and who stands in them
 
-`lares circle list [to=<circle>]` reads the private follow-view: each nym under the recogniser's own petname and its last-seen glamour. With no `to=` it lists every circle.
+`lares circle list [to=<circle>]` reads the worn face's own names book: each person under my own word for them, with the public name they go by today where a signed card proves it here. With no `to=` it lists every circle. Somebody under a block counts in no other circle.
 
 <<~/ahu>>
 
@@ -55,11 +55,11 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · error
+!! refuses ~ usage · not-here-yet
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[face.circle.reads]] ~ the list takes no further word`>>
-<<has entity=`refusal` name=`error` params=`~ the follow store refused; the line names why`>>
+<<has entity=`refusal` name=`not-here-yet` params=`~ this face's book of names has not reached this device yet`>>
 ```
 
 <<~/ahu>>
@@ -69,7 +69,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ listed
 
 ```memetic-wikitext
-<<has entity=`band` name=`listed` params=`exit/0 fields/[[circles]] ~ each circle and its nyms`>>
+<<has entity=`band` name=`listed` params=`exit/0 fields/[[circles]] ~ each circle and its people, each with a nym, my word and today's public name`>>
 ```
 
 <<~/ahu>>
@@ -99,6 +99,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;J3W5f__5FkgN1_Zb7I26CpJn0O5EApIrPP-Tm4izdwU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oiQtS1bxCItnZp_Wy7oi1hjVKOfBLd5RAR-zmOnJBmI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

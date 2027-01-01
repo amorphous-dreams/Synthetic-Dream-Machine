@@ -29,9 +29,7 @@ export interface IdentityTiddler {
 
 // ── Circle (group) ────────────────────────────────────────────────────────
 
-/** The per-nym follow stamp a `CircleTiddler` carries membership through: `mbr+:<nym>` holds the add
- *  timestamp. Shared between the writer (cold-boot-ceremony, social-seed) and the reader
- *  (circle-verbs' `foldMembers`) — no whole-field `memberDids` register; see circle-verbs.ts. */
+/** The field prefix the founding group names a device's key under (`cold-boot-ceremony`, `join-face-documents`). */
 export const MEMBER_ADD_PREFIX = "mbr+:";
 
 export interface CircleTiddler {

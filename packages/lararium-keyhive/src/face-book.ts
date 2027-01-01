@@ -16,12 +16,13 @@ import type { DocHandle } from "@lararium/mesh/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 
 import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
-import { landRecords, movedFields, storedLarRecord } from "@lararium/mesh/stored-record";
+import { landRecords, movedFields, storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { wikiLayers } from "@lararium/mesh/layer-address";
 import { answersFor, comeBook, linksOf, livingLink, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
 import { joinByWord, oneSpaceOf } from "@lararium/mesh/gather-twins";
 import { realmsWorn, standIn, realmWordsOf } from "@lararium/mesh/stands-in";
+import { circlesIn, type CircleInBook, type PeopleChange } from "@lararium/mesh/people-book";
 import { ownFace } from "@lararium/mesh/thing-id";
 import { makeThing, openBook, wordsOfWikis, type WikiMaking } from "@lararium/mesh/wiki-by-word";
 import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
@@ -44,8 +45,9 @@ const layerOf = (home: Pick<FaceHome, "stand">, privateName: () => Uint8Array): 
 
 /** A page this book lacks lands whole. Over a standing page the moved fields land alone, so what another device says of it at the same moment stays beside them. */
 const rest = async (home: Pick<FaceHome, "flush">, layer: DocHandle<LarDoc>, page: PageToSave): Promise<void> => {
-  const held = ownEntry(layer.doc()?.tiddlers, page.title) as StoredLarRecord | undefined, next = storedLarRecord(page.title, { ...page }, "face-book");
-  await (held === undefined || storedDeleted(held) ? landRecords(layer, { [page.title]: next }) : landRecords(layer, {}, [], { [page.title]: movedFields(held, next) }));
+  const after = storedLarRecord(page.title, { ...page }, "face-book"), held = ownEntry(layer.doc()?.tiddlers, page.title) as StoredLarRecord | undefined;
+  // Over a standing page only what moved gets written, so a word or a circle another device turned at the same moment stands beside it.
+  await (held === undefined || storedDeleted(held) ? landRecords(layer, { [page.title]: after }) : landRecords(layer, {}, [], { [page.title]: movedFields(held, after) }));
   await home.flush([layer.documentId]);
 };
 
@@ -72,6 +74,12 @@ export interface FaceBook {
   joined(): Promise<ReadonlyMap<string, string>>;
   /** Each wiki its person said holds one space with another, with the one it goes on as. */
   oneSpace(): Promise<ReadonlyMap<string, string>>;
+  /** Each circle of people, one by its word or all of them; null where the book has not come. */
+  people(word?: string): Promise<readonly CircleInBook[] | null>;
+  /** The book's own layer, where the signed cards of my follows rest. */
+  copies(): Promise<LarDoc | null>;
+  /** Turn who stands in which circle (`followIn`, `unfollowIn`), each `proof` resting under its own title beside the pages where none stands yet. */
+  turnPeople(act: (book: PlaceBook) => PeopleChange, proof?: Readonly<Record<string, StoredLarRecord>>): Promise<PeopleChange>;
   /** The person says every wiki of theirs under this word holds one space. */
   join(word: string): Promise<{ readonly into: string; readonly from: readonly string[] } | { readonly refusal: "no-such-name" | "already-one" | "not-here-yet" }>;
   /** Hand the book to a meeting of two devices, with no making beside it: each page it saves rests before the next. Null where the book has not come. */
@@ -140,6 +148,21 @@ export function bookOfFace(home: Pick<FaceHome, "stand" | "flush">, privateName:
         if ("refusal" in joining) return joining;
         for (const page of joining.pages) await rest(home, layer, page);
         return { into: joining.into, from: joining.from };
+      });
+    },
+    people: async (word) => { const book = comeBook(bookOfLayer(await layerOf(home, privateName)), ownFace); return book && circlesIn(book, word); },
+    copies: async () => (await layerOf(home, privateName)).doc() ?? null,
+    turnPeople: async (act, proof = {}) => {
+      const layer = await layerOf(home, privateName);
+      return inTurn(layer, async () => {
+        const book = comeBook(bookOfLayer(layer), ownFace);
+        if (book === null) return { refusal: "not-here-yet" as const };
+        const change = act(book);
+        if ("refusal" in change) return change;
+        const fresh = Object.fromEntries(Object.entries(proof).filter(([title]) => ownEntry(layer.doc()?.tiddlers, title) === undefined).map(([title, record]) => [title, storedRecord(record)]));
+        if (Object.keys(fresh).length > 0) { await landRecords(layer, fresh); await home.flush([layer.documentId]); }
+        for (const page of change.pages) await rest(home, layer, page);
+        return change;
       });
     },
     watch: async (hear) => {

@@ -12,7 +12,7 @@ export const BAG_VERBS = ["help", "census", "cas", "show", "declare", "home", "r
 /** Every verb the cabal door answers. */
 export const CABAL_VERBS = ["face", "vouch", "join", "feed", "clock"] as const;
 /** Every verb the circle door answers. */
-export const CIRCLE_VERBS = ["add", "card", "remove", "list"] as const;
+export const CIRCLE_VERBS = ["add", "remove", "list"] as const;
 /** Every verb the edge door answers. */
 export const EDGE_VERBS = ["settle", "cosign", "kapae", "un-kapae", "devices"] as const;
 /** The fleet door answers one group, `join`, and the group its acts. */

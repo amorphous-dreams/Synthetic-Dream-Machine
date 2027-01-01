@@ -17,7 +17,6 @@ import { makeSwitcherStateReactor } from "./daemon-ui-tiddlers.js";
 import { makePersonaStateReactor } from "./daemon-persona-tiddlers.js";
 import { makePromoteStateReactor } from "./promote-ui-tiddlers.js";
 import { makeHandStateReactor } from "./daemon-hand-tiddlers.js";
-import { paintCircle } from "./circle-verbs.js";
 import { FACE_NAMES_VERB, NAME_SAID_VERB, paintFaceNames, paintNameSaid, paintPeople, PEOPLE_HEARD_VERB } from "./claims-board-cap.js";
 import { paintNexusWays } from "./nexus-panel.js";
 import { RELOAD_FLAG } from "./shadow-bundle.js";
@@ -49,7 +48,6 @@ export const seatPagePanels: NonNullable<WikiBehaviorOptions["verbs"]> = (regist
   });
   const sealedHere = seatUnrested(ctx);
   registry.register(UNRESTED_VERB, async (args) => { sealedHere({ files: Number(args["files"]) || 0, rest: args["rest"] as SealedHere["rest"] }); return { said: true }; });
-  registry.register("circle-state", async (args) => { paintCircle(ctx.tw5, args); return { seeded: true }; });
   registry.register(FACE_NAMES_VERB, async (args) => { paintFaceNames(ctx.tw5, args); return { seeded: true }; });
   registry.register(PEOPLE_HEARD_VERB, async (args) => { paintPeople(ctx.tw5, Array.isArray(args["people"]) ? args["people"] as Parameters<typeof paintPeople>[1] : []); return { seeded: true }; });
   registry.register(NAME_SAID_VERB, async (args) => { paintNameSaid(ctx.tw5, args); return { said: true }; });

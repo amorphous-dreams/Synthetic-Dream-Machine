@@ -32,13 +32,14 @@ test("N1+N2 each page hears its own face, late pages too, and a face unknown her
   await repo.shutdown();
 });
 
-test("N5 a page hears the people in its own face's book, and nobody else's", async () => {
-  const repo = openRepo({ backend: new MemoryBackend() }), said: [string, string, string | undefined][] = [], ben = `handle-${"c3".repeat(32)}`;
+test("N5 a page hears the people in its own face's book, asked again where it could not open yet, and nobody else's", async () => {
+  const repo = openRepo({ backend: new MemoryBackend() }), said: [string, string, string | undefined][] = [], ben = `handle-${"c3".repeat(32)}`; let asks = 0;
   const book = await repo.create<LarDoc>({ ...emptyLarDoc(), tiddlers: { [`$:/lares/names/${ben}`]: storedLarRecord(`$:/lares/names/${ben}`, { caption: "Ben from the market" }, "test") } });
   const names = namesOnPages({
-    repo, nexus: "a1".repeat(32), prefixOf: async () => null, bookOf: async (face) => (face === "ana" ? book.url : null),
+    repo, nexus: "a1".repeat(32), prefixOf: async () => null, bookOf: async (face) => { asks += 1; return face === "ana" && asks > 1 ? book.url : null; },
     paint: (face, verb, args, session) => { if (verb === "people-state") said.push([face, JSON.stringify(args["people"]), session]); },
   });
+  names.push("ana", "tab-1"); await expect.poll(() => asks).toBe(1); await Promise.resolve();
   names.push("ana", "tab-1"); names.push("cara");
   const heard = JSON.stringify([{ nym: ben, stands: "unheard" }]);
   await expect.poll(() => said).toEqual([["ana", heard, undefined]]);

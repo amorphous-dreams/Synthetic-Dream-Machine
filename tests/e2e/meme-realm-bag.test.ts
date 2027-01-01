@@ -445,7 +445,10 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     console.error(`meme-realm-bag MEASURE C: ${said(r).trim().slice(0, 200)}`);
     expect(r.json?.["ok"]).toBe(false);
     // Byte-identical past the per-call requestId — the error object itself.
-    expect(errorOf(said(r))).toBe(errorOf(beforeB));
+    // Each refusal names the wiki its own asker spoke of, by that house's own id; past that one id the two read alike.
+    const past = (text: string): string => errorOf(text).replace(/wiki \\"id-[a-z0-9]+\\"/, "wiki <the asker's own>");
+    expect(past(said(r))).toBe(past(beforeB));
+    expect(past(beforeB), "CONTROL: the one id left standing names the bag both asked for").toContain("bags/id-");
     // C carries no charter of A's: A's realm lists no bag of A's on C.
     const list = await C!.cli(["nexus", "realm-bags", `realm=${realmA}`, "json=true"]);
     expect(bagsOf(list)).not.toContain(USER_BAG);
