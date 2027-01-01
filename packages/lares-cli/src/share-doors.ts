@@ -8,7 +8,8 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { larConfigHome, larHouseRoot, readFaceLabel, readRealmLabels, type HandReading } from "@lararium/node";
-import { SHARE_CONFIG_FILE, keyedShareEntries, matchlessShares, parseShareFile, resolveShare, shareEntryBag, serializeShareFile, shareEntryKey, shareFileNames, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
+import { canPromptSecret, promptLine } from "./prompt-secret.js";
+import { SHARE_CONFIG_FILE, faceByKey, namesTurned, keyedShareEntries, matchlessShares, parseShareFile, resolveShare, shareEntryBag, serializeShareFile, shareEntryKey, shareFileNames, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
 import { nameFor } from "@lararium/mesh/name-for";
 import { vesselDid } from "./env.js";
 import { DaemonUnreachable, runVerb } from "./verb-call.js";
@@ -33,6 +34,8 @@ export interface ShareDoors {
   readonly hand?: () => HandReading;
   /** The worn face's key where that face made the bag or wiki of this word itself; null where it did not, or no vessel answers. */
   readonly maker?: (slug: string) => Promise<string | null>;
+  /** Ask the person for the name readers will see, their own word offered; empty keeps it. Absent where nobody sits at a terminal. */
+  readonly askName?: (word: string) => Promise<string>;
   /** The house's projections home, where a founded working layer's realm id reaches its realm label (`realm-labels/<pet>.json`). */
   readonly projections: () => string;
 }
@@ -43,7 +46,7 @@ const shareFilePath = (): string => join(larConfigHome(), SHARE_CONFIG_FILE);
 export function shareSetArgs(entry: ShareEntry): Record<string, unknown> {
   return {
     slug: entry.slug, kind: entry.kind, read: entry.read, write: entry.write,
-    ...(entry.workspace ? { workspace: entry.workspace } : {}), ...(entry.owner ? { owner: entry.owner } : {}), ...(entry.note ? { note: entry.note } : {}),
+    ...(entry.workspace ? { workspace: entry.workspace } : {}), ...(entry.owner ? { owner: entry.owner } : {}), ...(entry.handle ? { handle: entry.handle } : {}), ...(entry.note ? { note: entry.note } : {}),
   };
 }
 
@@ -145,6 +148,7 @@ export const LIVE_SHARE_DOORS: ShareDoors = {
     const said = await LIVE_SHARE_DOORS.verb("share-list", { slug });
     return typeof said?.["maker"] === "string" ? said["maker"] : null;
   },
+  ...(canPromptSecret() ? { askName: (word: string) => promptLine(`The name they will see [${word}]: `) } : {}),
   out: (line) => console.log(line),
   err: (line) => console.error(line),
 };
@@ -176,7 +180,7 @@ async function shareVerb(name: string, args: Record<string, unknown>, lander?: n
 function sharesOnFile(doors: Pick<ShareDoors, "file" | "projections">, faces: readonly ShareFace[]): { readonly entries: ShareEntry[]; readonly keyed: ShareEntry[] } | { readonly torn: string } | null {
   const text = doors.file.read();
   if (text === null) return null;
-  try { const entries = parseShareFile(text); return { entries, keyed: keyedShareEntries(entries, faces, formerFace(doors)) }; } catch (e) { return { torn: e instanceof Error ? e.message : String(e) }; }
+  try { const entries = parseShareFile(text); return { entries, keyed: keyedShareEntries(entries, faces) }; } catch (e) { return { torn: e instanceof Error ? e.message : String(e) }; }
 }
 
 /**
@@ -211,7 +215,7 @@ export function shareFileText(doors: Pick<ShareDoors, "projections" | "file">, e
   return serializeShareFile(entries, (key) => { const face = faces.find((f) => f.key === key); return face?.petname ? { petname: face.petname, handleIndex: face.handleIndex } : former(key); });
 }
 
-/** A face named again takes its new word in the share file too, so a founding after it finds the word it wears. The entries stand as they stood. */
+/** A face named again takes its new word in the share file too, so a line after a founding names it as its people do. The entries stand as they stood. */
 export function renameInShares(doors: Pick<ShareDoors, "projections" | "file">, faces: readonly ShareFace[] = []): void {
   const kept = sharesOnFile(doors, faces);
   if (kept === null || "torn" in kept) return;
@@ -234,7 +238,8 @@ export async function keyTheShares(doors: Pick<ShareDoors, "verb" | "projections
   const kept = sharesOnFile(doors, faces);
   if (kept === null || "torn" in kept) return;
   const { entries, keyed } = kept;
-  if (keyed.every((entry, i) => entry === entries[i])) return renameInShares(doors, faces);
+  const turned = namesTurned(doors.file.read(), faces).length > 0; // then the older name still has something to tell (`matchlessLine`)
+  if (keyed.every((entry, i) => entry === entries[i])) return turned ? undefined : renameInShares(doors, faces);
   for (const [i, entry] of keyed.entries()) if (entry !== entries[i]) await layShareEntry(doors, entry, entries[i]);
   doors.file.write(shareFileText(doors, keyed, faces));
 }
@@ -247,13 +252,15 @@ export function matchlessLine(doors: Pick<ShareDoors, "projections" | "file">, f
   const kept = sharesOnFile(doors, faces);
   if (kept === null) return null;
   if ("torn" in kept) return `shares: config/${SHARE_CONFIG_FILE} does not read (${kept.torn}), so no wiki opened to every face; mend the file, then run \`lares wear\` again`;
-  const { keyed } = kept, shut = matchlessShares(keyed, faces), again = "wearing its maker, run `lares wiki share <wiki> write=<names>` to share it again, or name nobody to keep it private";
-  const left = keyed.filter((entry) => !entry.owner || faces.some((f) => f.key === entry.owner)).flatMap((entry) => {
+  const { keyed } = kept, shut = matchlessShares(keyed, faces), again = "wearing its maker, run `lares wiki share <wiki> write=<names>` to share it again, or name nobody to keep it private; a face that first wore another name comes back from its card under that one";
+  const left = keyed.filter((entry) => !entry.owner || faceByKey(entry.owner, faces) !== null).flatMap((entry) => {
     const { waiting } = resolveShare({ bag: shareEntryBag(entry), entries: [entry], faces });
     return waiting.length === 0 ? [] : [`${entry.slug} leaves out ${waiting.map((word) => sharedWord(doors, word)).join(", ")}, whom no face here matches`];
   });
   const said = [...(shut.length === 0 ? [] : [`${shut.join(", ")}: the share file names an owner no face here matches, so only its maker reads it`]), ...left];
-  return said.length === 0 ? null : `shares: ${said.join("; ")}; ${again}`;
+  const turned = namesTurned(doors.file.read(), faces).map(({ face, was }) => `${face} wears the key this file knows as ${was}, while another face here goes by ${was}; if you meant ${was} to come back, found again with ${was} first, and every page waits on disk until then`);
+  const lines = [...turned, ...(said.length === 0 ? [] : [`${said.join("; ")}; ${again}`])];
+  return lines.length === 0 ? null : `shares: ${lines.join("; ")}`;
 }
 
 /**

@@ -5,7 +5,7 @@
  * one process hold two people's roots and a founding run again reads the same card. A setup file seats it for every suite.
  */
 import { createHash } from "node:crypto";
-import { faceFromCard, type FaceCardAsk, type FaceFromCard } from "@lararium/mesh/face-card";
+import { faceForFounding, faceFromCard, type FaceCardAsk, type FaceFromCard } from "@lararium/mesh/face-card";
 import { coldKeyCode } from "@lararium/mesh/cold-key-card";
 import { larIdentityDir } from "../../src/vessel-paths.js";
 
@@ -24,8 +24,11 @@ export function grownFace(rootKey: string): FaceFromCard {
 }
 
 /** The ceremony the setup file seats: the house's own card, for whichever face asks. */
-export const houseFaceCard: FaceCardAsk = async ({ index }) => {
-  const face = await faceFromCard(houseSeed(), index);
+export const houseFaceCard: FaceCardAsk = ({ index }) => dealt(faceFromCard(houseSeed(), index));
+/** The same card dealt as a person's paper deals it: the first face takes the first place, and each later one its first name's place. */
+export const houseCardByName: FaceCardAsk = ({ index, name, root }) => dealt(faceForFounding(houseSeed(), { index, ...(name === undefined ? {} : { name }), ...(root === undefined ? {} : { root }) }, []));
+const dealt = async (from: Promise<FaceFromCard>): ReturnType<FaceCardAsk> => {
+  const face = await from;
   grown.set(face.root.verifyingKey, face);
   return { root: { ...face.root, seed: new Uint8Array(face.root.seed) }, recovery: face.recovery, circle: { seed: new Uint8Array(face.circle.seed) }, name: face.name };
 };

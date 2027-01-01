@@ -103,8 +103,10 @@ export function pourSharesOf(input: {
   // A key nobody here knows names no other face, so the founder answers; a word a person typed stands for itself.
   const nameOfKey = (key: string): string | undefined => key === worn.key ? worn.petname : label(key)?.petname ?? (isFaceLabelRelation(key) ? undefined : key);
   const entries = text === null ? [] : parseShareFile(text).filter((r) => r.kind === "wiki").map((r) => {
-    const keyed = keyedShareEntry(r, [worn], label);
-    return worn.key !== null && keyed.owner !== undefined && nameOfKey(keyed.owner) === undefined && founderOf(r.slug) === worn.petname ? { ...keyed, owner: worn.key } : keyed;
+    const keyed = keyedShareEntry(r, [worn]);
+    // The folder's own label names its maker, so her pages follow her onto a new card; whom she let in waits for her word.
+    const hers = keyed.owner !== undefined && founderOf(r.slug) === worn.petname && [undefined, worn.petname].includes(nameOfKey(keyed.owner));
+    return worn.key !== null && hers ? { ...keyed, owner: worn.key } : keyed;
   });
   const entryOf = (slug: string): ShareEntry | undefined => {
     const of = entries.filter((r) => r.slug === slug), founder = founderOf(slug);

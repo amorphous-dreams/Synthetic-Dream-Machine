@@ -1,6 +1,6 @@
 /**
- * A SHARE CROSSES A FOUNDING. A new house gives each face a new key and clears the old labels; the share file and the realm labels
- * stay. So the pour finds a wiki's maker and its readers by the words the file keeps beside its keys, on this device alone.
+ * A SHARE CROSSES A FOUNDING. A new house clears the old labels; the share file and the realm labels stay. A face back from its card
+ * wears its old key, so the pour finds what was shared with it by that key. A face on a new card reads nothing by wearing an old word.
  */
 import { describe, expect, test } from "vitest";
 import { serializeShareFile, type FormerFace, type ShareFace } from "@lararium/mesh/share-config";
@@ -25,12 +25,13 @@ describe("a share file from the house before, new keys, no labels", () => {
     expect(outside(text, steward), "and the maker's own pages pour into it").toBeNull();
   });
 
-  test("RED: the reader the old house named still reads, and a face it never named does not", () => {
-    const text = serializeShareFile([entry], (one) => OLD[one] ?? null);
-    expect(pour(text, engineer).entryOf("notes")).toMatchObject({ read: engineer.key });
-    expect(outside(text, engineer)).toBeNull();
-    expect(outside(text, referee)).toMatchObject({ outside: expect.stringContaining("names this face nowhere") });
+  test("RED: a reader back from its card still reads, and a face that only wears its name does not", () => {
+    const text = serializeShareFile([entry], (one) => OLD[one] ?? null), back = face(1, "engineer", 2);
+    expect(pour(text, back).entryOf("notes")).toMatchObject({ read: back.key });
+    expect(outside(text, back)).toBeNull();
+    for (const stranger of [engineer, referee]) expect(outside(text, stranger)).toMatchObject({ outside: expect.stringContaining("names this face nowhere") });
     expect([mints(text, steward), mints(text, engineer)]).toEqual([true, false]);
+    expect(outside(text, steward), "the folder's own label names its maker, so her pages pour for her").toBeNull();
   });
 
   test("CONTROL: a word a person typed for an owner still names that face", () => {

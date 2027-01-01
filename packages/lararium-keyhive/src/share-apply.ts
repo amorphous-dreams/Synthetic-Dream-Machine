@@ -54,10 +54,12 @@ import {
   type OwedGrant,
   type ShareFace,
   type ShareEntry,
+  faceByKey,
+  shareEntryHandle,
 } from "@lararium/mesh/share-config";
 import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
-import { faceBagWord, handedSlugOf, stackedUnder, wasHanded, wikiEntryTitle, wikiEntryUnder } from "@lararium/mesh/handed-wiki";
+import { calledOf, faceBagWord, handedSlugOf, handedWikiOf, stackedUnder, wasHanded, wikiEntryTitle, wikiEntryUnder, type HandedWiki } from "@lararium/mesh/handed-wiki";
 import { hasLeftWiki, isEndedShare } from "@lararium/mesh/left-wiki";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { landRecords, movedFields, storedRecord, storedSides, type MovedFields } from "@lararium/mesh/stored-record";
@@ -196,16 +198,16 @@ function stampOf(value: unknown): Record<string, unknown> | null {
  * digest of each field it handed. A bag's entry also rests the locks that guard the bag's document (`shareLocks`), so the grantee's
  * hive on any device, after any restart, knows which locks to trust and to ask about. `maker` names the face that handed it, by the
  * relation its own log pins, and `word` the word it made its wiki under, so any device computes the wiki's key again from the entry alone.
- * `lone` marks a bag shared with no wiki over it, so no reader lists it as a wiki.
+ * `handle` carries the name its maker published, for readers to see, and `wore` the words they called it by earlier. `lone` marks a bag shared with no wiki over it, so no reader lists it as a wiki.
  */
-export function handedEntry(entry: LarTiddlerRecord, locks?: readonly string[], maker?: string, word?: string, lone = false): LarTiddlerRecord {
-  return { tiddler: entry.tiddler, meta: { ...(entry.meta ?? {}), shareHanded: JSON.stringify(fieldDigests(entry)), ...(locks ? { shareLocks: locks.join(" ") } : {}), ...(maker ? { shareMaker: maker } : {}), ...(word ? { shareWord: word } : {}), ...(lone ? { shareKind: "bag" } : {}) } } as LarTiddlerRecord;
+export function handedEntry(entry: LarTiddlerRecord, locks?: readonly string[], maker?: string, word?: string, lone = false, handle?: string | null, wore: readonly string[] = []): LarTiddlerRecord {
+  return { tiddler: entry.tiddler, meta: { ...(entry.meta ?? {}), shareHanded: JSON.stringify(fieldDigests(entry)), ...(locks ? { shareLocks: locks.join(" ") } : {}), ...(maker ? { shareMaker: maker } : {}), ...(word ? { shareWord: word } : {}), ...(word && handle ? { shareHandle: handle } : {}), ...(word && wore.length > 0 ? { shareWore: wore.join(" ") } : {}), ...(lone ? { shareKind: "bag" } : {}) } } as LarTiddlerRecord;
 }
 
 export { wasHanded };
 
-const metaOf = (held: StoredLarRecord | undefined): { shareHanded?: unknown; shareLocks?: unknown; shareMaker?: unknown } | undefined =>
-  held ? plainRecordOrNull(held)?.meta as { shareHanded?: unknown; shareLocks?: unknown; shareMaker?: unknown } | undefined : undefined;
+interface HandOverMeta { shareHanded?: unknown; shareLocks?: unknown; shareMaker?: unknown; shareHandle?: unknown; shareWore?: unknown }
+const metaOf = (held: StoredLarRecord | undefined): HandOverMeta | undefined => held ? plainRecordOrNull(held)?.meta as HandOverMeta | undefined : undefined;
 
 /** The relation of the face that handed an entry over; null where none did. */
 const makerOf = (held: StoredLarRecord | undefined): string | null => { const maker = metaOf(held)?.shareMaker; return typeof maker === "string" ? maker : null; };
@@ -217,15 +219,22 @@ export function handedLocks(held: StoredLarRecord | undefined): readonly string[
   return typeof meta.shareLocks === "string" ? meta.shareLocks.split(" ").filter(Boolean) : [];
 }
 
-/** Whether a held copy names the same fields and the same locks as the entry a hand-over would hand now. */
-const sameHandOver = (held: StoredLarRecord | undefined, handing: StoredLarRecord): boolean =>
-  !isEndedShare(held) && sameEntry(held, handing) && (metaOf(held)?.shareLocks ?? null) === (metaOf(handing)?.shareLocks ?? null);
+/** The words a reader's copy has called the wiki by, the one it wears today among them once its maker publishes another. */
+const wornEarlier = (held: HandedWiki | null, word: string, handle: string | null): readonly string[] => {
+  if (held === null) return [];
+  const now = calledOf({ word, ...(handle !== null ? { handle } : {}) });
+  return [...new Set([...held.wore ?? [], calledOf(held)])].filter((one) => one !== now);
+};
 
-/** A grantee's edited copy keeps its words and takes the locks the hand-over names now. */
+/** Whether a held copy names the same fields, the same locks and the same published name as the entry a hand-over would hand now. */
+const sameHandOver = (held: StoredLarRecord | undefined, handing: StoredLarRecord): boolean =>
+  !isEndedShare(held) && sameEntry(held, handing) && (["shareLocks", "shareHandle"] as const).every((key) => (metaOf(held)?.[key] ?? null) === (metaOf(handing)?.[key] ?? null));
+
+/** A grantee's edited copy keeps its words and takes the locks and the names the hand-over names now. */
 const relocked = (held: StoredLarRecord, handing: StoredLarRecord): LarTiddlerRecord => {
-  const plain = plainRecordOrNull(held)!, locks = metaOf(handing)?.shareLocks;
-  const { shareLocks: _old, shareEnded: _ended, ...meta } = (plain.meta ?? {}) as Record<string, unknown>;
-  return { tiddler: plain.tiddler, meta: { ...meta, ...(typeof locks === "string" ? { shareLocks: locks } : {}) } } as LarTiddlerRecord;
+  const plain = plainRecordOrNull(held)!, { shareLocks: locks, shareHandle: handle, shareWore: wore } = metaOf(handing) ?? {};
+  const { shareLocks: _old, shareHandle: _older, shareEnded: _ended, ...meta } = (plain.meta ?? {}) as Record<string, unknown>;
+  return { tiddler: plain.tiddler, meta: { ...meta, ...(typeof locks === "string" ? { shareLocks: locks } : {}), ...(typeof handle === "string" ? { shareHandle: handle } : {}), ...(typeof wore === "string" ? { shareWore: wore } : {}) } } as LarTiddlerRecord;
 };
 
 /**
@@ -289,7 +298,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
   // alone opens and would read as the owner's. Where an entry names its owner, only that face owns the bag here: a
   // reader never delegates the bag onward, and the grant waits for its owner's wear, unnamed and unflagged.
   const namedOwner = (entry: ShareEntry): number | null | undefined =>
-    entry.owner ? deps.faces.find((f) => f.key === entry.owner)?.handleIndex ?? null : undefined;
+    entry.owner ? faceByKey(entry.owner, deps.faces)?.handleIndex ?? null : undefined;
   // The face that holds `title` (the bag's own entry, or a house canon wiki's recipe entry) in an open half, the entry's named owner winning.
   const ownerOf = (entry: ShareEntry, title: string = shareEntryBag(entry)): number | null => {
     const named = namedOwner(entry);
@@ -428,7 +437,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     const shared = entryOf(g), house = houseRecipe(shared) !== null;
     const titles = titlesOf(shared);
     const owned = titles.map((title) => ({ title, entry: plainRecordOrNull(entryIn(ownerHalf.doc(), title) as never) })).filter((t) => t.entry !== null);
-    const word = handedAs(shared, maker);
+    const word = handedAs(shared, maker), handle = shareEntryHandle(shared);
     let wrote = false;
     try {
       // THE SEAT LANDS FIRST, and names the locks it stands on; the entry then rests those locks, so no catalog names a bag before a seat opens it.
@@ -436,7 +445,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       const fresh = !(delegated && delegated.fresh === false);
       const locks = delegated && "locks" in delegated && delegated.locks ? delegated.locks : undefined;
       const handing = owned.map((t) => ({ title: wikiEntryTitle(t.title, shared.slug, word), entry: storedRecord(handedEntry(
-        wikiEntryUnder(t.entry!, shared.slug, word, stackedUnder(ownerHalf.doc(), maker, deps.ofRealm)), t.title === g.bag ? locks : undefined, maker, word === shared.slug ? undefined : shared.slug, shared.kind === "bag")) as unknown as StoredLarRecord }));
+        wikiEntryUnder(t.entry!, shared.slug, word, stackedUnder(ownerHalf.doc(), maker, deps.ofRealm)), t.title === g.bag ? locks : undefined, maker, word === shared.slug ? undefined : shared.slug, shared.kind === "bag", handle, wornEarlier(handedWikiOf(word, entryIn(granteeHalf.doc(), wikiEntryTitle(t.title, shared.slug, word))), shared.slug, handle))) as unknown as StoredLarRecord }));
       // An entry the grantee lacks, or holds stale and untouched since its hand-over, takes the owner's entry now; an edited copy keeps its words.
       // A guest that left the wiki takes nothing of it, and no line or count of this landing says so.
       const differs = hasLeftWiki(granteeHalf.doc(), word) ? [] : handing.filter((t) => !sameHandOver(entryIn(granteeHalf.doc(), t.title), t.entry));

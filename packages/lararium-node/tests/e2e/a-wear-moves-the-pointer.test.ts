@@ -140,7 +140,8 @@ describe("a wear moves the pointer among lit faces", () => {
   beforeEach(async () => { await wear(1); });
 
   test("P1 RED: every island that stood stands on, in its own thread, and the daemon island never restarts", async () => {
-    await reads();
+    // A face beside the seat may still be starting its wiki, so each one answers once before the count.
+    for (const face of [0, 1]) { await wear(face); await reads(); }
     const before = threads(), restarts = vessel.daemonIslandState().restarts, handles = Object.keys(vessel.repo.handles);
     const took: number[] = [];
     for (const face of [0, 1, 0, 1]) {

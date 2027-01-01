@@ -24,6 +24,7 @@ import {
   ShareConfigRefusal,
   SHARE_CONFIG_PREFIX,
   type ShareEntry,
+  shareEntryHandle,
 } from "@lararium/mesh/share-config";
 import { mutableLarRecord } from "@lararium/mesh/base-doc";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
@@ -64,15 +65,18 @@ export function makeShareSetReactor(opts: { readonly state: () => CompositeStore
       try { parseShareFilter(f); } catch (e) { throw new VerbRefusal("share-filter-unsupported", e instanceof Error ? e.message : String(e)); }
     }
     const workspace = typeof args["workspace"] === "string" ? args["workspace"].trim() : "";
+    const handle = typeof args["handle"] === "string" ? args["handle"].trim() : "";
     const standing = shareEntryAgainst(await readShareEntries(control), { slug, kind, ...(owner ? { owner } : {}) })?.kind;
     try { assertShareKindFree(slug, kind, standing); } catch (e) { throw new VerbRefusal("share-kind-standing", e instanceof Error ? e.message : String(e)); }
     const entry: ShareEntry = {
       slug, kind, read, write,
       ...(workspace ? { workspace } : {}),
       ...(owner ? { owner } : {}),
+      ...(handle ? { handle } : {}),
       ...(typeof args["note"] === "string" && args["note"].length > 0 ? { note: args["note"] } : {}),
     };
     try { shareEntryWorkspace(entry); } catch (e) { throw new VerbRefusal("share-workspace-malformed", e instanceof Error ? e.message : String(e)); }
+    try { shareEntryHandle(entry); } catch (e) { throw new VerbRefusal("share-name-wordless", e instanceof Error ? e.message : String(e)); }
     const { title: _t, ...fields } = shareEntryFields(entry);
     await control.put(mutableLarRecord(title, fields, "share-config"), ORIGIN);
     // The entry no owner claimed turns into this one: a share names one maker's wiki, so no second entry stays beside it.

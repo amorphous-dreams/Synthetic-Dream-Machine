@@ -76,7 +76,7 @@ import { enrolDevice, sealGroupSecret, groupSecretSealTitle, type GroupSecretSea
 import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { writePersonaAct, signFoundingLog, landPersonaActs } from "@lararium/mesh/persona-act-board";
 import { openFaceBook } from "./face-book.js";
-import { FACE_PLANE, faceRelationOf, mintFaceRelation } from "@lararium/mesh/face-relation";
+import { FACE_PLANE, faceRelationOf, faceRelationOfName, mintFaceRelation } from "@lararium/mesh/face-relation";
 import { faceRootCommitment, edgeBodyDigest } from "@lararium/mesh/face-anchor";
 import { landFleetGenesis } from "@lararium/mesh/fleet-frontier";
 import { makeHandLineage } from "@lararium/mesh/hand-lineage";
@@ -278,8 +278,7 @@ export interface FaceFoundingInput {
   vesselTag:          VesselFaceTagDoor;
   /** The face's own home, lit once the key work closes: its planes, its stage and its board begin there. */
   lightHome:          LightFaceHome;
-  faceRelation?: string;
-  /** The face's private name (32 bytes, hex), off its card: the founding opens the face's book of names at the address it computes. Absent, no book opens. */
+  /** The face's private name (32 bytes, hex), off its card: the face's relation grows from it, and the founding opens its book of names at the address it computes. Absent, the relation draws by chance and no book opens. */
   privateName?: string;
 }
 
@@ -529,7 +528,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   const veilArchive = rest.held()!;
 
   const result: FaceFoundingResult = {
-    faceRelation: input.faceRelation ?? mintFaceRelation({ planes: {} }),
+    faceRelation: input.privateName ? faceRelationOfName(input.privateName) : mintFaceRelation({ planes: {} }),
     veilArchive,
     circle: { key: circle.closed.key, archive: bytesToBase64(circle.closed.archive) },
     meshCabalDocIdHex: meshCabal,

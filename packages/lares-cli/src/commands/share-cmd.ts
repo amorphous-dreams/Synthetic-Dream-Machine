@@ -2,7 +2,7 @@
  * `lares bag share` · `lares wiki share` — THE SHARE CONFIG's one door (sealed-store#/the-share-config).
  *
  *   lares bag share <bag> [read=<names>] [write=<names>] [read-remove=<names>] [write-remove=<names>] [note=<why>]
- *   lares wiki share <wiki> [read=<names>] [write=<names>] [read-remove=<names>] [write-remove=<names>] [note=<why>] [workspace=<name>]
+ *   lares wiki share <wiki> [read=<names>] [write=<names>] [read-remove=<names>] [write-remove=<names>] [note=<why>] [workspace=<name>] [handle=<the name they see>]
  *
  * A LINE NAMES ITS DELTA: `read=`/`write=` add names beside the entry's standing ones, `read-remove=`/`write-remove=` take
  * names out, and what the line leaves unnamed (the other list, the note, the workspace, the owner) stands. The same line run
@@ -49,6 +49,8 @@ import {
   type ShareFace,
   type ShareEntry,
 } from "@lararium/mesh/share-config";
+import { calledOf } from "@lararium/mesh/handed-wiki";
+import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { ensureRealmLabel, handCodeOf, handRefusalOf, readOwnHand } from "@lararium/node";
 import type { ParsedArgs } from "../parse-args.js";
 import { LIVE_SHARE_DOORS, demotedLine, formerFace, landShares, layShareEntry, shareFileText, sharedWord, shareWho, type ShareDoors } from "../share-doors.js";
@@ -128,7 +130,7 @@ export function shareListLines(entries: readonly ShareEntry[], faces: readonly S
   for (const entry of entries) {
     const a = resolvedOf(entry, faces);
     const twin = entry.owner && entries.some((r) => r !== entry && r.slug === entry.slug) ? ` (made by ${faces.find((f) => f.key === entry.owner)?.petname ?? said(entry.owner)})` : "";
-    out.push(`${entry.kind} ${entry.slug}${twin}: read ${a.read} · write ${a.write}${entry.note ? ` · ${entry.note}` : ""}`);
+    out.push(`${entry.kind} ${entry.slug}${twin}: read ${a.read} · write ${a.write}${entry.handle ? ` · published as "${entry.handle}"` : ""}${entry.note ? ` · ${entry.note}` : ""}`);
     for (const w of a.waiting) out.push(`  waits: "${said(w)}" names no face here; it lands when one carries that name`);
   }
   return out;
@@ -143,7 +145,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     // A LIST THAT WOULD NOT READ never passes for an empty house: a name that needs it refuses by that cause.
     let unread: string | null = null;
     const faces = await doors.faces().catch((e: unknown) => { unread = e instanceof Error ? e.message : String(e); return [] as readonly ShareFace[]; });
-    try { entries = keyedShareEntries(entries, faces, formerFace(doors)); }
+    try { entries = keyedShareEntries(entries, faces); }
     catch (e) { doors.err(`lares ${kind} share: ${e instanceof Error ? e.message : String(e)} (in ${SHARE_CONFIG_FILE})`); return 2; }
     const said = (word: string): string => sharedWord(doors, word);
     if (args.flags["list"] === true) {
@@ -224,7 +226,13 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     const note = args.options["note"] ?? prior?.note;
     const workspace = kind === "wiki" ? args.options["workspace"] ?? prior?.workspace : undefined;
     if (kind === "bag" && args.options["workspace"] !== undefined) { doors.err("lares bag share: workspace= names where a WIKI's working layer rests; a bag takes none"); return 2; }
-    const entry: ShareEntry = { slug, kind, read, write, ...(workspace ? { workspace } : {}), ...(owner ?? prior?.owner ? { owner: (owner ?? prior?.owner)! } : {}), ...(note ? { note } : {}) };
+    // THE NAME READERS SEE: the person publishes it, hears it before anything lands, and renames the wiki at home without moving it.
+    // House canon goes by one word for everybody, so it publishes none.
+    const published = kind === "wiki" && !isHouseCanonBag(shareEntryBag({ slug }));
+    if (!published && args.options["handle"] !== undefined) { doors.err(`lares ${kind} share: handle= publishes a name for a wiki you made; ${kind === "bag" ? "a bag" : `"${slug}"`} takes none`); return 2; }
+    const told = !published ? undefined : args.options["handle"] ?? prior?.handle ?? (prior === undefined ? await doors.askName?.(slug) : undefined);
+    const handle = told?.trim() || undefined;
+    const entry: ShareEntry = { slug, kind, read, write, ...(handle ? { handle } : {}), ...(workspace ? { workspace } : {}), ...(owner ?? prior?.owner ? { owner: (owner ?? prior?.owner)! } : {}), ...(note ? { note } : {}) };
     // The entry keeps its place in the file, so a line that changes nothing writes the very bytes it read.
     const next = (prior ? entries.map((r) => (r === prior ? entry : r)) : [...entries, entry]).filter((r) => !orphans.includes(r));
     try { serializeShareFile(next); } catch (e) { doors.err(`lares ${kind} share: ${e instanceof Error ? e.message : String(e)}`); return 2; }
@@ -233,6 +241,11 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     // rides the landing as a retraction, and the owner's hive revokes its landed grant (a demoted writer's read lands again).
     const retract = prior ? retractedFaces(prior, entry, faces) : [];
     // THE FILE FOLLOWS THE DOOR: the entry rests in the file only after the vessel took it (or none stands), so a refusal leaves the bytes as they were.
+    if (published && (prior === undefined || (prior.handle ?? null) !== (entry.handle ?? null))) {
+      const word = calledOf({ word: slug, ...(handle ? { handle } : {}) });
+      doors.out(`  they will see it as "${handle ?? slug}", and links call it lar://${word}/${handle ? "" : "; to publish another name, add handle='<name>'"}`);
+      if (word !== slug) doors.out(`  your own word "${slug}" still travels inside the key their house files it under`);
+    }
     const set = await layShareEntry(doors, entry, prior);
     doors.file.write(shareFileText(doors, next, faces));
     // THE ECHO READS THE RESOLVED ENTRY, each face once (the answer `list=true` gives). A narrowing echoes once its grants left.

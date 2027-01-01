@@ -12,7 +12,7 @@
 import { wikiNamed } from "../src/address-fold.js";
 import { describe, expect, it } from "vitest";
 import { addressOf, foldAddressParams } from "../src/address-fold.js";
-import { handedBagsMeant, handedSlugOf, handedWikisOf, stackedUnder, wikiEntryUnder, wordUnder, type HandedWiki } from "../src/handed-wiki.js";
+import { calledOf, handedBagsMeant, handedSlugOf, handleWord, handedWikisOf, stackedUnder, wikiEntryUnder, wordUnder, type HandedWiki } from "../src/handed-wiki.js";
 import { seatHouseCanon } from "../src/house-canon.js";
 import { derivedIslandLabels, islandBookOfRecords, islandLabelTitle, type RealmWord } from "../src/island.js";
 import { bagUri, recipeUri } from "../src/lar-uris.js";
@@ -45,6 +45,27 @@ describe("a handed wiki rests under a slug its key computes, and the word lives 
       expect(addressOf(`lar:///${PAGE}`, mara.slug, { book })).toBe(`lar://mara-notes/${PAGE}`);
       expect(addressOf(`lar:///${PAGE}`, "notes", { book })).toBe(`lar://notes/${PAGE}`);
     }
+  });
+
+  it("HW8 — a published name: its plain word opens the wiki, the maker's own word opens nothing, and the maker's own links still do", () => {
+    expect(["Ana's Garden", "Café à la Mer", "  Ko\u02bbolau  ", "2027"].map(handleWord)).toEqual(["anas-garden", "cafe-a-la-mer", "koolau", "2027"]);
+    expect(["庭", "!!!", "Ana 庭"].map(handleWord), "no alphabet gets guessed at").toEqual([null, null, null]);
+    const garden: HandedWiki = { ...mara, handle: "Ana's Garden" };
+    expect([calledOf(mara), calledOf(garden)]).toEqual(["notes", "anas-garden"]);
+    const book = bookOf([], [garden]);
+    expect([reads(book, `lar://anas-garden/${PAGE}`), reads(book, `lar://by-1b1b1b1b-anas-garden/${PAGE}`)]).toEqual([mara.slug, mara.slug]);
+    expect(reads(book, `lar://notes/${PAGE}`), "her own word leads the reader nowhere").not.toBe(mara.slug);
+    expect(addressOf(`lar:///${PAGE}`, mara.slug, { book })).toBe(`lar://anas-garden/${PAGE}`);
+    const moved: HandedWiki = { ...mara, handle: "The Rose Yard", wore: ["anas-garden"] };
+    expect(reads(bookOf([], [moved]), `lar://anas-garden/${PAGE}`), "a link under the name it wore still leads there").toBe(mara.slug);
+    expect(addressOf(`lar:///${PAGE}`, mara.slug, { book: bookOf([], [moved]) })).toBe(`lar://the-rose-yard/${PAGE}`);
+    expect(reads(bookOf(["anas-garden"], [moved]), `lar://anas-garden/${PAGE}`), "until something else wears it").toBe("anas-garden");
+    expect(reads(bookOf([], [moved, { ...bram, handle: "anas garden" }]), `lar://anas-garden/${PAGE}`)).toBe(bram.slug);
+    expect(reads(bookOf([], [moved, { ...bram, handle: "bram", wore: ["anas-garden"] }]), `lar://anas-garden/${PAGE}`), "two that wore it: neither gets picked").not.toMatch(/^notes-/);
+    const own = bookOf(["anas-garden"], [garden]);
+    expect([reads(own, `lar://anas-garden/${PAGE}`), reads(own, `lar://by-1b1b1b1b-anas-garden/${PAGE}`)], "my own wiki of that word keeps it").toEqual(["anas-garden", mara.slug]);
+    expect(reads(bookOf([], [garden, { ...bram, handle: "anas garden" }]), `lar://anas-garden/${PAGE}`), "two makers, one published word: neither gets picked").not.toMatch(/^notes-/);
+    expect(reads(bookOf([], [garden], { within: MARA }), `lar://notes/${PAGE}`), "a link she stored in it still means it").toBe(mara.slug);
   });
 
   it("HW3 — with none of mine the word means the one handed wiki, and its longer word still answers", () => {

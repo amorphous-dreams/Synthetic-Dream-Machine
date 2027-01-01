@@ -7,7 +7,7 @@
  * ITS MAKER ALONE CHANGES WHAT A WIKI IS MADE OF. A guest's catalog holds a copy of the recipe, and the next landing of the share writes over
  * that copy, so an edit there would go without a word. Every act that writes a recipe asks here first.
  */
-import { handedWikiOf, wasHanded } from "@lararium/mesh/handed-wiki";
+import { calledHere, wasHanded } from "@lararium/mesh/handed-wiki";
 import type { RealmWord } from "@lararium/mesh/island";
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import type { StoredLarRecord } from "@lararium/mesh/stored-value";
@@ -34,5 +34,5 @@ export function makersNamed(answer: Fields, words: readonly RealmWord[]): Fields
 /** Refuse an act on the recipe of a wiki another face shared; `act` says what its maker alone does. */
 export function makersAlone(slug: string, recipe: LarTiddlerRecord, act: string): void {
   const held = recipe as unknown as StoredLarRecord;
-  if (wasHanded(held)) throw new VerbRefusal("not-the-owner", `not-the-owner: another face shared "${handedWikiOf(slug, held)?.word ?? slug}", and its maker alone ${act}; nothing moved`);
+  if (wasHanded(held)) throw new VerbRefusal("not-the-owner", `not-the-owner: another face shared "${calledHere(slug, held)}", and its maker alone ${act}; nothing moved`);
 }

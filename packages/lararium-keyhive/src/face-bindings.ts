@@ -28,7 +28,7 @@ import { fleetEdgeBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/de
 import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
 import { foundFaceCatalog } from "@lararium/mesh/worn-catalog";
 import { faceWho } from "@lararium/mesh/face-who";
-import { handedSlugOf, handedWikisOf } from "@lararium/mesh/handed-wiki";
+import { calledOf, handedSlugOf, handedWikisOf } from "@lararium/mesh/handed-wiki";
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { nameSlotDoc } from "@lararium/mesh/slot-notice";
 import { hearthName } from "@lararium/mesh/hearth-roster";
@@ -334,7 +334,7 @@ export function faceBindings(ports: FaceBindingPorts) {
     if (held === null || held.slugs.includes(said)) return said;
     const { relation } = held, own = relation === null ? undefined : held.slugs.find((slug) => handedSlugOf(relation, slug) === said);
     if (own !== undefined) return own;
-    const meant = held.handed.filter((one) => one.word === said);
+    const meant = held.handed.filter((one) => calledOf(one) === said);
     if (meant.length > 1) throw new VerbRefusal("address-word-shared", `address-word-shared: ${faceWho(handleIndex)} reads ${meant.length} wikis named ${said}, each another maker's; name one: ${meant.map((one) => one.slug).join(", ")}`);
     return meant[0]?.slug ?? said;
   };

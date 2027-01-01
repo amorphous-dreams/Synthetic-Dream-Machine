@@ -362,8 +362,9 @@ describe("the share door", () => {
     const f = fake();
     expect(await cmdShare("wiki", f.doors)(args(["elyncia-referee"], { read: "joshua-fontany h0" }))).toBe(0);
     expect(parseShareFile(f.file()!)[0]).toMatchObject({ read: HUMAN });
-    expect(f.out[0]).toMatch(/reads for joshua-fontany@daemon, writes for \(none named\)/);
-    expect(f.out[0]).not.toMatch(/joshua-fontany.*joshua-fontany/);
+    const echo = f.out.find((line) => line.startsWith("share: "));
+    expect(echo).toMatch(/reads for joshua-fontany@daemon, writes for \(none named\)/);
+    expect(echo).not.toMatch(/joshua-fontany.*joshua-fontany/);
   });
 });
 
@@ -431,18 +432,17 @@ describe("a share names a face by its key, never by the word it wears today", ()
     expect(h.verbs.map((v) => v.name), "CONTROL: a keyed file writes nothing again").toEqual(["share-apply"]);
   });
 
-  test("a new house gives each face a new key: the label a former key left names the same face, by its word and its handle", async () => {
-    const h = house({ file: null }), OLD = "3d3d3d3d-0000-4000-8000-000000000003", GONE = "4e4e4e4e-0000-4000-8000-000000000004";
-    h.doors.file.write(serializeShareFile([{ slug: "notes", kind: "bag", read: `${OLD} ${GONE}`, write: "" }]));
+  test("RED: a key no face here carries waits, whatever name its label left, and the line speaks that name", async () => {
+    const h = house({ file: null }), OLD = "3d3d3d3d-0000-4000-8000-000000000003";
+    h.doors.file.write(serializeShareFile([{ slug: "notes", kind: "bag", read: OLD, write: "" }]));
     writeFaceLabel({ relation: OLD, petname: "the referee", handleIndex: 2 }, h.projections);
-    writeFaceLabel({ relation: GONE, petname: "the referee", handleIndex: 7 }, h.projections);
     await landShares(h.doors, h.faces());
-    expect(parseShareFile(h.file()!)[0]!.read, "a key whose label names another handle waits").toBe(`${REFEREE} ${GONE}`);
+    expect(parseShareFile(h.file()!)[0]!.read, "the same word at the same handle proves nobody").toBe(OLD);
     expect(await cmdShare("bag", h.doors)(args([], {}, { list: true }))).toBe(0);
-    expect(h.out.join("\n"), "a waiting key reads as the name its label left").toMatch(/waits: "the referee" names no face here/);
+    expect(h.out.join("\n")).toMatch(/waits: "the referee" names no face here/);
   });
 
-  test("RED: a founding clears the labels, and each share finds its maker and its reader by the word the file keeps beside the old key", async () => {
+  test("RED: a founding clears the labels, and faces on new cards gain nothing by wearing the old words", async () => {
     const old = house();
     expect(await cmdShare("wiki", { ...old.doors, maker: async () => HUMAN })(args(["notes"], { read: "h1 h2" }))).toBe(0);
     const kept = old.file()!;
@@ -453,9 +453,12 @@ describe("a share names a face by its key, never by the word it wears today", ()
     const born = ["5a5a5a5a", "6b6b6b6b", "7c7c7c7c"].map((head) => `${head}-0000-4000-8000-000000000000`);
     const fresh = fake({ file: kept }), faces = FACES.map((f, i) => ({ ...f, key: born[i]! }));
     await landShares(fresh.doors, faces);
-    expect(parseShareFile(fresh.file()!)).toEqual([{ slug: "notes", kind: "wiki", read: `${born[1]} ${born[2]}`, write: "", owner: born[0] }]);
-    expect(fresh.verbs[0]).toMatchObject({ name: "share-set", args: { slug: "notes", owner: born[0], read: `${born[1]} ${born[2]}` } });
-    expect(fresh.file(), "no old key stays behind").not.toContain(ENGINEER);
+    expect(parseShareFile(fresh.file()!)).toEqual(parseShareFile(kept));
+    expect(fresh.verbs.map((v) => v.name)).toEqual(["share-apply"]);
+    const line = matchlessLine(fresh.doors, faces)!;
+    expect(line).toContain("notes: ");
+    expect(line, "a face that came back under a later name hears the way home").toContain("first wore another name");
+    expect(matchlessLine(fresh.doors, FACES), "CONTROL: the same faces back from their cards find every share").toBeNull();
   });
 
   test("RED: a wiki whose old owner nobody matches gets named until its maker shares it again or keeps it private by the line itself", async () => {
@@ -498,7 +501,20 @@ describe("a share names a face by its key, never by the word it wears today", ()
     });
   });
 
-  test("RED: a face named again crosses a founding by its new word, and the face that took the old word gains nothing", async () => {
+  test("RED: a card's first face founded under another's name hears whose key it wears, at each landing, until it gets founded right", async () => {
+    const kept = serializeShareFile([{ slug: "diary", kind: "wiki", read: "", write: "", owner: HUMAN }], (key) => (key === HUMAN ? { petname: "ana", handleIndex: 0 } : null));
+    const line = async (names: readonly string[], file = kept) => {
+      const f = fake({ file }), faces = FACES.map((one, i) => ({ ...one, petname: names[i]! }));
+      await landShares(f.doors, faces); await landShares(f.doors, faces);
+      return { said: matchlessLine(f.doors, faces), file: f.file()! };
+    };
+    const turned = await line(["ben", "ana", "cy"]);
+    expect(turned.said).toMatch(/ben wears the key this file knows as ana, while another face here goes by ana.*found again with ana first/);
+    expect((await line(["ana", "ben", "cy"], turned.file)).said, "founded right, the line rests").toBeNull();
+    expect((await line(["anuenue", "ben", "cy"])).said, "CONTROL: a face only named again says nothing").toBeNull();
+  });
+
+  test("RED: a face named again keeps its share and the file speaks its new word; the face that took the old word gains nothing", async () => {
     const h = house();
     expect(await cmdShare("bag", h.doors)(args(["notes"], { read: "joshua-fontany-engineer" }))).toBe(0);
     h.name(1, "heron"); h.name(2, "joshua-fontany-engineer");
@@ -506,9 +522,9 @@ describe("a share names a face by its key, never by the word it wears today", ()
     const before = parseShareFile(h.file()!);
     renameInShares(h.doors, h.faces());
     expect(parseShareFile(h.file()!)).toEqual(before);
-    const fresh = fake({ file: h.file() }), faces = h.faces().map((f) => ({ ...f, key: f.key!.replace(/^.{8}/, "9d9d9d9d").replace(/.$/, String(f.handleIndex)) }));
-    await landShares(fresh.doors, faces);
-    expect(parseShareFile(fresh.file()!)[0]!.read).toBe(faces[1]!.key);
+    expect(h.file(), "the word beside the key follows").toContain(`[[${ENGINEER} h1 heron]]`);
+    await landShares(h.doors, h.faces());
+    expect(parseShareFile(h.file()!)[0]!.read, "the one who took the old word gains nothing").toBe(ENGINEER);
   });
 
   test("a face whose key reads nowhere takes no share by its word, so no entry holds a word a face already wears", async () => {
@@ -536,6 +552,30 @@ describe("a share verb whose socket went", () => {
     const quick: string[] = [];
     expect(await readBackOnExpiry("share-set", async () => ({ status: "done" as const, requestId: "req-2" }), { receipt: async (id) => { quick.push(id); return { requestId: id, state: "done" }; } })).toMatchObject({ requestId: "req-2" });
     expect(quick).toEqual([]);
+  });
+
+  test("a wiki's maker publishes the name readers see, hears it before the share lands, and a later line leaves it standing", async () => {
+    const f = fake();
+    const told: number[] = [], asked: string[] = [];
+    const doors: ShareDoors = { ...f.doors, out: (line) => { if (line.includes("they will see it as")) told.push(f.verbs.length); f.doors.out(line); } };
+    expect(await cmdShare("wiki", doors)(args(["garden"], { read: "h2", handle: "Ana's Garden" }))).toBe(0);
+    expect(told, "told with no verb run yet").toEqual([0]);
+    expect(f.out.join("\n")).toContain('they will see it as "Ana\'s Garden", and links call it lar://anas-garden/');
+    expect(f.out.join("\n"), "no claim that her own word stays home").toContain('your own word "garden" still travels');
+    expect(f.verbs[0]).toMatchObject({ name: "share-set", args: { slug: "garden", handle: "Ana's Garden" } });
+    expect(await cmdShare("wiki", { ...doors, askName: async (word) => { asked.push(word); return ""; } })(args(["garden"], { note: "why" }))).toBe(0);
+    expect(asked, "a standing share asks nothing").toEqual([]);
+    expect(parseShareFile(f.file()!)[0]!.handle).toBe("Ana's Garden");
+
+    const g = fake();
+    expect(await cmdShare("wiki", { ...g.doors, askName: async (word) => `the ${word} gate` })(args(["garden"], { read: "h2" }))).toBe(0);
+    expect(parseShareFile(g.file()!)[0]!.handle, "a person at a terminal gets asked").toBe("the garden gate");
+
+    const h = fake();
+    expect(await cmdShare("wiki", h.doors)(args(["garden"], { read: "h2", handle: "庭" }))).toBe(2);
+    expect([h.file(), h.verbs], "a name an address cannot spell shares nothing").toEqual([null, []]);
+    expect(await cmdShare("bag", h.doors)(args(["notes"], { read: "h2", handle: "Notes" }))).toBe(2);
+    expect(h.file()).toBeNull();
   });
 });
 

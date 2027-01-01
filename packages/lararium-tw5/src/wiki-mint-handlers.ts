@@ -7,7 +7,7 @@ import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { isFacePrivateSlug } from "@lararium/mesh/working-layer";
 import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { ownEntry } from "@lararium/mesh/stored-value";
-import { handedWikiOf, wasHanded } from "@lararium/mesh/handed-wiki";
+import { calledHere, wasHanded } from "@lararium/mesh/handed-wiki";
 import { handedSlugsMeant } from "@lararium/mesh/left-wiki";
 import { sharedWikiStores } from "@lararium/mesh/wiki-stores";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
@@ -241,7 +241,7 @@ export function makeRetireWikiReactor(opts: WikiRetireOptions): VerbReactor {
 
     // AN ENTRY A SHARE HANDED OVER names another face's wiki, so its holder retires nothing: not the entry, not a word saved beside it.
     if (entries.some((title) => wasHanded(ownEntry(half.doc()?.tiddlers, title)))) {
-      throw guestRefusal(handedWikiOf(slug, ownEntry(half.doc()?.tiddlers, recipeTitle))?.word ?? slug);
+      throw guestRefusal(calledHere(slug, ownEntry(half.doc()?.tiddlers, recipeTitle)));
     }
     if (entries.length === 0) {
       const sharers = sharedWikiStores(half.doc(), slug).size;

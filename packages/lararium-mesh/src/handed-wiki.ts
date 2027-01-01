@@ -6,7 +6,8 @@
  * wiki of the same word never meets it, and two devices of one reader that hear of it apart name it alike.
  *
  * The word its maker chose and the maker's relation rest in the entries' meta (`shareWord`, `shareMaker`): the shore reads them to show
- * a name (`derivedIslandLabels`), and nothing inside the runtime asks for them. No petname rides here: which word a person calls the
+ * a name (`derivedIslandLabels`), and nothing inside the runtime asks for them. The name its maker published rides beside them
+ * (`shareHandle`), and readers see that one; the slug goes on growing from the word. No petname rides here: which word a person calls the
  * maker by stays on each device.
  *
  * EVERY BAG WORD IN A HANDED RECIPE GOES ON MEANING ITS MAKER'S (`stackedUnder`). A recipe names each bag it stacks by a word, and a word
@@ -18,7 +19,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config
  */
 import type { LarDoc } from "./base-doc.js";
-import { handedSlugOf, type HandedWiki } from "./island.js";
+import { calledOf, handedSlugOf, handleWord, type HandedWiki } from "./island.js";
 import { isHouseCanonBag, PUBLIC_BOARD_SLUGS } from "./house-canon.js";
 import { bagUri, CATALOG_DOC_URI, FLOOR_DOC_URI, LIBRARY_DOC_URI, recipeUri, wikiUri } from "./lar-uris.js";
 import { WIKI_WORD } from "./realm-prefix.js";
@@ -27,7 +28,7 @@ import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { namesTw5Docs } from "./tw5-docs-name.js";
 import { unnamedFloorPlugins } from "./wiki-recipe.js";
 
-export { handedSlugOf, type HandedWiki };
+export { calledOf, handedSlugOf, handleWord, type HandedWiki };
 
 /** A catalog title of a wiki (its canon bag's entry, its recipe entry) under another slug; any other title as it stands. */
 export function wikiEntryTitle(title: string, from: string, to: string): string {
@@ -104,10 +105,13 @@ export function handedBagsMeant(catalog: LarDoc | null | undefined, word: string
 
 /** The handed wiki one catalog entry names, or null where the entry names none: an own wiki, a bag shared alone, a house canon wiki. */
 export function handedWikiOf(slug: string, entry: StoredLarRecord | LarTiddlerRecord | null | undefined): HandedWiki | null {
-  const plain = entry ? plainRecordOrNull(entry as StoredLarRecord) : null, meta = plain?.meta as { shareWord?: unknown; shareMaker?: unknown; shareKind?: unknown; deleted?: unknown } | undefined;
+  const plain = entry ? plainRecordOrNull(entry as StoredLarRecord) : null, meta = plain?.meta as { shareWord?: unknown; shareMaker?: unknown; shareKind?: unknown; shareHandle?: unknown; shareWore?: unknown; deleted?: unknown } | undefined;
   if (!plain || meta?.deleted === true || meta?.shareKind === "bag" || typeof meta?.shareWord !== "string" || typeof meta.shareMaker !== "string") return null;
-  return { slug, word: meta.shareWord, maker: meta.shareMaker };
+  return { slug, word: meta.shareWord, maker: meta.shareMaker, ...(typeof meta.shareHandle === "string" ? { handle: meta.shareHandle } : {}), ...(typeof meta.shareWore === "string" && meta.shareWore !== "" ? { wore: meta.shareWore.split(" ") } : {}) };
 }
+
+/** What a person calls the wiki an entry stands for: its published name's word where a share put it here, else its own slug. */
+export const calledHere = (slug: string, held: Parameters<typeof handedWikiOf>[1]): string => { const from = handedWikiOf(slug, held); return from === null ? slug : calledOf(from); };
 
 /** Every wiki another face handed over, as a catalog's own entries (its canon bag's, its recipe's) name them, by slug. */
 export function handedWikisOf(catalog: LarDoc | null | undefined): HandedWiki[] {

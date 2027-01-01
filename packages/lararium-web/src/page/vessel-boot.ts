@@ -207,7 +207,8 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
   const sharedKeeper = typeof SharedWorker !== "undefined";
   type KeeperDoor = Pick<MessagePort, "postMessage" | "addEventListener">;
   let keeperDoor: KeeperDoor | null = null;
-  let keeperBundle: Promise<void> | null = null;
+  /** Whether this page's keeper started: true at its first word, false where its worker failed ahead of one. */
+  let keeperBundle: Promise<boolean> | null = null;
   let servedImage: string | null = null;
   let vesselStood!: () => void;
   const vesselStands = new Promise<void>((resolve) => { vesselStood = resolve; });
@@ -225,16 +226,16 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
       door = own; fails = own;
       note("keeper", "info", "this browser shares no keeper between tabs: its light ends with this tab");
     }
-    keeperBundle = new Promise<void>((read) => {
+    keeperBundle = new Promise<boolean>((read) => {
       door.addEventListener("message", (e: Event) => {
         const said = (e as MessageEvent).data as { t?: unknown; image?: unknown; reading?: unknown; why?: unknown; floor?: unknown; floorReading?: unknown; floorWhy?: unknown } | null;
         if (said?.t !== "bundle") return;
         servedImage = typeof said.image === "string" ? said.image : null;
         if (servedImage === null) note("bundle", "warn", `bundle ${String(said.reading)}: ${String(said.why)}`);
         if (typeof said.floor !== "string") note("bundle-floor", "warn", `bundle floor ${String(said.floorReading)}: ${String(said.floorWhy)}`);
-        read();
+        read(true);
       });
-      fails.addEventListener("error", () => read());
+      fails.addEventListener("error", () => read(false));
     });
     open();
     keeperDoor = door;
@@ -298,7 +299,20 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     // EVERY TAB STANDS AT THE SHARED KEEPER'S DOOR, a follower included: the keeper's thread ends with its last connected tab,
     // so a follower's door holds the keys standing while the owner reloads.
     if (sharedKeeper) keeperBesidePage();
-    if (!port) { keeperBesidePage(); await keeperBundle; if (down) return; vesselStood(); }
+    if (!port) {
+      keeperBesidePage();
+      const started = await keeperBundle;
+      if (down) return;
+      // NO VESSEL STANDS WITHOUT ITS KEEPER, which it waits for: the start ends by name, the next tab in the queue leads, and another
+      // try builds the keeper afresh.
+      if (!started) {
+        keeperDoor = null;
+        floorTab?.stepAside();
+        end("open", "the worker that keeps this browser's keys did not start; try again, or reload this page", "keeper-failed");
+        return;
+      }
+      vesselStood();
+    }
     let openedYet = false, worn: string | null = null;
     let opened!: (vessel: NonNullable<VesselStatus["vessel"]>) => void;
     let ended!: (why: { readonly why: string; readonly stage: "custody" | "open"; readonly refusal: string | undefined }) => void;

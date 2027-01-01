@@ -64,6 +64,22 @@ describe("reaction-router boot scan", () => {
     expect(fired.map((e) => [e["uri"], e["listenable"]])).toContainEqual([CARRIER, "Fired"]);
   });
 
+  test("a changed page that summons nothing gets no head; CONTROL: a summons gets one, and its answer", () => {
+    let read = 0;
+    const counted = (fields: Record<string, unknown>) => new Proxy(fields, { ownKeys: (own) => { read++; return Reflect.ownKeys(own); } });
+    const tiddlers = new Map<string, Record<string, unknown>>();
+    const { wiki, change } = fakeWiki(tiddlers);
+    (globalThis as { $tw?: unknown }).$tw = { wiki: Object.assign(wiki, { eventListeners: { "tm-verse-event": [{}] } }) };
+    startup();
+    tiddlers.set("lar:///t/plain", counted({ title: "lar:///t/plain", text: "words alone" }));
+    change({ "lar:///t/plain": { modified: true } });
+    expect(read).toBe(0);
+    tiddlers.set("lar:///t/summons", counted({ title: "lar:///t/summons", text: "", verb: "GREET", "lares-dispatch": "yes" }));
+    change({ "lar:///t/summons": { modified: true } });
+    expect(read).toBeGreaterThan(0);
+    expect([...tiddlers.values()].filter((t) => t["msg-from"] === "lar:///t/summons" && t["caused-by"])).toHaveLength(1);
+  });
+
   test("a change on a wire's source fires the wire its target declares", () => {
     const tiddlers = new Map<string, Record<string, unknown>>([
       ["lar:///t/from", { title: "lar:///t/from", text: "a source with no wires of its own" }],
