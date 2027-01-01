@@ -211,6 +211,23 @@ describe("the share door", () => {
     expect(named.verbs.find((v) => v.name === "share-apply")!.args["retract"]).toEqual([{ slug: `${HUMAN}/garden`, grantee: 2 }]);
   });
 
+  test("RED: a first line narrows what the house opened by default: each face it leaves out gives its seat back, and a face that stands shut is named", async () => {
+    const mine = args(["diary"], { owner: "h0", write: "" }), at = `${HUMAN}/diary`;
+    const f = fake({ applied: { granted: 0, pending: 0, retracted: 2, stillGranted: [] } });
+    expect(await cmdShare("wiki", f.doors)(mine)).toBe(0);
+    expect(f.verbs.find((v) => v.name === "share-apply")!.args["retract"]).toEqual([{ slug: at, grantee: 1 }, { slug: at, grantee: 2 }]);
+    expect(f.out.join("\n")).toContain("closed to joshua-fontany-engineer@daemon, the referee@daemon"); expect(f.out.join("\n")).not.toContain("revoked:");
+    const shut = fake({ applied: { granted: 0, retracted: 1, stillGranted: [{ slug: at, grantee: 2 }] } });
+    expect(await cmdShare("wiki", shut.doors)(mine), "the line lands, and one face waits").toBe(0);
+    expect(parseShareFile(shut.file()!)).toMatchObject([{ slug: "diary", write: "", owner: HUMAN }]);
+    expect(shut.err.join("\n")).toMatch(/the referee@daemon stands shut here and may still read diary.*lares wiki share diary read-remove=h2/s);
+    const some = fake({ applied: { granted: 1, retracted: 1, stillGranted: [] } });
+    expect(await cmdShare("wiki", some.doors)(args(["garden"], { owner: "h0", read: "h1" }))).toBe(0);
+    expect(some.verbs.find((v) => v.name === "share-apply")!.args["retract"], "a writer by default turns reader, and the one unnamed leaves").toEqual([{ slug: `${HUMAN}/garden`, grantee: 1 }, { slug: `${HUMAN}/garden`, grantee: 2 }]);
+    const bag = fake(); await cmdShare("bag", bag.doors)(args(["notes"], { owner: "h0", read: "h1" }));
+    expect(bag.verbs.find((v) => v.name === "share-apply")!.args["retract"], "CONTROL: a bag opens to nobody by default").toBeUndefined();
+  });
+
   test("a lost share's answer names its maker: the card's seats still match, two makers ask whose, and a vessel that says nothing leaves the line to run", async () => {
     const at = `${HUMAN}/garden`, line = args(["garden"], {}, { remove: true });
     const run = async (applied: object | null) => { const f = fake({ file: serializeShareFile([]) }); const code = await cmdShare("wiki", { ...f.doors, verb: async (name) => name === "share-apply" ? applied as never : {} })(line); return [code, f.err.join("\n")] as const; };

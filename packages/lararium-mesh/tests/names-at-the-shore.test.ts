@@ -1,6 +1,6 @@
 /** One table of cases for the three slots of an address: blank, id, handle, pet name, and what each refuses to guess. */
 import { describe, expect, it } from "vitest";
-import { onceWore, readSlot, wordFor } from "../src/names-at-the-shore.js";
+import { onceWore, readSlot, wordFor, spokenName } from "../src/names-at-the-shore.js";
 import { book, cases, JO, MARA, slots } from "./names-at-the-shore.cases.js";
 
 describe("one rule reads every slot", () => {
@@ -73,4 +73,8 @@ describe("one rule reads every slot", () => {
     expect(wordFor("theirs", covered)).toEqual({ word: "camp-0a1b2c3d4e", by: "id" });
     expect(wordFor("nobody", covered)).toBeNull();
   });
+});
+
+it("RED: a pet name keeps its letters in an address, so two faces never share one spelling for their accents alone", () => {
+  expect(["Kīnā", "Kūnō", "Kīnā".normalize("NFD"), "Hoʻoili", "Ana's Hat", "ahi-nalu"].map(spokenName)).toEqual(["kina", "kuno", "kina", "hooili", "ana-s-hat", "ahi-nalu"]);
 });

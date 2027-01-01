@@ -289,7 +289,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     const placeIn = (args: Record<string, unknown>, name: string): Place => {
       const at = args[name] as Partial<Place> | undefined;
       if (typeof at?.realm !== "string" || typeof at.wiki !== "string") throw new VerbRefusal("place-unsaid", "place-unsaid: name the place by its address, as in put title=garden:lar:/// create=true.");
-      return { realm: at.realm, wiki: at.wiki, id: typeof at.id === "string" ? at.id : null };
+      return { realm: at.realm, wiki: at.wiki, id: typeof at.id === "string" ? at.id : null, ...(Array.isArray(at.beside) ? { beside: at.beside.map(String) } : {}) };
     };
     register("place-make", underFace("place-make", async (args, vctx) => makePlace(placeBook(vctx), placeIn(args, "place"), async (ask) => await beginWiki(ask, vctx) as Record<string, unknown>), lightAFace("place-make")));
     register("place-turn", underFace("place-turn", async (args, vctx) => turnPlace(placeBook(vctx), placeIn(args, "place"), placeIn(args, "onto")), lightAFace("place-turn")));
