@@ -252,7 +252,7 @@ async function pourEveryLitFace(args: ParsedArgs): Promise<number> {
   const torn = read.faces.filter((f) => !f.pour.poured).map((f) => faceWho(f.handleIndex, f.petname));
   emit(args, {
     ...(read.whole ? { ok: true as const } : { ok: false as const, error: { code: "pour-torn", message: read.why ?? `the stand's pour did not land whole for ${torn.join(", ")}` } }),
-    data: { rest: read.rest, faces: read.faces },
+    data: { rest: read.rest, faces: read.faces, ...(shut !== null ? { shares: shut } : {}) },
     human: () => { const lines = litPourLines(read); for (const l of lines.out) console.log(l); for (const l of lines.err) console.error(l); if (shut !== null) console.error(shut); },
   });
   return read.whole ? 0 : 1;

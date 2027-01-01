@@ -36,9 +36,11 @@ vi.mock("../src/local-connector.js", async (real) => ({ ...(await real<typeof im
 // THE SHARE LANDING a wear replays: a stub that records each landing and answers what the test names.
 const landings: Array<Record<string, unknown>> = [];
 let landed: Record<string, unknown> | null = { granted: 0, pending: 0 };
+/** The share file the house holds. */
+let shareFile: string | null = null;
 vi.mock("../src/share-doors.js", async (real) => ({
   ...(await real<typeof import("../src/share-doors.js")>()),
-  LIVE_SHARE_DOORS: { faces: async () => [{ handleIndex: 0, petname: "steward" }, { handleIndex: 2, petname: "referee" }], file: { read: () => null, write: () => {} }, verb: async () => null, out: () => {}, err: () => {} },
+  LIVE_SHARE_DOORS: { faces: async () => [{ handleIndex: 0, petname: "steward" }, { handleIndex: 2, petname: "referee" }], file: { read: () => shareFile, write: () => {} }, projections: () => root, verb: async () => null, out: () => {}, err: () => {} },
   landShares: async (_doors: unknown, faces: unknown) => { landings.push({ faces }); return landed; },
 }));
 
@@ -273,6 +275,19 @@ describe("RED lares wear N pour=true: the pour reads its own outcome", () => {
     door = (frame) => frame["op"] === "custody" ? custody(true) : { op: "wear", face: 1, held: true, standing: "hearth", pour: { leaves: [leaf(0, { waveRefused: { why: "ENOSPC" } })] } };
     expect(await wear("1", "pour=true")).toBe(1);
     expect(answer()).toMatchObject({ ok: false, error: { code: "pour-torn", message: expect.stringMatching(/faces\/heron\/: the island refused the wave \(ENOSPC\)/) } });
+  });
+
+  it("RED: the stand's pour over every face names a share file that shares one wiki twice, in both its answers", async () => {
+    const maker = "3d3d3d3d-0000-4000-8000-000000000003", one = `title: $:/config/lares/share/${maker}/garden\nkind: wiki\nread: \nwrite: \nowner: ${maker}\n`;
+    shareFile = `${one}---\n${one}`;
+    try {
+      door = (frame) => frame["op"] === "custody" ? custody(true) : { op: "wear", face: 1, held: true, standing: "hearth", pour: { leaves: [leaf(4)] } };
+      await wear("pour=true");
+      expect(answer()).toMatchObject({ data: { shares: expect.stringMatching(/config\/share\.tid does not read \(share-entry-twice: .*"garden"/) } });
+      out.length = 0;
+      await wear("pour=true", "json=false");
+      expect(out.join("\n")).toMatch(/config\/share\.tid does not read \(share-entry-twice/);
+    } finally { shareFile = null; }
   });
 
   it("a settled wear whose vessel names no outcome answers non-zero, never success", async () => {
