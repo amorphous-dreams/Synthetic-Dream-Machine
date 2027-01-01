@@ -3,6 +3,7 @@
  * the card's page draws its answer alike on every surface. A temp layer stands opt-in, so one at rest draws no fault.
  */
 import { bagUri } from "@lararium/mesh/lar-uris";
+import { twinsSaid, type ListedWiki } from "@lararium/mesh/book-reader";
 import { beforeAll, describe, expect, test } from "vitest";
 import { makeWikiRenderReactor, makeWikiStatusReactor } from "../src/tiddler-verbs.js";
 import { callRig, reader, rig, type By, type CallRig } from "./door-rig.js";
@@ -88,15 +89,15 @@ describe.skipIf(wikiSkip)(`the layers page${skipNote}`, () => {
     } finally { survey = null; }
   });
 
-  test("RED: a handed wiki under a word I already use says so, with the address that opens it; a name of my own ends the notice", async () => {
+  test("RED: two wikis under one word each say so, with the address that opens them; a name of my own ends the notice", async () => {
     const mine = `id-${"m".repeat(26)}`, theirs = `id-${"t".repeat(26)}`, KEY = "ab12cd34ef56";
-    const wiki = (slug: string, more: Record<string, unknown>): Record<string, unknown> => ({ slug, uri: bagUri(slug), automergeUrl: "automerge:g", kind: "user", ...more });
-    const notices = async (...wikis: unknown[]): Promise<string[]> => {
-      survey = { wikis, active: ["herm"] };
+    const wiki = (slug: string, more: Partial<ListedWiki> & { handed?: true; maker?: string }): ListedWiki & Record<string, unknown> => ({ slug, uri: bagUri(slug), automergeUrl: "automerge:g", kind: "user", ...more });
+    const notices = async (...wikis: ListedWiki[]): Promise<string[]> => {
+      survey = { wikis: [...twinsSaid(wikis)], active: ["herm"] };
       try { return (await page({})).split("\n").filter((line) => line.includes("goes by")); } finally { survey = null; }
     };
-    const own = wiki(mine, { called: "notes" }), handed = { handed: true, maker: KEY, word: "Notes" };
-    expect(await notices(own, wiki(theirs, handed))).toEqual([`    ↳ another wiki here goes by Notes too; lar://${theirs}/ opens this one`]);
+    const own = wiki(mine, { called: "notes" }), handed = { handed: true as const, maker: KEY, word: "Notes" };
+    expect(await notices(own, wiki(theirs, handed))).toEqual([`    ↳ another wiki here goes by notes too; lar://${mine}/ opens this one`, `    ↳ another wiki here goes by Notes too; lar://${theirs}/ opens this one`]);
     expect(await notices(own, wiki(theirs, { ...handed, called: "marasnotes" }))).toEqual([]);
     expect(await notices(own, wiki(theirs, { ...handed, word: "garden" }))).toEqual([]);
     expect(await notices(own)).toEqual([]);

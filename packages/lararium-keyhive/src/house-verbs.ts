@@ -23,6 +23,7 @@ import { WorkingLayerRefusal, requireWorkingLayerShareable } from "@lararium/mes
 import { bagUri as meshBagUri } from "@lararium/mesh/lar-uris";
 import { householdShareEntries, shareEntryKey, unseatedHousehold } from "@lararium/mesh/share-config";
 import { spellsId } from "@lararium/mesh/place-book";
+import { twinsSaid, type ListedWiki } from "@lararium/mesh/book-reader";
 import { mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { ownEntry } from "@lararium/mesh/stored-value";
@@ -331,13 +332,13 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     const listsWikis = makeListWikisReactor(catalog, sysPlane, systemCanonUrl);
     register("list-wikis", async (args, vctx) => {
       const beside = besideTheSeat(vctx);
-      const listed = await (beside === null ? listsWikis : makeListWikisReactor(beside.catalog, sysPlane, systemCanonUrl))(args, vctx) as { wikis: ReadonlyArray<{ slug: string }> };
+      const listed = await (beside === null ? listsWikis : makeListWikisReactor(beside.catalog, sysPlane, systemCanonUrl))(args, vctx) as { wikis: ReadonlyArray<ListedWiki> };
       // `called`: what the face's own book of names calls a wiki that runs under an id. `realms`: every realm it knows, and `standsIn` the ones a wiki stands in.
       const book = (beside === null ? wornCanonHome(ctx) : canonHomeAt(ctx, beside.lit.atom.key, () => beside.lit.faceAddressSecret)).book;
       const words = await book?.words().catch(() => null) ?? new Map<string, string>();
       const realms = await book?.realms().catch(() => null) ?? new Map<string, string>(), standing = await book?.standing().catch(() => null) ?? new Map<string, readonly string[]>();
       const standsIn = (slug: string): readonly string[] => (realms.has(slug) ? [slug] : standing.get(slug) ?? []).map((id) => realms.get(id) ?? id);
-      return { ...listed, ...(book ? { realms: [...realms].map(([id, word]) => ({ id, word })) } : {}), wikis: listed.wikis.map((wiki) => words.has(wiki.slug) ? { ...wiki, called: words.get(wiki.slug)!, standsIn: standsIn(wiki.slug) } : wiki) };
+      return { ...listed, ...(book ? { realms: [...realms].map(([id, word]) => ({ id, word })) } : {}), wikis: twinsSaid(listed.wikis.map((wiki) => words.has(wiki.slug) ? { ...wiki, called: words.get(wiki.slug)!, standsIn: standsIn(wiki.slug) } : wiki)) };
     });
     // Recipe composition — write the catalog recipe. NO
     // live-layer mount/unmount: the recipe syncs, islands reconcile their own stacks.

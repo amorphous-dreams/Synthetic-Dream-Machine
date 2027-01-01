@@ -1,6 +1,6 @@
 /** One reader of names serves every door; each door says only where its pages come from. Canon: lar:///ha.ka.ba/lararium/mesh/place-book */
 import { describe, expect, test } from "vitest";
-import { bookReader } from "../src/book-reader.js";
+import { bookReader, twinsSaid } from "../src/book-reader.js";
 import { nameThing, renameThing, type PageToSave, type PlaceBook, type ThingKind } from "../src/place-book.js";
 import { realmTag } from "../src/stands-in.js";
 import { MY_BOOK } from "../src/thing-at.js";
@@ -121,5 +121,11 @@ describe("a word nobody takes by publishing it", () => {
   test("a folder's label names a wiki by word alone, and a realm's name opens the place it starts at", () => {
     const notes = given("notes"), reader = reads([notes], { house: ["cooking"], realms: [{ owner: "lei", slug: "notes" }, { owner: "kitchen", slug: "cooking", starts: true }] });
     expect(reader.lead({ realm: "lei", wiki: "notes" })).toEqual(lands(notes.slug)); for (const asked of [{ realm: "kitchen" }, { wiki: "kitchen" }, { realm: "kitchen", wiki: "kitchen" }]) expect(reader.lead(asked), JSON.stringify(asked)).toEqual(lands("cooking"));
+  });
+
+  test("a list marks every wiki whose word another one wears, however the word gets typed", () => {
+    const marked = (...words: { called?: string; word?: string }[]): string[] => twinsSaid(words.map((one, at) => ({ slug: `w${at}`, ...one }))).flatMap((one) => (one.twin ? [one.slug] : []));
+    expect(marked({ called: "k\u012bn\u0101" }, { word: "Ki\u0304na\u0304" }, { word: "garden" })).toEqual(["w0", "w1"]);
+    expect(marked({ called: "notes" }, { called: "maras", word: "notes" })).toEqual([]);
   });
 });

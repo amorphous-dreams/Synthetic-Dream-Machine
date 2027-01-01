@@ -24,7 +24,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
  */
 import { calledOf, type HandedWiki, type IslandWord, type RealmWord } from "./island.js";
-import { answersFor, linksOf, livingLink, NAMES_BOOK, spellsId, titleList, wordKey, type Page, type PlaceBook, type Walked } from "./place-book.js";
+import { answersFor, idsCalled, linksOf, livingLink, NAMES_BOOK, spellsId, titleList, wordKey, type Page, type PlaceBook, type Walked } from "./place-book.js";
 import { houseKeeps } from "./house-canon.js";
 import { OWNER_PETNAME, WIKI_WORD } from "./realm-prefix.js";
 import { realmsWorn } from "./stands-in.js";
@@ -69,6 +69,14 @@ export function handedPages(mine: PlaceBook, handed: Iterable<HandedWiki>): Plac
     if (spellsId(one.slug) && !held.has(title)) laid.set(title, { title, names: "wiki", caption: arrivesAs(one), "found-by": one.maker, ...(woreBefore(one).length > 0 ? { wore: titleList(woreBefore(one)) } : {}) });
   }
   return { titles: () => [...held, ...laid.keys()], page: (title) => laid.get(title) ?? mine.page(title) };
+}
+
+/** A wiki as the house lists it: `called` reads my own word for it, `word` the one its maker published. */
+export interface ListedWiki { readonly slug: string; readonly called?: string; readonly word?: string }
+/** The list, where each of several wikis under one word says so (`twin`), whoever made it, so a page shows every one by its full address. */
+export function twinsSaid<W extends ListedWiki>(wikis: readonly W[]): readonly (W & { readonly twin?: true })[] {
+  const said = (one: W): string => one.called ?? one.word ?? one.slug, words = wikis.map((one) => [one.slug, said(one)] as const);
+  return wikis.map((one) => (idsCalled(words, said(one)).length > 1 ? { ...one, twin: true as const } : one));
 }
 
 /** The word a door reads for the wiki it stands at; no realm wears it. */
