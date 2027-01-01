@@ -6,14 +6,12 @@
  *
  *   P1  the page reads the node's words over the wire, and the node reads the page's
  *   P2  one deletes a page while the other writes on in it, each way round: the delete stands, and the unseen words read as a draft
- *   P3  both make the wiki `garden` apart, a page each: one garden holds both pages, and P2 reads alike there
+ *   P3  both make the wiki `garden` apart in one realm they share, a page each: one garden holds both pages, and P2 reads alike there
  *   P4  a person closes a draft on the page: it stays closed on both after the page loads again
  *   P5  a person claims a public name from the page, takes the claim down and puts it back, typing the face's card at each press
  *
  * TWO STEPS NO PERSON CAN TAKE ON A PAGE YET, and what stands in for each:
  *   · the join pane seats on no page yet: the test calls the vessel port's own `joinOffer` and `joinAnswer`, and the answer turns the tab
- *   · no surface founds a wiki: the daemon island's "make this wiki" pane draws on no page, so `pageFounds` hands the vessel the event
- *     that button's click posts
  *
  * No clock picks a side: each case asserts what stands, never whose write came later.
  */
@@ -32,7 +30,7 @@ import { coldKeyCode } from "../../../lararium-mesh/src/cold-key-card.js";
 import { pageRested } from "./page-rest.js";
 import { LIMIT, reportsWaits, until as seen } from "./walk-waits.js";
 
-const REPO = resolve(import.meta.dirname, "../../../.."), SLUG = "garden";
+const REPO = resolve(import.meta.dirname, "../../../.."), SLUG = "garden", REALM = "play";
 type Tw = { $tw: any; lares: any };
 interface Layer { readonly layer: string; readonly word: "daemon" | typeof SLUG; readonly wiki: string; readonly at: (word: string) => string }
 const PRIVATE: Layer = { layer: "the private daemon layer", word: "daemon", wiki: "lar:///", at: (word) => `lar:///${word}` };
@@ -86,13 +84,15 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
     await rested();
     expect(await page.evaluate(() => (window as unknown as Tw).$tw.wiki.filterTiddlers("[prefix[$:/temp/lares/alert/far/]field:alert-kind[far-write]get[text]]") as string[]), "the other wiki takes what the page sends").toEqual([]);
   };
+  /** The id the page's book leads the word garden to, or null where it leads nowhere yet; the daemon wiki goes by its own word. */
+  const runs = (word: Layer["word"]): Promise<string | null> => word === "daemon" ? Promise.resolve(word) : page.evaluate((at) => (window as unknown as Tw).$tw.lares.wikis.wordOf(at) as string | null, `lar://${word}/`);
   const pageWrites = async (wiki: Layer["word"], title: string, text: string): Promise<void> => {
     await page.evaluate(([word, t, words]) => { const { $tw } = window as unknown as Tw, store = word === "daemon" ? $tw.wiki : $tw.lares.wikis.get(word).wiki;
-      store.addTiddler(new $tw.Tiddler({ type: "text/plain" }, store.getTiddler(t), { title: t, text: words })); }, [wiki, title, text] as const);
+      store.addTiddler(new $tw.Tiddler({ type: "text/plain" }, store.getTiddler(t), { title: t, text: words })); }, [await runs(wiki), title, text] as const);
     await taken();
   };
   const pageDeletes = async (wiki: Layer["word"], title: string): Promise<void> => {
-    await page.evaluate(([word, t]) => { const { $tw } = window as unknown as Tw; (word === "daemon" ? $tw.wiki : $tw.lares.wikis.get(word).wiki).deleteTiddler(t); }, [wiki, title] as const);
+    await page.evaluate(([word, t]) => { const { $tw } = window as unknown as Tw; (word === "daemon" ? $tw.wiki : $tw.lares.wikis.get(word).wiki).deleteTiddler(t); }, [await runs(wiki), title] as const);
     await taken();
   };
 
@@ -105,11 +105,11 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
     const entries = (data(held)["entries"] ?? []) as Array<{ fields?: { text?: unknown } }>;
     return { page: r.code === 0 && tiddler ? String(tiddler.text ?? tiddler.fields?.text ?? "") : null, drafts: entries.map((entry) => String(entry.fields?.text)).sort() };
   };
-  const pageReads = ({ word: wiki }: Layer, word: string): Promise<Standing> => page.evaluate(([w, t]) => {
+  const pageReads = async ({ word: wiki }: Layer, word: string): Promise<Standing> => page.evaluate(([w, t]) => {
     const { $tw } = window as unknown as Tw, store = w === "daemon" ? $tw.wiki : $tw.lares.wikis.get(w).wiki;
     const drafts = store.filterTiddlers("[all[tiddlers]has[draft.of]]").filter((d: string) => store.getTiddler(d).fields["draft.of"] === t).map((d: string) => String(store.getTiddlerText(d, "")));
     return { page: store.tiddlerExists(t) ? String(store.getTiddlerText(t, "")) : null, drafts: drafts.sort() };
-  }, [wiki, `lar:///${word}`] as const);
+  }, [await runs(wiki), `lar:///${word}`] as const);
   /** Both readings, once each settles and the two agree: the caller asserts what comes back. */
   const meet = (layer: Layer, word: string, settled: (at: Standing) => boolean): Promise<{ node: Standing; page: Standing }> =>
     until(layer.at(word), async () => ({ node: await nodeReads(layer, word), page: await pageReads(layer, word) }), (at) => settled(at.node) && settled(at.page) && JSON.stringify(at.node) === JSON.stringify(at.page));
@@ -124,18 +124,20 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
     await deadline.catch(async (error: unknown) => { throw new Error(`the page never stood: ${String(error)}\n${lines.slice(-40).join("\n")}`); });
     await page.evaluate(() => (window as unknown as Tw).lares.painted);
   };
-  /** The page's vessel founds a wiki, as a click on the daemon pane's "make this wiki" asks it. */
-  const pageFounds = async (slug: string): Promise<void> => {
-    await page.evaluate((word) => (window as unknown as Tw).$tw.rootWidget.invokeActionString(
-      `<$action-setfield $tiddler="lar:///lararium.local.vm/verb/init-wiki" verb="init-wiki" lares-dispatch="1" arg-slug="${word}"/>`, (window as unknown as Tw).$tw.rootWidget), slug);
-    expect(await until(`the page's vessel founds ${slug}`, () => page.evaluate((word) => (window as unknown as Tw).lares.boot.state().stood.vessel.openWiki(word) as Promise<string | null>, slug), (why) => why === null)).toBeNull();
+  /** The page makes a wiki in a realm by the card its own button presses. */
+  const pageMakes = async (title: string): Promise<void> => {
+    const at = "$:/temp/t-walk/made";
+    await page.evaluate(([place, result]) => { const { $tw } = window as unknown as Tw;
+      $tw.rootWidget.invokeActionString(`<$action-call $word="lar:///engine.place.makes" title="${place}" create="true" $result="${result}"/>`, $tw.rootWidget); }, [title, at] as const);
+    const answer = await until(`the page makes ${title}`, () => page.evaluate((t) => ({ ...(window as unknown as Tw).$tw.wiki.getTiddler(t)?.fields }) as Record<string, string>, at), (said) => said["band"] !== undefined && said["band"] !== "owed");
+    expect(answer, JSON.stringify(answer)).toMatchObject({ band: "answered" });
   };
+  const gardenStands = (): Promise<string | undefined> => page.evaluate(() => { const { wikis } = (window as unknown as Tw).$tw.lares; return wikis.get(wikis.wordOf("lar://garden/"))?.status as string | undefined; });
   const opensGarden = async (): Promise<void> => {
+    await until("the page's book knows the word garden", () => runs(SLUG), (id) => id !== null && id !== SLUG);
     await page.locator(".tc-sidebar-scrollable button", { hasText: /^Wikis$/ }).click();
-    if (await page.evaluate((word) => (window as unknown as Tw).$tw.lares.wikis.get(word)?.status !== "open", SLUG)) {
-      await page.locator("input.lar-wiki-word").fill(SLUG); await page.locator(".lar-wiki-open-word").click();
-    }
-    await page.waitForFunction((word) => (window as unknown as Tw).$tw.lares.wikis.get(word)?.status === "open", SLUG, { timeout: LIMIT });
+    if (await gardenStands() !== "open") { await page.locator("input.lar-wiki-word").fill(SLUG); await page.locator(".lar-wiki-open-word").click(); }
+    await until("the garden opens on the page", gardenStands, (status) => status === "open");
   };
 
   beforeAll(async () => {
@@ -224,12 +226,20 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
   test("P2: a delete stands over words written apart, each way round, and those words read as a draft", () => deletesAndEditsApart(PRIVATE, "private"));
 
   test("P3: both make the wiki garden apart, and one garden holds both pages", async () => {
+    // Both hold one realm before they part: two realms made apart stay two.
+    await act("put", `title=${REALM}:lar:///`, "create=true");
+    await until("the page hears of the realm", () => page.evaluate((word) => ((window as unknown as Tw).$tw.wiki.filterTiddlers("[prefix[$:/lares/names/]field:names[realm]get[caption]]") as string[]).includes(word), REALM), Boolean);
     await part();
-    await act("put", `title=${SLUG}:lar:///`, "create=true"); await nodeWrites(GARDEN.at("t.walk.word/node-plants"), "the node plants beans", true);
-    await pageFounds(SLUG); await opensGarden(); await pageWrites(SLUG, "lar:///t.walk.word/page-plants", "the page plants kalo");
+    const nodeMakes = async (): Promise<unknown> => data(await act("put", `title=${REALM}:lar://${SLUG}/`, "create=true"))["wikiDocUrl"];
+    const nodesOwn = await nodeMakes(); await nodeWrites(GARDEN.at("t.walk.word/node-plants"), "the node plants beans", true);
+    await pageMakes(`${REALM}:lar://${SLUG}/`); await opensGarden(); const pagesOwn = await runs(SLUG); await pageWrites(SLUG, "lar:///t.walk.word/page-plants", "the page plants kalo");
     expect((await nodeReads(GARDEN, "t.walk.word/page-plants")).page, "CONTROL: the node hears nothing of the page's garden").toBeNull();
     expect(await pageReads(GARDEN, "t.walk.word/page-plants"), "CONTROL: the page holds its own words before the two meet").toEqual({ page: "the page plants kalo", drafts: [] });
     await join_();
+    // THE TWO GARDENS GO ON AS A THIRD: each side leads the word there before either reads.
+    await until("the page's garden turns to the joined one", () => runs(SLUG), (id) => id !== null && id !== SLUG && id !== pagesOwn);
+    await until("the node's garden turns to the joined one", nodeMakes, (url) => typeof url === "string" && url !== nodesOwn);
+    await opensGarden();
     for (const [word, text] of [["node-plants", "the node plants beans"], ["page-plants", "the page plants kalo"]] as const) {
       const stands = { page: text, drafts: [] };
       expect.soft(await meet(GARDEN, `t.walk.word/${word}`, (at) => at.page === text), word).toEqual({ node: stands, page: stands });
@@ -244,7 +254,7 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
       const word = `t.walk.word/${run}/${which}`, met = await meet(layer, word, (at) => at.drafts.length === 1);
       expect(met.page.drafts, "CONTROL: a draft stands to close").toHaveLength(1);
       const draft = await page.evaluate(([w, t]) => { const { $tw } = window as unknown as Tw, store = w === "daemon" ? $tw.wiki : $tw.lares.wikis.get(w).wiki;
-        return store.filterTiddlers("[all[tiddlers]has[draft.of]]").find((d: string) => store.getTiddler(d).fields["draft.of"] === t) as string; }, [layer.word, `lar:///${word}`] as const);
+        return store.filterTiddlers("[all[tiddlers]has[draft.of]]").find((d: string) => store.getTiddler(d).fields["draft.of"] === t) as string; }, [await runs(layer.word), `lar:///${word}`] as const);
       await pageDeletes(layer.word, draft);
       expect(await meet(layer, word, (at) => at.drafts.length === 0), "the close crosses").toEqual({ node: closed, page: closed });
     }
