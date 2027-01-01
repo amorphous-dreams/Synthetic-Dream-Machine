@@ -29,7 +29,8 @@ export function gatheredThing(ids: readonly string[], foundBy: string): { readon
 
 /**
  * Settle each word one holder gave twice at a making. A thing renamed onto a word began as something else and stands apart, and
- * so does a realm, since people joined each one apart. `own` says
+ * so does a realm, since people joined each one apart. A circle of people joins, since it opens nothing: a share names each
+ * person, never their circle. WHOEVER LETS A SHARE FOLLOW A CIRCLE SETTLES THIS FIRST, or a meeting would seat somebody nobody chose. `own` says
  * which finders stand as this holder's own face (`ownFace`), since two devices may each have begun one and one private name finds both.
  * `apart` names what gathers with nothing: one that somebody else reads, one a person put away, one whose entries have not come.
  */
@@ -37,7 +38,7 @@ export function settleTwins(book: PlaceBook, own: (foundBy: string) => boolean, 
   const wishes = new Map<string, (HolderLink & { readonly foundBy: string; readonly madeAs: string })[]>(), links = linksOf(book);
   for (const link of links) {
     const { names, foundBy, madeAs, word, id } = link;
-    if (names === "face" || names === "realm" || names === "circle" || foundBy === undefined || madeAs === undefined || wordKey(word) !== wordKey(madeAs) || livingLink(links, id) !== link || apart(id)) continue;
+    if (names === "face" || names === "realm" || foundBy === undefined || madeAs === undefined || wordKey(word) !== wordKey(madeAs) || livingLink(links, id) !== link || apart(id)) continue;
     const wish = JSON.stringify([names, wordKey(madeAs), own(foundBy) || foundBy]);
     wishes.set(wish, [...(wishes.get(wish) ?? []), { ...link, foundBy, madeAs }]);
   }
