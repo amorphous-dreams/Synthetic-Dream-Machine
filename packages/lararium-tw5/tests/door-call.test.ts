@@ -13,7 +13,7 @@ import type { FaceVisits } from "@lararium/mesh/address-fold";
 import { SHELL_WORD_MAX, AFFORDANCE_TAG, addressOfTitle } from "../src/affordance-lines.js";
 import { skinLines } from "../src/affordance-read.js";
 import { FORGE_CALL_SEATS } from "../src/forge-ash-list-verb.js";
-import { IRIS_SHRINE, callFaceOf, callReaderOf, carrierPageOf, hostHandled, wikiRidesInside, type MacroCallParse } from "../src/modules/call.js";
+import { IRIS_SHRINE, callFaceOf, callReaderOf, carrierPageOf, handlerOf, hostHandled, wikiRidesInside, type MacroCallParse } from "../src/modules/call.js";
 import { MSG_CALL_SEATS } from "../src/msg-verbs.js";
 import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
 import { TIDDLER_CALL_SEATS, canonFromTheHerm, drawnInTheHerm, makeCarrierActReactor, makeTiddlerGetReactor, makeWikiParseReactor, makeWikiRenderReactor, statusByAddress, tiddlerCallSource } from "../src/tiddler-verbs.js";
@@ -173,6 +173,8 @@ describe.skipIf(wikiSkip)(`a card shapes the call${skipNote}`, () => {
     // A card that names a page of its own holds it: a dangling name would draw nothing.
     expect(cards.filter((card) => skinLines(reader.textOf, card).some((entry) => entry.params["reads"] !== undefined) && carrierPageOf(reader, card) === null)).toEqual([]);
     expect(Object.keys(seats).filter((address) => !held.has(address))).toEqual([]);
+    // A page's line that names no handler takes the terminal's, and the press then answers with nothing run: each card says `handler/registry`.
+    expect(cards.filter((card) => addressOfTitle(card)! in seats && skinLines(reader.textOf, card).some((entry) => entry.name === "console") && handlerOf(reader, card, "console") !== null)).toEqual([]);
   });
 
   test("RED: each realm act takes its wiki from its own address; CONTROL: no card offers wiki=", async () => {

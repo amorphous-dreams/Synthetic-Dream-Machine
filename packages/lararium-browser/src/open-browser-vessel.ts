@@ -9,7 +9,7 @@ import { oneEngine } from "./one-engine.js";
 import { unseatedPages } from "./unseated-pages.js";
 import { standVesselBindings, type VesselBindings, type VesselCalls } from "./vessel-bindings.js";
 import { browserHiveName, openHiveIdb } from "./hive-idb.js";
-import { NAME_SAID_VERB, UNRESTED_VERB, type VerbReactor } from "@lararium/tw5";
+import { NAME_SAID_VERB, UNRESTED_VERB, type VerbContext, type VerbReactor } from "@lararium/tw5";
 import { hiveWaits, hiveWaitsRest, landHiveWaits, onHiveWaits } from "@lararium/keyhive/hive-waits";
 import { restsOrWaits } from "@lararium/mesh/document-backend";
 import { browserPromoteStores, browserPromoteCas } from "./browser-promoted-store.js";
@@ -176,6 +176,8 @@ import { faceRelationOf } from "@lararium/mesh/face-relation";
 import { standPageWikis, PageWikiRefused, type PageWikiFace, type PageWikis } from "./page-wiki-mount.js";
 import { standFaceDaemonCanon, type FaceDaemonCanon } from "@lararium/mesh/face-daemon-canon";
 import { type WideningRead } from "@lararium/mesh/edge-frontier";
+import { devicesOnPages, type DevicesOnPages } from "./devices-on-pages.js";
+import { EdgeDeviceError, listedDevices, nameDevice } from "@lararium/keyhive/lost-device";
 import { NAME_ACTS, nameActIndex, namesOnPages, sayNameAct } from "./names-on-pages.js";
 import { keepBrowserFaceAnchor, loadBrowserFaceAnchor, requireBrowserFaceAnchor } from "./browser-face-anchor.js";
 import { readBrowserFaceAddressSecret, standBrowserFaceAtomSeed } from "./browser-face-atom.js";
@@ -603,6 +605,8 @@ export interface BrowserVesselResult extends Omit<VesselResult<BrowserVesselIsla
   endPageWiki(session: string, why: string): Promise<void>;
   /** Paint one panel on every page of one face (`page-panels`). */
   paintPanel(face: SessionFace, verb: string, args: Record<string, unknown>): void;
+  /** The devices of each face a page wears. */
+  faceDevices: DevicesOnPages;
   /** The face (PersonaGroup) this vessel boots: the one its founding named, its admit joined, or its store holds. */
   face: string | null;
   /** The surface of one lit face, the booted one or any lit beside it (null names the floor of a vessel that wears none); null
@@ -1608,11 +1612,14 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     },
   });
   held.stood.push({ what: "the faces' names", down: () => { names.stop(); } });
+  /** The devices of each face a page wears (`devices-on-pages`). */
+  const faceDevices = devicesOnPages({ idbName, repo, kelIsland: nexusPubkey, paint: paintPanel });
+  held.stood.push({ what: "the faces' devices", down: () => { faceDevices.stop(); } });
   /** Paint every panel of one page afresh, as its wiki stands. */
   const paintPage = (session: string, face: SessionFace): void => {
     pushSwitcherState("", face, session); void pushPersonaState("", session); pushNexusState(session);
     if (unrested().files > 0) paintPanel(face, UNRESTED_VERB, unrested(), session);
-    if (face !== null) { names.push(face, session); void promotePanels.get(face)?.refresh(true).catch(console.warn); }
+    if (face !== null) { faceDevices.draw(face, session); names.push(face, session); void promotePanels.get(face)?.refresh(true).catch(console.warn); }
   };
   const pushSwitcherState = (refused = "", only?: SessionFace, session?: string): void => {
     if (!bindings || !vmManager || !wikiActivation) return;
@@ -2277,6 +2284,24 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       registry.register("nexus-accept", async (args) => ({ verb: "nexus-accept", ...await away().accept(String(args["charter"] ?? "")) }));
       registry.register("nexus-admit-take", async (args) => ({ verb: "nexus-admit-take", ...await away().take(String(args["bundle"] ?? "")) }));
       registry.register("nexus-ways", async () => ({ verb: "nexus-ways", ways: await away().ways() }));
+      // THE DEVICES OF THE FACE THAT PRESSED: the list, and one device's name (`lost-device`). Ending a seat takes the card, at the page's own hand road.
+      const devicesAt = async (context: VerbContext) => {
+        const face = pressedBy(context.invocation.requestedBy);
+        if (face === null) throw new VerbRefusal("face-not-worn", "face-not-worn: this page wears no face, so it has no devices to show");
+        return { face, ...await faceDevices.read(face) };
+      };
+      const devicesSay = (run: (args: Record<string, unknown>, context: VerbContext) => Promise<Record<string, unknown>>): VerbReactor => async (args, context) => {
+        try { return await run(args, context); }
+        catch (err) { if (err instanceof EdgeDeviceError) throw new VerbRefusal("EdgeDeviceError", err.message); throw err; }
+      };
+      registry.register("edge-devices", devicesSay(async (_args, context) => { const { prefix, devices } = await devicesAt(context); return { prefix, devices: listedDevices(devices) }; }));
+      registry.register("edge-device-name", devicesSay(async (args, context) => {
+        const { face, devices } = await devicesAt(context), name = String(args["name"] ?? "").trim();
+        if (name === "") throw new VerbRefusal("usage", "usage: type a name for that device first");
+        const device = await nameDevice(devices, name, typeof args["device"] === "string" ? args["device"] : undefined);
+        faceDevices.draw(face);
+        return { device };
+      }));
       registry.register("realm-bag", (args) => away().book(args));
       registry.register("realm-bags", (args) => away().books(args));
       let labels: Awaited<ReturnType<typeof readBrowserFaceLabels>> = [];
@@ -2817,6 +2842,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     },
     endPageWiki: async (session: string, why: string) => { unseated.left(session); pageFaces.delete(session); pageStands.delete(session); await pageWikis?.end(session, why); },
     paintPanel,
+    faceDevices,
     seatGround: () => seatGround(),   // leaf-fleet (Leaf-Finisher): read by the carried seat's land
     pool: result.pool,
     repo,

@@ -340,6 +340,7 @@ export {
 export type { CarrierLifecycle, LifecycleStage } from "./carrier-lifecycle.js";
 
 export { DAEMON_HAND_ONLY_CODES, placedAskIsLocal } from "./daemon-behavior.js";
+export { DEVICES_STATE_TITLE, DEVICES_STATE_VERB, paintDevices } from "./devices-panel.js";
 export { HOUSE_CALL_SEATS, LEAVE_FOR_FACE, grantedReads, needsGrant } from "./wiki-granted-verbs.js";
 
 export { makePromoteStateReactor, seedPromoteUiTiddlers, PROMOTE_PANEL_TITLE, PROMOTE_STATE_TITLE } from "./promote-ui-tiddlers.js";

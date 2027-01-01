@@ -63,7 +63,7 @@ const opensJoin = async (page: Page): Promise<void> => {
 const said = (page: Page): Promise<Record<string, string>> => page.waitForFunction(() => (window as unknown as Tw).$tw.wiki.getTiddler("$:/temp/lares/join/said")?.fields).then((h) => h.jsonValue() as Promise<Record<string, string>>);
 const saves = async (page: Page): Promise<{ name: string; file: Buffer }> => {
   await opensJoin(page);
-  const download = page.waitForEvent("download", { timeout: 0 });
+  const download = page.waitForEvent("download");
   await page.locator(".lar-face-backup").click();
   const spoken = said(page), got = await Promise.race([download, spoken.then((s) => { if (s["outcome"] === "refused") throw new Error(`the backup refused: ${s["text"]}`); return download; })]);
   return { name: got.suggestedFilename(), file: readFileSync(await got.path()) };
@@ -96,7 +96,7 @@ test("K1 · K2 · K3 · K4 a face leaves a laptop as one file and comes back in 
   await picks(clean.page, Buffer.from("a shopping list"));
   assert.match((await said(clean.page))["text"]!, /no backup of a face/, "CONTROL: another file gets refused");
   assert.equal(paper.heard.length, before, "CONTROL: and nobody got asked for a secret");
-  await Promise.all([clean.page.waitForEvent("load", { timeout: 0 }), picks(clean.page, file)]);
+  await Promise.all([clean.page.waitForEvent("load"), picks(clean.page, file)]);
   await stood(clean.page);
   assert.equal(await signs(clean.page), signed, "the same face stands: it signs by the word the laptop signed by");
   assert.deepEqual(await pinned(clean.page, 1), relation, "and by the relation it wore");
@@ -111,22 +111,23 @@ test("K1 · K2 · K3 · K4 a face leaves a laptop as one file and comes back in 
   const DEVICES = "lar:///ha.ka.ba/lararium/tw5/ui/page-devices";
   const showsDevices = async (): Promise<void> => {
     await clean.page.evaluate((t) => { const { $tw } = window as unknown as Tw; new $tw.Story({ wiki: $tw.wiki }).navigateTiddler(t); }, DEVICES);
-    await clean.page.locator(".lar-devices-read").click();
     await clean.page.locator(".lar-device").first().waitFor();
   };
-  const spoken = async (act: string): Promise<Record<string, string>> => clean.page.waitForFunction((on) => { const f = (window as unknown as Tw).$tw.wiki.getTiddler("$:/temp/lares/devices/said")?.fields; return f?.act === on ? f : null; }, act).then((h) => h.jsonValue() as Promise<Record<string, string>>);
+  const ended = (): Promise<Record<string, string>> => clean.page.waitForFunction(() => { const f = (window as unknown as Tw).$tw.wiki.getTiddler("$:/temp/lares/hand/edge-seat-end")?.fields; return f && f.state !== "asking" ? { state: f.state, text: f.text } : null; }).then((h) => h.jsonValue() as Promise<Record<string, string>>);
   await showsDevices();
   assert.equal(await clean.page.locator(".lar-device").count(), 2, "the laptop and this browser");
   const laptopCard = clean.page.locator(".lar-device", { has: clean.page.locator(".lar-device-lost") });
   await laptopCard.locator("input").fill("old laptop");
   await laptopCard.locator(".lar-device-name").click();
-  assert.equal((await spoken("name"))["outcome"], "done");
+  const answered = await clean.page.waitForFunction(() => { const { wiki } = (window as unknown as Tw).$tw; return wiki.filterTiddlers("[prefix[$:/temp/lares/device-name/]suffix[/answer]has[band]]").filter((t: string) => wiki.getTiddler(t).fields.band !== "owed").map((t: string) => { const f = wiki.getTiddler(t).fields; return { band: f.band, refused: f.refused, text: f.text }; })[0] ?? null; }).then((h) => h.jsonValue() as Promise<Record<string, string>>);
+  assert.equal(answered["band"], "answered", `the name got turned back: ${JSON.stringify(answered)}`);
   await laptopCard.getByText("old laptop").waitFor();
   if (SHOTS) { await motionsRest(clean.page); await clean.page.screenshot({ path: `${SHOTS}/my-devices.png` }); }
   await laptopCard.locator(".lar-device-lost").click();
-  const end = await spoken("lost");
-  assert.equal(end["outcome"], "done", `the end refused: ${end["text"]}`);
+  const end = await ended();
+  assert.equal(end["state"], "landed", `the end refused: ${end["text"]}`);
   assert.ok(paper.heard.some((asked) => asked.includes("They end the seat old laptop holds")), "the card got asked for that device by its name");
+  await clean.page.waitForFunction(() => document.querySelectorAll(".lar-device").length === 1);
   await clean.page.reload();
   await stood(clean.page);
   await showsDevices();

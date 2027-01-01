@@ -91,6 +91,7 @@ export const HOUSE_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.freez
   "lar:///face.intent.reads": { verb: "intent-view" },
   "lar:///face.delegation.reads": { verb: "intent-view" },
   "lar:///realm.offer.shows": OFFER_SHOWS_SEAT,
+  "lar:///fleet.device.names": { verb: "edge-devices", verbOf: (args) => (args["name"] === undefined && args["device"] === undefined ? "edge-devices" : "edge-device-name") },
 });
 
 /** Whom an id names beside its wiki, asked of the house that placed this call. */

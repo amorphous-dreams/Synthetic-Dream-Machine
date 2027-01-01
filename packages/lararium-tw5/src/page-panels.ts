@@ -19,6 +19,7 @@ import { makePromoteStateReactor } from "./promote-ui-tiddlers.js";
 import { makeHandStateReactor } from "./daemon-hand-tiddlers.js";
 import { FACE_NAMES_VERB, NAME_SAID_VERB, paintFaceNames, paintNameSaid, paintPeople, PEOPLE_HEARD_VERB } from "./claims-board-cap.js";
 import { paintNexusWays } from "./nexus-panel.js";
+import { paintDevices } from "./devices-panel.js";
 import { RELOAD_FLAG } from "./shadow-bundle.js";
 import { seatUnrested, UNRESTED_VERB, type SealedHere } from "./page-unrested.js";
 
@@ -51,5 +52,6 @@ export const seatPagePanels: NonNullable<WikiBehaviorOptions["verbs"]> = (regist
   registry.register(FACE_NAMES_VERB, async (args) => { paintFaceNames(ctx.tw5, args); return { seeded: true }; });
   registry.register(PEOPLE_HEARD_VERB, async (args) => { paintPeople(ctx.tw5, Array.isArray(args["people"]) ? args["people"] as Parameters<typeof paintPeople>[1] : []); return { seeded: true }; });
   registry.register(NAME_SAID_VERB, async (args) => { paintNameSaid(ctx.tw5, args); return { said: true }; });
+  registry.register("devices-state", async (args) => { paintDevices(ctx.tw5, args); return { seeded: true }; });
   registry.register("nexus-state", async (args) => { paintNexusWays(ctx.tw5, args); return { seeded: true }; });
 };
