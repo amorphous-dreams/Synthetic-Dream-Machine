@@ -37,7 +37,7 @@ describe("handle orchestration trust boundary", () => {
     expect(chain?.[0]?.prefix).toBe(root.nym);
   });
 
-  test("a forged sibling, bad semantic CID, or bad signature never chooses a writer chain", async () => {
+  test("two true heads settle no chain, and a card with a bad CID or a bad signature neither chooses one nor blocks it", async () => {
     const root = await rootCard();
     const child = await childCard(root, "child");
     const sibling = await childCard(root, "sibling");
@@ -48,11 +48,15 @@ describe("handle orchestration trust boundary", () => {
 
     const badCid = board();
     writeHandleAnnounce(badCid, root); writeHandleAnnounce(badCid, { ...child, actCid: "0".repeat(64) });
-    expect(await resolveOwnHandleChain(badCid, root.nym)).toBeNull();
+    expect(await resolveOwnHandleChain(badCid, root.nym)).toEqual(root.chain);
 
     const badSig = board();
     writeHandleAnnounce(badSig, root); writeHandleAnnounce(badSig, { ...child, sig: "00".repeat(64) });
-    expect(await resolveOwnHandleChain(badSig, root.nym)).toBeNull();
+    expect(await resolveOwnHandleChain(badSig, root.nym)).toEqual(root.chain);
+
+    const alone = board();
+    writeHandleAnnounce(alone, { ...child, sig: "00".repeat(64) });
+    expect(await resolveOwnHandleChain(alone, root.nym), "a bad card alone names nothing").toBeNull();
   });
 
   test("a valid descendant without its grandparent stays unavailable", async () => {

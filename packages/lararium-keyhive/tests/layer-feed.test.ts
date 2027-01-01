@@ -4,13 +4,12 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/begin-layer
  */
 import { expect, test } from "vitest";
-import { openRepo, parseAutomergeUrl, type AutomergeUrl, type DocHandle } from "@lararium/mesh/automerge-repo";
+import { openRepo, type AutomergeUrl, type DocHandle } from "@lararium/mesh/automerge-repo";
 import { privateDocUrl } from "@lararium/mesh/layer-address";
 import { beginLayer } from "@lararium/mesh/begin-layer";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { layerFeeds } from "@lararium/mesh/layer-feed";
 import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
-import { Hive } from "../src/hive.js";
 import { standVesselHives, type HiveRests, type HomeLit } from "../src/vessel-hives.js";
 
 

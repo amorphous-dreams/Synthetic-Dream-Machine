@@ -45,6 +45,8 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
     const made = opts.canonHome ? await opts.book?.make(word) : undefined;
     if (made && "shut" in made) throw new VerbRefusal(made.shut, `${made.shut}: this face's book of names cannot say which wiki "${word}" means, so nothing got made.`);
     const slug = made?.id ?? word;
+    // A folder's mark asks by the id it holds, and hands over the word the folder wears: what a wiki carries comes of that word.
+    const called = stringArg(args, "word") || word;
 
     // ONE NAME, ONE URI: the nameless stack carries the wiki's name (`wikis/{slug}`), and the canon bag (`bags/{slug}`) stands as one
     // capability in it. The catalog entry and the cap rest on the canon bag; the answer names the stack and the canon bag apart.
@@ -112,7 +114,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
       await landRecords(catalogHandle, {
         ...(canonEntry !== null ? { [canonBag]: storedRecord(canonEntry) } : {}),
         ...(next?.after ? retiredCanonEntry(catalogHandle.doc(), canonBag, next.after, wikiHandle.url, "lares-cli:wiki-init") : {}),
-        ...(existingRecipeRec ? {} : { [recipeTitle]: storedLarRecord(recipeTitle, { ...recipeRecordFields({ wikiSlug: slug, ...carriedFromMaking(word) }), "updated-at": updatedAt }, "lares-cli:wiki-init") }),
+        ...(existingRecipeRec ? {} : { [recipeTitle]: storedLarRecord(recipeTitle, { ...recipeRecordFields({ wikiSlug: slug, ...carriedFromMaking(called) }), "updated-at": updatedAt }, "lares-cli:wiki-init") }),
       });
     }
 

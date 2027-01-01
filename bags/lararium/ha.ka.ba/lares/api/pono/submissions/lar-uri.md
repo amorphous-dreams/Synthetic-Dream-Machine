@@ -6,7 +6,7 @@ docname: "draft-fontany-lar-uri-scheme-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
-source-check: "ni:///sha-256;sR0ZtvGgiEW0GSuLdbZDr7ORkVrCcKOUkfvI6_Ba9ZE"
+source-check: "ni:///sha-256;3lpYq5jm4cnonrmNIEcNuqU_C7z-2N9KbwijwTG2cNQ"
 title: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -480,11 +480,12 @@ publisher suggests, or a **pet name** out of the reader's own book. One rule rea
 1. **Blank** ~ here and now.
 2. **Id** ~ the one thing that id names. A word shaped like a key never falls through to a name, so nobody takes a person's address by wearing their characters.
 3. **Pet name** ~ the reader's own word. Names compare without capitals: a processor MUST read `Kitchen:lar://Ben@Notes/…` as `kitchen:lar://ben@notes/…`, and it writes the small letters back. A path, a fragment and a session form's alias keep their letters as written.
-4. **Handle** ~ the publisher's word, where one thing alone wears it.
+4. **Handle** ~ the publisher's word, where one thing alone wears it. A word another thing wore before counts as shared, so nobody takes an old link by publishing its word.
 5. **The long word** ~ `<maker>-<wiki>`.
 6. **An earlier pet name** ~ where nothing answers to it now, so a link outlives a rename.
 
 Two things under one word both get named, and neither gets picked. An answer opens no seat: the house still checks each grant.
+While a book still waits for pages, only an id and a pet name answer, since the page on its way may hold the reader's own word.
 
 **A realm holds a wiki of its own name,** the place a visit starts, and a blank wiki after a realm opens it. A realm renamed keeps its
 starting place. A gathering of one's own wears a pet name and needs no id: its starting place has one, and that id opens it. The realm's own name in the wiki slot opens it too, where no wiki there wears that word.

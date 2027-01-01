@@ -16,11 +16,11 @@ import { pinnedDoc } from "@lararium/mesh/pinned-doc";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { ownEntry, plainRecordOrNull } from "@lararium/mesh/stored-value";
-import { storedLarRecord } from "@lararium/mesh/stored-record";
-import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
+import { carriedFromMaking, recipeFromRecord, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor } from "../src/action-handler.js";
-import { earlierCanonUri, joinCanonChains } from "../src/canon-home.js";
+import { earlierCanonUri, joinCanonChains, retiredWikis, standRetiredWiki } from "../src/canon-home.js";
 import { makeCatalogAccessor } from "../src/catalog-accessor.js";
 import { makeRotateRecipeReactor } from "../src/rotate-recipe.js";
 import { makeAddBagReactor, makeRemoveBagReactor } from "../src/wiki-compose-handlers.js";
@@ -64,7 +64,7 @@ async function device(name = NAME, faced = true, shelf?: Map<string, PageToSave>
     open: (url: string) => (url === face.url ? Promise.resolve(face) : canonHome.stand(url, emptyLarDoc())),
     removeBag: (bagUrl: string) => makeRemoveBagReactor({ catalog, floor: null, post: () => {} } as never)({ slug: SLUG, bagUrl }, ctx()),
     addBag: (bagUrl: string) => makeAddBagReactor({ catalog, floor: null, post: () => {} } as never)({ slug: SLUG, bagUrl }, ctx()),
-    init: async () => (await makeInitWikiReactor({ repo, catalog, rootDir: "", ...home })({ slug: SLUG }, ctx()))["wikiDocUrl"] as string,
+    init: async (args: Record<string, string> = { slug: SLUG }) => (await makeInitWikiReactor({ repo, catalog, rootDir: "", ...home })(args, ctx()))["wikiDocUrl"] as string,
     rotate: async () => (await makeRotateRecipeReactor({ repo, catalog, post: () => {}, ...home })({ slug: SLUG }, ctx()))["newCanonDocUrl"] as string,
     retire: (slug = SLUG) => makeRetireWikiReactor({ catalog, shell: { shared: async () => ({ seats: [], shares: [] }), contents: async () => none, effects: async () => [], carry: async () => { throw new Error("nothing to carry"); }, carryHome: async () => null, clear: async () => {}, released: async () => {} } })({ slug }, ctx()),
     create: async (bag: string) => (await act("CREATE")(bag))["docUrl"] as string,
@@ -93,6 +93,12 @@ const met = async (a: Device, b: Device, url: string): Promise<LarDoc> => {
   const saves = await Promise.all([a, b].map(async (d) => automergeSave((await d.repo.find<LarDoc>(url as AutomergeUrl)).doc() as never)));
   return automergeLoad<LarDoc>(new Uint8Array(await new Blob(saves as never).arrayBuffer())) as LarDoc;
 };
+
+test("a wiki made from a folder's mark carries what the folder's word brings", async () => {
+  const d = await device(), id = mintCircle("own").id;
+  await d.init({ slug: id, word: "forge" });
+  expect(recipeFromRecord(plainRecordOrNull(d.entry(recipeUri("catalog", id)) as never)!, id).floorPlugins).toEqual(carriedFromMaking("forge").floorPlugins);
+});
 
 describe("two devices of one face, apart", () => {
   test("each makes the garden: one entry names one document, and both pages stand in it", async () => {
@@ -217,6 +223,18 @@ describe.each(["a", "b"] as const)("one device retires or drops a bag the other 
     expect(getHeads(a.face.doc()!), "a garden that stands again takes no further write").toEqual(heads);
     await a.retire(); await settle(a, b);
     for (const d of [a, b]) expect(d.entry(GARDEN), "a retire that saw the rotation holds").toBeUndefined();
+  });
+
+  test("a retired garden stands again with what it carried, by late words or by the other's rotation", async () => {
+    const carries = (d: Device) => recipeFromRecord(plainRecordOrNull(d.entry(recipeUri("catalog", SLUG)) as never)!, SLUG).laysShelves;
+    const { a, b } = await shared(ahead), title = recipeUri("catalog", SLUG);
+    const made = plainRecordOrNull(a.entry(title) as never)!;
+    await landRecords(a.face, { [title]: storedLarRecord(title, { ...made.tiddler, "lays-shelves": "yes" } as Record<string, string>, "test") }); await settle(a, b);
+    await a.retire(); await b.rotate(); await settle(a, b);
+    expect([carries(a), carries(b)], "the rotation stands it").toEqual([true, true]);
+    await a.retire(); await settle(a, b);
+    for (const wiki of retiredWikis(a.face)) await standRetiredWiki(a.face, wiki);
+    expect(carries(a), "late words stand it").toBe(true);
   });
 
   test("one retires the garden and makes it again, twice, while the other rotates it", async () => {

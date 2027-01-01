@@ -254,7 +254,7 @@ export function faceBindings(ports: FaceBindingPorts) {
   /** The slug the seated face runs a hat's working layer under, where one share stands both in it; null where the layer belongs to that hat alone. */
   const seatSlugOf = async (ctx: BindingContext, lit: JoinedFaceAuth, slug: string, url: string): Promise<string | null> => {
     if (!daemonAuth.atom || !ctx.faceCatalogUrl) return null;
-    const worn = layerOfFace(ctx, { key: daemonAuth.atom.key, secret: daemonAuth.faceAddressSecret, catalogUrl: ctx.faceCatalogUrl }), mine = daemonAuth.faceRelation ?? null;
+    const worn = layerOfFace(ctx, { group: daemonAuth.personaGroupId, key: daemonAuth.atom.key, secret: daemonAuth.faceAddressSecret, catalogUrl: ctx.faceCatalogUrl }), mine = daemonAuth.faceRelation ?? null;
     const words = [slug, ...(lit.faceRelation ? [handedSlugOf(lit.faceRelation, slug)] : []),
       ...(mine === null ? [] : recipeSlugsOf((await catalogOfFace(ctx, { catalogUrl: ctx.faceCatalogUrl }))?.doc()?.tiddlers, "catalog").filter((own) => handedSlugOf(mine, own) === slug))];
     for (const word of new Set(words)) if ((await worn(word).catch(() => null))?.url === url) return word;
@@ -285,7 +285,7 @@ export function faceBindings(ports: FaceBindingPorts) {
     return { ...bound, hat: { hearth: keyId, named: { record, wikiUrl, catalogUrl: at.catalogUrl, ...(seatSlug === null ? {} : { seatSlug }) } } };
   };
   /** WHICH LAYER OF A WIKI A LIT FACE STANDS IN (`layerStanding`), its shares judged by that face's own hive at the vessel. */
-  const layerOfFace = (ctx: BindingContext, face: { readonly key: string; readonly secret: string | undefined; readonly catalogUrl: string | null }) => async (slug: string): Promise<HeldLayer> => {
+  const layerOfFace = (ctx: BindingContext, face: { readonly group: string | undefined; readonly key: string; readonly secret: string | undefined; readonly catalogUrl: string | null }) => async (slug: string): Promise<HeldLayer> => {
     const { secret, catalogUrl } = face;
     if (!secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for that face, so its layer of "${slug}" has no address`);
     const named = catalogUrl ? await findOrThrow(ctx.repo, catalogUrl, "the face's catalog, which names its shares") as DocHandle<LarDoc> : null, catalog = named?.doc() ?? null;
@@ -294,7 +294,7 @@ export function faceBindings(ports: FaceBindingPorts) {
     const own = ownLayerUrl(secret, slug);
     if (await restsWith(face.key)(own)) await (await doorOf(face.key)).begins(documentIdOfUrl(own)!);
     return (await layerStanding({
-      catalog, own: (wiki) => ownLayerUrl(secret, wiki), begun: holdsWords(ctx, face.key), hive: () => doorOf(face.key),
+      catalog, own: (wiki) => ownLayerUrl(secret, wiki), begun: holdsWords(ctx, face.key), hive: () => doorOf(face.key), circle: face.group,
     }, slug)).stands;
   };
   /** A lit face's own catalog, or null where this island holds no address for it. */
@@ -419,7 +419,7 @@ export function faceBindings(ports: FaceBindingPorts) {
       faceSeated: async () => faceSeat ? faceSeat.seated() : !!(daemonAuth.atom && daemonAuth.personaGroupId && hiveDoor && await (await doorOf(daemonAuth.atom.key)).knows(bareKey(daemonAuth.personaGroupId)).catch(() => false)),
       seatSettled: async () => { await faceSeat?.settled(); },
       // THE WORKING SLOT: the layer the worn face stands in, and whether it rests here already.
-      ...(daemonAuth.atom ? { workingLayer: layerOfFace(ctx, { key: daemonAuth.atom.key, secret: daemonAuth.faceAddressSecret, catalogUrl: ctx.faceCatalogUrl ?? null }), userIdOf: (slug: string) => userIdOf(daemonAuth.faceAddressSecret, slug) } : {}),
+      ...(daemonAuth.atom ? { workingLayer: layerOfFace(ctx, { group: daemonAuth.personaGroupId, key: daemonAuth.atom.key, secret: daemonAuth.faceAddressSecret, catalogUrl: ctx.faceCatalogUrl ?? null }), userIdOf: (slug: string) => userIdOf(daemonAuth.faceAddressSecret, slug) } : {}),
       ...(hiveDoor && daemonAuth.atom ? { workingLayerRests: restsWith(daemonAuth.atom.key), faceHome: homeOf(ctx, daemonAuth.atom.key) } : {}),
       workingLayerDoc: (url) => materializeSharedLarDoc(ctx.repo, url as AutomergeUrl, "board:working-layer"),
     })));

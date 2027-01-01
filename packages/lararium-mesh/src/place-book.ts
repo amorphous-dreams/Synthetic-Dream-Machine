@@ -121,10 +121,11 @@ export function livingLink(links: readonly HolderLink[], id: string): HolderLink
   return path.at(-1) ?? null;
 }
 
-const fold = (word: string): string => word.toLowerCase();
+/** A word as it compares, for every reader of a name: `Kitchen` and `kitchen` name one thing, and so does `kīnā` however its keyboard writes the accents. */
+export const wordKey = (word: string): string => word.trim().normalize("NFC").toLowerCase();
 /** Every living thing of one kind this holder calls `word`, whatever its capitals: one as a rule, more where two things wear it, none where nothing does. */
 export const readWord = (links: readonly HolderLink[], names: ThingKind, word: string): readonly HolderLink[] =>
-  links.filter((l) => l.names === names && fold(l.word) === fold(word) && livingLink(links, l.id) === l);
+  links.filter((l) => l.names === names && wordKey(l.word) === wordKey(word) && livingLink(links, l.id) === l);
 
 /** One step of a walk: what it asks for, and the word or the id an address holds there. */
 export interface Step { readonly names: ThingKind; readonly word: string }

@@ -51,7 +51,7 @@ import {
   readBrowserCustodyPasskeys, readFaceCustodyPasskeys, browserWardSign,
   browserFleetRootDoor, openBrowserSecretHome, browserSeatGrant, browserSeatRequest, browserSeatGrantLand, browserJoinedFaces,
   browserFleetJoinRequest, browserFleetJoinLand, browserFleetJoinKept, browserFleetJoinName, browserFleetJoinsWaiting, browserFleetJoinAbandon, BrowserFleetJoinRefused,
-  DAEMON_SURFACE_ID, standVesselHouse, sessionLifetimeLock, VesselSessionRefused, keptOverlays, readBrowserVesselFaces, readFaceIndexEntries, faceGroupDigest, wardAskWords, makeBrowserPersonaPetnameStore, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, buildTakeAct, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type WardRoute, type HandPass, type KeeperSeat, type KeeperRoute, type BrowserKeeperClient,
+  DAEMON_SURFACE_ID, standVesselHouse, sessionLifetimeLock, VesselSessionRefused, keptOverlays, readBrowserVesselFaces, readFaceIndexEntries, faceGroupDigest, wardAskWords, makeBrowserPersonaPetnameStore, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, buildTakeAct, floorAdmitAct, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type WardRoute, type HandPass, type KeeperSeat, type KeeperRoute, type BrowserKeeperClient,
   type BrowserVesselResult, type FaceSurface, type SessionFace, type CustodyAnswer, type CustodyAsk, type HouseAsk, type PageLife, type VesselHouse, type VesselSession, type LockHost, type WardAskKind,
 } from "@lararium/browser";
 import type { FaceStandingHere } from "@lararium/mesh/face-card";
@@ -289,6 +289,18 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     if (image === null) throw new ConsoleRefused("no-build-waits", "no whole build waits in this browser");
     const pass = await handPassOf(conn)(buildTakeAct(image), `Newer code for this page waits. Enter your passphrase to let it hold your keys: build ${image.slice(0, 16)}. It admits this one build alone.`);
     return keeperAct<unknown>(keeperSeatOf(idbName)!, "bundle.admit", [pass.pass, image]);
+  };
+
+  /** `pulama admit` AT THE GLASS: the keeper names the build and the floor it read for this page, the pass names that one root whole,
+   *  and the keeper spends it. A page whose hello refused runs this, then loads again. */
+  const pulamaAdmitOf = (conn: Conn) => async (root: "build" | "floor"): Promise<unknown> => {
+    const keeper = keeperSeatOf(idbName)!;
+    const served = await keeperAct<{ image: string | null; floor: string | null }>(keeper, "roots.served", []);
+    const named = root === "build" ? served.image : served.floor;
+    if (named === null) throw new ConsoleRefused(root === "build" ? "pulama-image-unverified" : "pulama-floor-unverified", `the keeper read no ${root} for this page, so nothing stands here to admit`);
+    const pass = await handPassOf(conn)(root === "build" ? buildTakeAct(named) : floorAdmitAct(named),
+      `${root === "build" ? "This page runs code your keys do not know yet" : "This page mounts base pages your keys do not know yet; they take the place of the base pages this browser admitted for itself before"}. Enter your passphrase to admit ${root} ${named}. It admits this one alone.`);
+    return keeperAct<unknown>(keeper, root === "build" ? "bundle.admit" : "floor.take", [pass.pass, named]);
   };
 
   /**
@@ -990,7 +1002,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
                     if (!lit) throw new ConsoleRefused("floor-vessel-unlit", "this tab lit no vessel: the take rests in the place's daemon document, which the lit vessel writes");
                     return canonMoveOf(conn, lit, (await lit.canonStanding()).left, () => lit.leaveCanon());
                   },
-                  ...(keeperSeatOf(idbName) ? { floorAccept: floorAcceptOf(conn, typeof msg.readFace === "string" ? msg.readFace : ""), rekey: rekeyOf(conn), buildTake: buildTakeOf(conn) } : {}),
+                  ...(keeperSeatOf(idbName) ? { floorAccept: floorAcceptOf(conn, typeof msg.readFace === "string" ? msg.readFace : ""), rekey: rekeyOf(conn), buildTake: buildTakeOf(conn), pulamaAdmit: pulamaAdmitOf(conn) } : {}),
                   faceOrdinals,
                   ...(firstBoot ? { faces: () => facesFor(conn), choose: (ordinal: number) => chooseFace(conn, ordinal), wear: (ordinal: number) => wearOf(conn, ordinal) } : {}),
                 })).run(msg.argv);

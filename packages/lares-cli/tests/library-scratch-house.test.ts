@@ -95,8 +95,8 @@ test("an acquire lands body, catalogue and page once with no draft", async () =>
   expect(got.ok, got.error ?? "").toBe(true);
   expect(JSON.stringify(got.output)).toContain("Catalogue anchor:");
   // The wiki's own record says it lays shelves, so the body's entry stands in the library and a person finds it there.
-  const entries = async () => (await ask("wiki-filter", { recipe: "library", filter: `[all[shadows]prefix[${title}/]]` })).output["titles"];
-  await expect.poll(entries, { timeout: 30_000 }).toEqual([`${title}/incoming.txt`]);
+  const entries = async () => (await ask("wiki-filter", { recipe: "library", filter: `[all[shadows]tag[${title}]] [all[shadows]has[shelf-refused]]` })).output["titles"];
+  await expect.poll(entries, { timeout: 30_000 }).toEqual(["lar:///scratch.books.incoming"]);
   const drafts = await ask("wiki-filter", { recipe: "library", filter: `[all[tiddlers]prefix[Draft of '${title}]]` });
   expect(drafts.ok, drafts.error ?? "").toBe(true);
   expect(drafts.output["titles"]).toEqual([]);

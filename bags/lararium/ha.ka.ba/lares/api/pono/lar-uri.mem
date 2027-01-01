@@ -502,11 +502,12 @@ publisher suggests, or a ''pet name'' out of the reader's own book. One rule rea
 # ''Blank'' ~ here and now.
 # ''Id'' ~ the one thing that id names. A word shaped like a key never falls through to a name, so nobody takes a person's address by wearing their characters.
 # ''Pet name'' ~ the reader's own word. Names compare without capitals: a processor MUST read `Kitchen:lar://Ben@Notes/…` as `kitchen:lar://ben@notes/…`, and it writes the small letters back. A path, a fragment and a session form's alias keep their letters as written.
-# ''Handle'' ~ the publisher's word, where one thing alone wears it.
+# ''Handle'' ~ the publisher's word, where one thing alone wears it. A word another thing wore before counts as shared, so nobody takes an old link by publishing its word.
 # ''The long word'' ~ `<maker>-<wiki>`.
 # ''An earlier pet name'' ~ where nothing answers to it now, so a link outlives a rename.
 
 Two things under one word both get named, and neither gets picked. An answer opens no seat: the house still checks each grant.
+While a book still waits for pages, only an id and a pet name answer, since the page on its way may hold the reader's own word.
 
 ''A realm holds a wiki of its own name,'' the place a visit starts, and a blank wiki after a realm opens it. A realm renamed keeps its
 starting place. A gathering of one's own wears a pet name and needs no id: its starting place has one, and that id opens it. The realm's own name in the wiki slot opens it too, where no wiki there wears that word.
@@ -972,6 +973,6 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sR0ZtvGgiEW0GSuLdbZDr7ORkVrCcKOUkfvI6_Ba9ZE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3lpYq5jm4cnonrmNIEcNuqU_C7z-2N9KbwijwTG2cNQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

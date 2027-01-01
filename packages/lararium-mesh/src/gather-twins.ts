@@ -15,7 +15,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
  */
 import { base32Encode, sha256BytesSync, utf8Bytes } from "./crypto.js";
-import { JOINED_BY_HOLDER, linksOf, livingLink, nameThing, readWord, type HolderLink, type PageToSave, type PlaceBook } from "./place-book.js";
+import { JOINED_BY_HOLDER, linksOf, livingLink, nameThing, readWord, wordKey, type HolderLink, type PageToSave, type PlaceBook } from "./place-book.js";
 import { thingId } from "./thing-id.js";
 
 /** One gathering: the third thing's id, the ids it gathers, and the pages that say so. */
@@ -36,8 +36,8 @@ export function settleTwins(book: PlaceBook, own: (circle: string) => boolean, a
   const wishes = new Map<string, (HolderLink & { readonly circle: string; readonly madeAs: string })[]>(), links = linksOf(book);
   for (const link of links) {
     const { names, circle, madeAs, word, id } = link;
-    if (names === "circle" || circle === undefined || madeAs === undefined || word !== madeAs || livingLink(links, id) !== link || apart(id)) continue;
-    const wish = JSON.stringify([names, madeAs.toLowerCase(), own(circle) || circle]);
+    if (names === "circle" || circle === undefined || madeAs === undefined || wordKey(word) !== wordKey(madeAs) || livingLink(links, id) !== link || apart(id)) continue;
+    const wish = JSON.stringify([names, wordKey(madeAs), own(circle) || circle]);
     wishes.set(wish, [...(wishes.get(wish) ?? []), { ...link, circle, madeAs }]);
   }
   return [...wishes.values()].filter((twins) => twins.length > 1).map((twins) => {

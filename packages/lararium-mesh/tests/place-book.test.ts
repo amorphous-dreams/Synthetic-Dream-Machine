@@ -94,7 +94,7 @@ describe("nothing opens unsaid", () => {
   });
   test("a circle's page says which sort it began as, and no edit turns a shared one into my own", async () => {
     const r = await root(), own = mintCircle("own"), shared = mintCircle("shared"); await make(r, "mine", { thing: own, names: "circle" }); await make(r, "with Ben", { thing: shared, names: "circle" });
-    expect(links(r).filter(ownCircle).map((l) => l.id)).toEqual([own.id]); expect(ownCircle({ ...shared, circle: "own" })).toBe(false);
+    expect(links(r).filter(ownCircle).map((l) => l.id)).toEqual([own.id]); expect(ownCircle({ ...shared, circle: "own" } as Parameters<typeof ownCircle>[0])).toBe(false);
   });
   test("a book keeps the seed and the circle through a rename, so the page still vouches for its id", async () => {
     const r = await root(), id = await make(r, "camp", { thing: camp }); await rename(r, id, "beach"); const [link] = links(r); expect(thingId(link!.seed!, link!.circle!)).toBe(id); expect(opens(link!)).toEqual(opens(camp));
@@ -175,6 +175,17 @@ describe("two devices make one word apart", () => {
   });
   test("a thing shared with somebody stands apart from my own bag of the same word", async () => {
     const r = await root(); await make(r, "camp"); await make(r, "camp", { circle: bens }); expect(await settle(r)).toEqual([]); expect(ids(r, "camp")).toHaveLength(2);
+  });
+});
+describe("one word, however a keyboard writes its accents", () => {
+  const composed = "k\u012bn\u0101", apart = composed.normalize("NFD");
+  test("either writing finds the one wiki, and CONTROL: the bare letters find none", async () => {
+    const r = await root(), id = await make(r, composed); expect(composed).not.toBe(apart);
+    for (const typed of [composed, apart, ` ${apart.toUpperCase()} `]) expect(ids(r, typed)).toEqual([id]);
+    expect(ids(r, "kina")).toEqual([]);
+  });
+  test("two devices that made it in the two writings gather them as one", async () => {
+    const r = await root(); await make(r, composed); await make(r, apart); expect(await settle(r)).toHaveLength(1); expect(ids(r, composed)).toHaveLength(1);
   });
 });
 describe("one walk reads every book", () => {

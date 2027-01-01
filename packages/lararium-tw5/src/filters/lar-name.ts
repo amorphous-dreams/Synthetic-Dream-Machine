@@ -32,11 +32,11 @@ module-type: filteroperator
 import { qualifiedLarOf } from "@lararium/mesh/realm-prefix";
 import { nameOf } from "./lar-uri.js";
 import { isFarPage, placeOfAddress } from "../beside-scope.js";
-import { wikiNameHere } from "../page-names.js";
+import { wikiNameHere, type PageNamesWiki } from "../page-names.js";
 import type { TW5FilterOperator, TW5FilterSource } from "../types/tiddlywiki.js";
 
-/** What a wiki must answer for a name: one tiddler's fields. */
-export interface NamingWiki { getTiddler(title: string): { fields: Record<string, unknown> } | undefined }
+/** What a wiki must answer for a name: one tiddler's fields, and the page's book of wikis for a page that stands elsewhere. */
+export interface NamingWiki extends PageNamesWiki { getTiddler(title: string): { fields: Record<string, unknown> } | undefined }
 
 /** The words that lead a draft's name. */
 export const DRAFT_LEAD = "draft of ";
@@ -59,7 +59,7 @@ function farName(wiki: NamingWiki, address: string): string {
 }
 
 /** A page's own name: the declared name, the address's last segment and fragment, or the title itself. */
-function ownName(wiki: NamingWiki, title: string): string {
+function ownName(wiki: Pick<NamingWiki, "getTiddler">, title: string): string {
   const declared = wiki.getTiddler(title)?.fields["lar-name"];
   if (typeof declared === "string" && declared !== "") return declared;
   const lar = qualifiedLarOf(title);

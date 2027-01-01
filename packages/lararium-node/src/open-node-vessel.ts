@@ -5752,7 +5752,7 @@ async function prepareNodeBootOn(
           const beginWiki = async (word: string): Promise<{ slug?: unknown; status?: unknown; follows?: unknown } | null> => {
             const torn = tornMarks(word);
             if (torn !== null) throw new Error(torn);
-            const begun = await askDaemon("init-wiki", { slug: idAtFolder(houseRoot, markFace, word) ?? word }) as { slug?: unknown; status?: unknown; follows?: unknown } | null;
+            const begun = await askDaemon("init-wiki", { slug: idAtFolder(houseRoot, markFace, word) ?? word, word }) as { slug?: unknown; status?: unknown; follows?: unknown } | null;
             if (typeof begun?.slug !== "string" || begun.slug === word) return begun;
             // A NEW CARD TAKES A FOLDER ITS PERSON'S FORMER CARD MARKED: each share entry follows the folder to its new wiki, and a start cut
             // short here finds the former mark standing and turns the entry then.

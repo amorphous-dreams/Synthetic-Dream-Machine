@@ -44,7 +44,7 @@ export interface OwnRoot { readonly secret: Uint8Array; readonly stood: readonly
  */
 export function ownRoot(kept: OwnRoot | null, storeHolds: boolean, draw: () => Uint8Array): OwnRoot {
   if (kept) return kept;
-  if (storeHolds) throw new VerbRefusal("own-secret-gone", "this device's store holds words, and the secret that finds them is missing; nothing was made in its place");
+  if (storeHolds) throw new VerbRefusal("own-secret-gone", "this device's store holds words, and no secret here finds them; this start makes no other");
   return { secret: draw(), stood: [] };
 }
 
@@ -57,7 +57,7 @@ export function ownRoot(kept: OwnRoot | null, storeHolds: boolean, draw: () => U
 export async function openOwnLayer(repo: Pick<Repo, "import" | "find">, url: AutomergeUrl, layer: string, root: OwnRoot): Promise<DocHandle<LarDoc>> {
   if (!root.stood.includes(layer)) return beginLayer(repo, url);
   try { return await repo.find<LarDoc>(url); }
-  catch (cause) { throw Object.assign(new VerbRefusal("own-layer-gone", `this device's ${layer} layer rested here once and does not open; nothing was begun in its place`), { cause }); }
+  catch (cause) { throw Object.assign(new VerbRefusal("own-layer-gone", `this device's ${layer} layer rested here once and does not open; this start begins no other`), { cause }); }
 }
 
 /**

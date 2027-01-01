@@ -10,18 +10,21 @@
  *   id         the book gets asked about that one id. A word shaped like a key never falls through to a name, so nobody takes a
  *              person's address by wearing their twelve characters
  *   pet name   the reader's own word
- *   handle     the publisher's word, where one thing alone wears it, and never where it wears an id's shape
+ *   handle     the publisher's word, where one thing alone wears it, and never where it wears an id's shape. A word another thing
+ *              wore before counts as two things under one word, so a publisher takes no old link by choosing its word
  *   beside     the long word, `<maker>-<wiki>`
  *   earlier    a pet name one thing wore before and nothing answers to now
  * Two things under one word at one rung: both get named and neither gets picked.
+ * While the book still waits for pages, only an id and a pet name answer: the page on its way may hold the reader's own word.
  *
  * COMING OUT, the word shown always reads back to the thing it shows; where no name would, the id stands in its place.
  *
  * An answer opens no seat: the door still asks. THE BOOK LISTS NO NAME BESIDE A KEY: `holds` answers one id at a time.
  * Pet names and earlier names rest with the reader and never travel.
  *
- * Pure: no disk, no document, no clock, no import, so it rides in a TiddlyWiki module as it stands.
+ * Pure: no disk, no document, no clock, so it rides in a TiddlyWiki module.
  */
+import { wordKey } from "./place-book.js";
 
 /** Which mark answered. */
 export type Mark = "here" | "id" | "petname" | "handle" | "beside" | "earlier";
@@ -63,7 +66,7 @@ const SLUG_SHAPE = /^.+-[0-9a-f]{10}$/;
 
 const said = (word: string | null | undefined): string => String(word ?? "").trim().normalize("NFC");
 /** A name as it compares: `Kitchen` and `kitchen` name one thing. An id compares as it stands. */
-const name = (word: string | null | undefined): string => said(word).toLowerCase();
+const name = (word: string | null | undefined): string => wordKey(word ?? "");
 
 /** Whether a word wears the shape of a person's id or a key, so no name may answer for it. */
 export const keyShaped = (word: string | null | undefined): boolean => KEY_SHAPE.test(name(word));
@@ -77,13 +80,16 @@ export function readSlot<T>(word: string | null | undefined, book: SlotBook<T>):
   const missing: SlotReading<T> = { found: book.arriving === true ? "not-yet" : "none" };
   if (keyShaped(w)) return missing;
   const n = name(w);
+  const wore = (one: Named<T>): boolean => (one.wore ?? []).some((earlier) => name(earlier) === n);
+  const published = (one: Named<T>): boolean => !SLUG_SHAPE.test(n) && name(one.handle) === n;
   const rungs: readonly (readonly [Mark, (one: Named<T>) => boolean])[] = [
     ["petname", (one) => name(one.petname) === n],
-    ["handle", (one) => !SLUG_SHAPE.test(n) && name(one.handle) === n],
+    ["handle", book.things.some(published) ? (one) => published(one) || wore(one) : published],
     ["beside", (one) => name(one.beside) === n],
-    ["earlier", (one) => (one.wore ?? []).some((earlier) => name(earlier) === n)],
+    ["earlier", wore],
   ];
   for (const [by, wears] of rungs) {
+    if (by !== "petname" && book.arriving === true) return missing;
     const things = [...new Set(book.things.filter(wears).map((one) => one.thing))];
     if (things.length === 1) return { found: "one", thing: things[0]!, by };
     if (things.length > 1) return { found: "several", things, by };

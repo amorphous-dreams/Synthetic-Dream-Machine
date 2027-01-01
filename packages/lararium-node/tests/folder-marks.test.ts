@@ -62,6 +62,19 @@ describe("a wiki runs under its id and rests in a folder of its word", () => {
     expect([folderWordOf(house, A), folderWordOf(house, "garden"), folderWordOf(house, B)]).toEqual(["garden", "garden", B]);
   });
 
+  test("RED: a card made afresh takes the folder over, and a take-over cut short ends at the next ask", () => {
+    const again = { ...ANA, relation: "3d3d3d3d-0000-4000-8000-000000000003" };
+    markFolder(house, ANA, { id: A, word: "garden" });
+    writeFaceLabel({ relation: again.relation, petname: again.petname, handleIndex: 2 }, house);
+    const shelf = join(house, "config", "folder-marks"), before = readFileSync(join(shelf, `${ANA.relation}.json`));
+    expect(markFolder(house, again, { id: B, word: "garden" })).toBe("garden");
+    expect([markedFolders(house, ANA.relation), markedFolders(house, again.relation)]).toEqual([[], [{ id: B, word: "garden" }]]);
+    // The power went between the two writes: the earlier card's mark still stands beside the one that took its place.
+    writeFileSync(join(shelf, `${ANA.relation}.json`), before);
+    expect(markFolder(house, again, { id: B, word: "garden" })).toBe("garden");
+    expect([markedFolders(house, ANA.relation), folderWordOf(house, B)]).toEqual([[], "garden"]);
+  });
+
   test("RED: a retire sets the folder aside and frees its word", () => {
     markFolder(house, ANA, { id: A, word: "garden" }); settleOwnWiki(house, A, ANA);
     mkdirSync(join(folder(A, "ana")!, "x"), { recursive: true });
