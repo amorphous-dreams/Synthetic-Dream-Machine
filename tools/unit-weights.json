@@ -198,7 +198,6 @@
   "tests/coupling-nulls.test.ts": 1.6,
   "tests/cross-face-reach.test.ts": 0,
   "tests/crossing-direction.test.ts": 0,
-  "tests/crossroads-cry.test.ts": 0,
   "tests/crystallization.test.ts": 0,
   "tests/custodian-card.test.ts": 0,
   "tests/custody-carrier-context.test.ts": 0,
