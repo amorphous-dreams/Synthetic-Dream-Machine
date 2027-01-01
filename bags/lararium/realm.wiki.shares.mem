@@ -75,7 +75,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`share-face-private` params=`~ the daemon wiki never shares`>>
 <<has entity=`refusal` name=`share-filter-unsupported` params=`~ an hN token names no face carrying a pet-name here`>>
 <<has entity=`refusal` name=`share-name-wordless` params=`~ the published name gives an address no plain word, so nothing gets shared`>>
-<<has entity=`refusal` name=`share-name-kept` params=`~ the published name spells herm, crossroads or daemon, a wiki every house keeps for itself`>>
+<<has entity=`refusal` name=`share-name-kept` params=`~ the published name spells a word every house keeps for itself: herm, crossroads, daemon, default, catalog, library, floor, lararium, or the TiddlyWiki manual`>>
 ```
 
 <<~/ahu>>
@@ -126,6 +126,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;eN2F_IGe_R-Jsh4WAPnZxcAo6KKg7e3umEHZrHrHKO0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;sBca_hF2PfW3d6jB86LIIRE2HSe9Y03cBfNdL2uZaq0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

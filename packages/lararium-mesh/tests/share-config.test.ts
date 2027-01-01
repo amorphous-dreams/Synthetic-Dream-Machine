@@ -209,7 +209,7 @@ describe("one name law: a wiki slug reads the wiki word, a bag slug keeps its do
     expect(parseShareFile(serializeShareFile([entry]))).toEqual([entry]);
     expect(() => serializeShareFile([{ ...entry, handle: "庭" }])).toThrow(/share-name-wordless|no plain word/);
     expect(() => serializeShareFile([{ ...entry, handle: "a\nread: *" }])).toThrow(/no plain word/);
-    for (const handle of ["Herm", "Daemon"]) expect(() => serializeShareFile([{ ...entry, handle }])).toThrow(/every house keeps/);
+    for (const handle of ["Herm", "Daemon", "Catalog", "The Library".slice(4)]) expect(() => serializeShareFile([{ ...entry, handle }])).toThrow(/every house keeps/);
     expect(() => serializeShareFile([{ ...entry, handle: "The Herm of Ana" }])).not.toThrow();
   });
 });

@@ -38,7 +38,8 @@
  */
 import { sha256 } from "@noble/hashes/sha2.js";
 import { hex, utf8Bytes } from "./crypto.js";
-import { handleWord, houseKeeps } from "./island.js";
+import { houseKeeps } from "./house-canon.js";
+import { handleWord } from "./island.js";
 import { bagUri } from "./lar-uris.js";
 import { isFaceLabelRelation } from "./face-label.js";
 import { isFacePrivateSlug, WORKSPACE_NAME_RE } from "./workspace-name.js";
@@ -224,7 +225,7 @@ export function shareEntryHandle(entry: Pick<ShareEntry, "handle">): string | nu
   const handle = (entry.handle ?? "").trim();
   if (handle === "") return null;
   if (/\p{Cc}/u.test(handle) || handleWord(handle) === null) throw new ShareConfigRefusal("share-name-wordless", `${JSON.stringify(handle)} gives an address no plain word; a shared name needs at least one letter a-z or a digit, and no letter an address cannot spell`);
-  if (houseKeeps(handleWord(handle)!)) throw new ShareConfigRefusal("share-name-kept", `${JSON.stringify(handle)} names a wiki every house keeps for itself, so no link of theirs could reach yours by it; publish another name`);
+  if (houseKeeps(handleWord(handle)!)) throw new ShareConfigRefusal("share-name-kept", `${JSON.stringify(handle)} spells a word every house keeps for itself, so no link of theirs could reach yours by it; publish another name`);
   return handle;
 }
 

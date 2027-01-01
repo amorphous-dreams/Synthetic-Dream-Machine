@@ -2,8 +2,9 @@
  * house-canon: which holdings a vessel counts as house canon, as plain names. `kahu-canon-reach` judges who may write them; a
  * reader that only asks for the names (a wiki's recipe) loads this file and no signature board.
  */
-import { bagUri } from "./lar-uris.js";
+import { bagUri, CATALOG_DOC_URI, CROSSROADS_WIKI_SLUG, FLOOR_DOC_URI, HERM_WIKI_SLUG, LIBRARY_DOC_URI } from "./lar-uris.js";
 import { namesTw5Docs } from "./tw5-docs-name.js";
+import { VerbRefusal } from "./verb-refusal.js";
 
 /**
  * THE HOUSE CANON — ONE SET, DERIVED. Every holding whose canon source stands on disk (the checkout's `bags/<slug>`, read
@@ -16,6 +17,19 @@ import { namesTw5Docs } from "./tw5-docs-name.js";
 export const SYSTEM_CANON_SLUGS: readonly string[] = ["lararium"];
 /** The holdings a checkout carries that stay the Nexus's public board, never house canon. */
 export const PUBLIC_BOARD_SLUGS: readonly string[] = ["crossroads"];
+
+/** The bags every house lays under one word, its canon apart: the floor, the catalog, the library realm's shelves. */
+const HOUSE_LAID: readonly string[] = [FLOOR_DOC_URI, CATALOG_DOC_URI, LIBRARY_DOC_URI];
+/** Whether every house lays a bag under this word, with no checkout and no list asked. */
+export const houseLays = (word: string): boolean => HOUSE_LAID.includes(bagUri(word)) || SYSTEM_CANON_SLUGS.includes(word) || PUBLIC_BOARD_SLUGS.includes(word) || namesTw5Docs(word);
+/** The wikis every house stands with nobody asking: the place's own two, and each face's daemon wiki under both its names. */
+const HOUSE_STANDS: readonly string[] = [HERM_WIKI_SLUG, CROSSROADS_WIKI_SLUG, "daemon", "default"];
+/** Refuse a door that would make a second wiki under the word of one every house stands already. */
+export function refuseStandingWiki(word: string, verb: string): void {
+  if (HOUSE_STANDS.includes(word)) throw new VerbRefusal("wiki-word-kept", `wiki-word-kept: ${verb} — every house already stands a wiki called "${word}", so a second one would hide behind it; choose another word`);
+}
+/** The words every house keeps for itself: the bags it lays and the wikis it stands. A published name never takes one, whatever a reader's list happens to show. */
+export const houseKeeps = (word: string): boolean => houseLays(word) || HOUSE_STANDS.includes(word);
 
 /** The house canon's slugs over a vessel's disk-sourced holdings: the system canon, plus every sourced slug but the board. */
 export function houseCanonSlugs(sourcedSlugs: Iterable<string> = []): string[] {
