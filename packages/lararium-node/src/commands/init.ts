@@ -73,6 +73,7 @@ import {
 } from "@lararium/keyhive";
 import { encodeSocialBootstrap, readSocialBootstrap } from "../social-bootstrap.js";
 import { openVesselSecretHome, openVesselSecretHomeIfNamed, standVesselSecretHome } from "../secret-home-store.js";
+import type { RestoreCard } from "@lararium/keyhive/face-restore-read";
 
 export interface InitOptions {
   readonly placeFoundingCard?: PlaceFoundingCard;
@@ -450,9 +451,6 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
 // ---------------------------------------------------------------------------
 // The face half — landed by an operator act, onto a place that already stands
 // ---------------------------------------------------------------------------
-
-/** What a restore takes off the person's card, for the one face it brings back: the recovery key's public half, and the circle key. */
-export interface RestoreCard { readonly recovery: string; readonly circle: Uint8Array; readonly mark?: string }
 
 export interface FoundFaceOptions {
   /**
