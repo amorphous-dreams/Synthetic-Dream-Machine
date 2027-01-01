@@ -241,14 +241,14 @@ export function realmFeedSlotValue(value: RealmFeedSlotValue): string {
 /**
  * Read a slot's value, in either form — or null where it holds neither.
  *
- * BOTH FORMS READ, and that is what lets the seal arrive without a board migration: a sealed writer can
- * start rolling into a board full of bare integers, and every reader already folds both. A malformed
+ * TWO FORMS FOR TWO KINDS OF BOARD. On a vessel's own bag the bag answers for its writer, and a slot holds the bare epoch. On a board many
+ * hands write, a slot carries its writer's seal beside the epoch, and `verifiedMaintenanceFromBoard` counts sealed slots alone. A malformed
  * slot reads null rather than throwing, so one bad entry never costs the whole fold.
  *
  * READING A SEAL IS NOT CHECKING ONE. This reports the seal a slot CARRIES; whether that seal verifies
- * is `verifyRealmFeedSlot`, which is async and has no caller while the board answers for its writers.
- * A `sig` present here is a claim, never a proof, and a gate that treated it as one would admit any
- * string. The check becomes required at the same moment the board starts taking a peer's write.
+ * is `verifyRealmFeedSlot`, which `verifiedMaintenanceFromBoard` asks.
+ * A `sig` present here carries a claim, never a proof, and a gate that treated it as one would admit any
+ * string. A board that takes a peer's write reads through that fold.
  */
 export function readRealmFeedSlot(text: string): RealmFeedSlotValue | null {
   // DIGITS ONLY, and that is stricter than a Number() cast on purpose: `Number("")` is 0, so an empty
