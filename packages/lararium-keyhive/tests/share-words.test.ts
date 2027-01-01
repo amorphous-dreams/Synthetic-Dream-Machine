@@ -88,3 +88,9 @@ test("RED: a bag's word turns in its maker's book of bags, apart from a wiki of 
   expect(sharesById([{ ...beds, wiki: id("g") }], garden).entries).toMatchObject([{ slug: id("g") }]);
   expect(sharesById([bag], [{ ...both[0]!, bags: new Map([[id("t"), "tools"], [id("u"), "tools"]]) }]).entries, "two bags of one word: neither, and never the wiki's").toEqual([bag]);
 });
+
+test("RED: a wiki under its word and its own bag under the bare id refuse together, since ending one would end the other's seats", () => {
+  const bag: ShareEntry = { slug: id("a"), kind: "bag", owner: ANA, read: "ben", write: "" };
+  expect(() => sharesById([garden(ANA), bag], makers)).toThrow(/share-entry-twice: "garden" and "id-a+"/);
+  expect(sharesById([garden(BEN), bag], makers).entries, "another maker's garden stands beside it").toHaveLength(2);
+});

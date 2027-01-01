@@ -42,6 +42,15 @@ describe("the share entries in the control document", () => {
     expect((await list({}, ctx(control)))["entries"]).toEqual([{ slug: "cold-shelf", kind: "bag", read: "engineer", write: "" }]);
   });
 
+  test("RED: a bag typed by the id a shared wiki already rests under refuses too, whatever word the wiki wears", async () => {
+    const control = new CompositeStore(), id = `id-${"a".repeat(26)}`;
+    control.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true });
+    const set = makeShareSetReactor({ state: () => control });
+    await set({ slug: "garden", kind: "wiki", wiki: id, read: "ben", write: "", owner: "ana" }, ctx(control));
+    await expect(set({ slug: id, kind: "bag", read: "cy", write: "", owner: "ana" }, ctx(control))).rejects.toMatchObject({ reason: "share-kind-standing" });
+    await set({ slug: id, kind: "bag", read: "cy", write: "", owner: "ben" }, ctx(control));
+  });
+
   test("an entry set with its owner keeps the owner by pet-name, as the file's entry does", async () => {
     const control = new CompositeStore();
     control.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true });

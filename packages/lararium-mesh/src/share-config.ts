@@ -192,9 +192,9 @@ export function shareEntryOwnedBy<E extends Pick<ShareEntry, "slug" | "owner">>(
   return (owner ? named.find((r) => r.owner === owner) : undefined) ?? named.find((r) => !r.owner);
 }
 
-/** The entry of another kind that a share of this one would shadow: under the same owner, or where either names none. */
-export function shareEntryAgainst<E extends Pick<ShareEntry, "slug" | "owner" | "kind">>(entries: readonly E[], entry: Pick<ShareEntry, "slug" | "owner" | "kind">): E | undefined {
-  return entries.find((r) => r.slug === entry.slug && r.kind !== entry.kind && (!r.owner || !entry.owner || r.owner === entry.owner));
+/** The entry of another kind that a share of this one would shadow, by its word or by the id beside it: under the same owner, or where either names none. */
+export function shareEntryAgainst<E extends Pick<ShareEntry, "slug" | "owner" | "kind" | "wiki">>(entries: readonly E[], entry: Pick<ShareEntry, "slug" | "owner" | "kind" | "wiki">): E | undefined {
+  return entries.find((r) => (r.slug === entry.slug || (r.wiki ?? r.slug) === (entry.wiki ?? entry.slug)) && r.kind !== entry.kind && (!r.owner || !entry.owner || r.owner === entry.owner));
 }
 
 /** The entry title for a slug of one kind. The daemon wiki (and each face's `daemon-<F>`) refuses `share-face-private`: it never shares. */

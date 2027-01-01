@@ -191,14 +191,14 @@ describe("every lit face resolves its own slots", () => {
     const bag = wikiSlotUri("mine", "working");
     const opened: string[] = [];
     const store = new MemoryTiddlerStore(bag);
-    const over = (seat: () => Promise<{ layer: HeldLayer }>) => namedWorkingOver({ seat, open: async (_f, slug) => { opened.push(slug); return store; } });
-    const seated = (writes: boolean) => async () => ({ layer: { url: ownLayerUrl("mine"), owner: null, writes } });
+    const over = (seat: () => Promise<{ layer: HeldLayer; slug: string }>) => namedWorkingOver({ seat, open: async (_f, slug) => { opened.push(slug); return store; } });
+    const seated = (writes: boolean) => async () => ({ slug: "id-of-mine", layer: { url: ownLayerUrl("mine"), owner: null, writes } });
     expect(await over(seated(true))(1, "mine", bag), "a writer's seat opens the layer").toBe(store);
     await expect(over(seated(false))(1, "mine", bag)).rejects.toMatchObject({ reason: "leave-seat-reads-only" });
     for (const reason of ["face-not-open", "cross-face-wiki-unseated", "cross-face-wiki-unreached"]) {
       await expect(over(async () => { throw new VerbRefusal(reason, `${reason}: named`); })(1, "mine", bag), reason).rejects.toMatchObject({ reason });
     }
-    expect(opened, "only the writer's seat opened a layer").toEqual(["mine"]);
+    expect(opened, "only the writer's seat opened a layer, under the id its own house runs the wiki by").toEqual(["id-of-mine"]);
   });
 
   test("L6 — a sibling's daemon layer its home here keeps opens as its own; a kind it keeps no word of resolves nothing and mints nothing", async () => {
