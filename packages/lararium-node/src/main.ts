@@ -72,6 +72,7 @@ import { nodeSwitchActLog } from "./switch-act-log.js";
 import { STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS, REALM_KEY_VERBS, REALM_SESSION_ACTS, STORE_DOOR_FACE_VERBS, faceEntryAnswer } from "./store-door-verbs.js";
 import { makeCustodyHolder } from "./custody-holder.js";
 import { isTestScratchRoot, testScratchNotice } from "./test-scratch-notice.js";
+import { TEST_HAND_NOTICE, testHandReader } from "./test-hand.js";
 import { bannerMemo, foldedBanner } from "./boot-banner.js";
 import { seatCustody, unlockedFaceOrdinals } from "./custody-seat.js";
 import { custodyFrameHandler, doorDarkLine, type CustodyDoor } from "./custody-frames.js";
@@ -419,6 +420,9 @@ async function main(): Promise<void> {
   seatCustody(holder);
   const scratchNotice = testScratchNotice(rootDir);
   if (scratchNotice) console.log(scratchNotice);
+  // A HARNESS MAY LEND A STAGED HOUSE ITS HAND (`test-hand`): null in every house no harness staged, so the socket reads its peers bare.
+  const lentHand = testHandReader({ rootDir, io: new FsCustodyIo(custodyHomes), homes: custodyHomes });
+  if (lentHand !== null) console.log(TEST_HAND_NOTICE);
   // Late-bound: the door's acts recompose, and the recomposition closes over what `main` builds below.
   let custodyDoor: CustodyDoor | null = null;
   const front = serveUdsFront({ claim: floor.storeClaim, onFrame: (parsed, sock) => custodyDoor?.(parsed, sock) ?? false });
@@ -461,7 +465,7 @@ async function main(): Promise<void> {
   // at the moment it composes: the face lit then, and whether it was handed the sovereign records.
   const ctx: BootContext = {
     askedStanding, wikiId, storageDir, genesisDir, rootDir, httpServer, dispatcher, meshSelf,
-    reachFaces, originCompositions, readinessState, readinessFace, pronaos, floor, front,
+    reachFaces, originCompositions, readinessState, readinessFace, pronaos, floor, front, lentHand,
     lanSocket: () => lanSocket,
     // THE CLEAN GOODBYE rides the stand-by, so the session it ends composes no floor after it.
     // Every teardown of this life notes its answer (`lifeClosed`), so a recomposition that left a face unsealed keeps the goodbye unsent.
@@ -723,6 +727,8 @@ interface BootContext {
   readonly floor: NodeFloor;
   /** The verb socket's front: it holds callers while no composition sits. */
   readonly front: UdsFront;
+  /** The peer reader of a house a harness staged and lent a hand (`test-hand`); null in every other house. */
+  readonly lentHand: UdsChannelOptions["peerKind"] | null;
   readonly lanSocket: () => LanDatagramSocket | null;
   /** The sealed acts that ride a session, and the custody door's chain that runs one. */
   readonly sessionActs: NonNullable<UdsChannelOptions["sessionActs"]>;
@@ -804,7 +810,7 @@ const processBanner = bannerMemo();
 /** The floor every vessel stands on: the daemon immune core and a served FLOW-map, no wiki, no pool. */
 async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: SovereignReaders | null): Promise<StandingComposition> {
   const { askedStanding, wikiId, storageDir, genesisDir, rootDir, httpServer, dispatcher, meshSelf,
-          reachFaces, readinessState, readinessFace, pronaos, floor, front, lanSocket, standing, faceLit } = ctx;
+          reachFaces, readinessState, readinessFace, pronaos, floor, front, lentHand, lanSocket, standing, faceLit } = ctx;
 
   // A HOUSE WITH NO KEY STILL READS OUT ITS SHARED HERM, saved pages with canon
   // (lar:///ha.ka.ba/memory/rulings/the-crossroads-stands-in-the-herm-realm); each face's own wiki stays shut.
@@ -930,6 +936,7 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
     answers:      herm.daemon.answers,
     // A veil floor (its rest key stands) also answers the wiki-minting and composing verbs, as the veil.
     floorVerbs:   floorVerbsFor(herm.floorKey === "stands"),
+    ...(lentHand ? { peerKind: lentHand } : {}),
     placeVerb:    (o) => herm.daemon.placeVerb(o),
     claim:        floor.storeClaim,
     repo:         herm.repo,
@@ -981,7 +988,7 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
 /** The hearth: the floor's caps with the wiki, the pool and the porch lit over them. */
 async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: SovereignReaders | null, ward?: WardCredential): Promise<StandingComposition> {
   const { wikiId, storageDir, genesisDir, rootDir, httpServer, dispatcher, meshSelf,
-          reachFaces, originCompositions, readinessState, readinessFace, pronaos, floor, front, lanSocket,
+          reachFaces, originCompositions, readinessState, readinessFace, pronaos, floor, front, lentHand, lanSocket,
           standing, faceLit, sessionActs, goodbye, seatWorn } = ctx;
 
   // Only an asked lararium lifts to the hearth, and an asked lararium composed its origins before listen.
@@ -1057,6 +1064,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     answers:      result.daemon.answers,
     // One reading on every composition: where the vessel stands refused and the floor's rest key stands, the veil's four verbs pass.
     floorVerbs:   floorVerbsFor(result.floorKey === "stands"),
+    ...(lentHand ? { peerKind: lentHand } : {}),
     placeVerb:    (o) => result.daemon.placeVerb(o),
     retireAsk:    (requestId) => result.daemon.retireAsk(requestId),
     withdrawAsk:  (requestId) => result.daemon.withdrawAsk(requestId),

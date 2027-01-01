@@ -32,7 +32,7 @@
  * `status title=<title> file=<carrier>` (or `cid=<envelope-cid>` in place of `file=`) asks THE SETTLE DOOR (`floor-settle`): it
  * holds until the house's canon source has followed a checkout write, the floor tiddler of the wiki the title's address names (the daemon's where hostless)
  * naming a floor whose record index carries the record at that envelope CID, and answers that floor. `file=` hashes the carrier
- * through the cut's own road (`carrierRecordCid`). The entry's change event ends the hold, or this caller's leaving; no clock does.
+ * through the cut's own road (`carrierRecordCid`), and a file git tracks nowhere refuses by name, since no floor would ever list it. The entry's change event ends the hold, or this caller's leaving; no clock does.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin
  */
@@ -50,7 +50,7 @@ import type { ParsedArgs } from "../parse-args.js";
 import { HouseRootUnnamed, resolveGenesis } from "@lararium/node";
 import { repoRoot } from "@lararium/mesh/node";
 import { existsSync, readFileSync } from "node:fs";
-import { carrierRecordCid } from "@lararium/node";
+import { carrierRecordCid, checkoutTracking, type CarrierTracking } from "@lararium/node";
 import { larBootstrapPath, larGenesisDir } from "../env.js";
 import { udsAlive } from "../local-connector.js";
 import { floorSeedRead, foundingRecordFromStatus, type FloorSeedRead } from "../seed-offered.js";
@@ -252,8 +252,11 @@ function swappedNote(swapped: readonly FloorMountMove[] | undefined): string {
   return ` (island floor tiddlers moved: ${swapped.map((s) => s.slug).join(", ")}; each island swaps on the floor document's change)`;
 }
 
+/** Which files a checkout's git never tracked; no house pool stands apart here, since the caller names one canon file. */
+const CHECKOUT_TRACKING: CarrierTracking = checkoutTracking(() => null);
+
 /** What the settle door asks, off `status`'s args: the title, the envelope CID (`cid=`, else hashed off `file=`), and the recipe. */
-export function floorSettleAsk(options: Readonly<Record<string, unknown>>, read: (path: string) => string = (path) => readFileSync(path, "utf8")):
+export function floorSettleAsk(options: Readonly<Record<string, unknown>>, read: (path: string) => string = (path) => readFileSync(path, "utf8"), tracking: CarrierTracking = CHECKOUT_TRACKING):
   { readonly title: string; readonly cid: string; readonly recipe?: string } | { readonly usage: string } {
   const title = options["title"];
   if (typeof title !== "string" || !title) return { usage: "the settle door names the record with title=<title>" };
@@ -261,6 +264,11 @@ export function floorSettleAsk(options: Readonly<Record<string, unknown>>, read:
   if ((typeof named === "string") === (typeof file === "string")) return { usage: "the settle door names the record's bytes with one of file=<carrier> or cid=<envelope-cid>" };
   const cid = typeof named === "string" ? named : carrierRecordCid(read(file as string), title);
   if (cid === null) return { usage: `${String(file)} declares no record titled ${title}` };
+  // THE FLOOR LISTS CANON AS GIT TRACKS IT, so a file git never heard of reaches no floor and a hold on it would never end.
+  const tracked = typeof file === "string" ? tracking(file) : null;
+  if (tracked !== null && "untracked" in tracked && tracked.untracked.length > 0) {
+    return { usage: `git tracks no ${String(file)} yet, and the floor lists canon as git tracks it: run \`git add ${String(file)}\` in that checkout, then ask again` };
+  }
   const recipe = options["recipe"];
   return { title, cid, ...(typeof recipe === "string" && recipe ? { recipe } : {}) };
 }

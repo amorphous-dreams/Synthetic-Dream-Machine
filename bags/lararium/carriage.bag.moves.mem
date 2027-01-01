@@ -31,10 +31,10 @@ A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent 
 !! shows ~ move-a-title · promote-a-layer · find-the-holders · shadow-a-title
 
 ```memetic-wikitext
-<<has entity=`example` name=`move-a-title` params=`title/lar:///ha.ka.ba/lares/docs/pono/example from/lar:///ha.ka.ba/wikis/lararium/working to/lar:///ha.ka.ba/bags/lararium ~ land the title in the destination and retract it from the source`>>
-<<has entity=`example` name=`promote-a-layer` params=`from/lar:///ha.ka.ba/wikis/lararium/working to/lar:///ha.ka.ba/bags/lararium ~ move every live title the source layer holds, as a promotion`>>
-<<has entity=`example` name=`find-the-holders` params=`title/lar:///ha.ka.ba/lares/docs/pono/example from/lar:///ha.ka.ba/wikis/lararium/working ~ with no destination, print the bags holding the title as candidates for the delete`>>
-<<has entity=`example` name=`shadow-a-title` params=`title/lar:///ha.ka.ba/lares/docs/pono/example from/lar:///ha.ka.ba/wikis/lararium/working shadow/true ~ hide the title from a bag that holds none`>>
+<<has entity=`example` name=`move-a-title` params=`title/lar:///ha.ka.ba/notes/example from/lar:///ha.ka.ba/wikis/notes/working to/lar:///ha.ka.ba/bags/notes ~ land the title in the destination and retract it from the source`>>
+<<has entity=`example` name=`promote-a-layer` params=`from/lar:///ha.ka.ba/wikis/notes/working to/lar:///ha.ka.ba/bags/notes ~ move every live title the source layer holds, as a promotion`>>
+<<has entity=`example` name=`find-the-holders` params=`title/lar:///ha.ka.ba/lares/docs/pono/example from/lar:///ha.ka.ba/wikis/herm/working ~ with no destination, print the bags holding the title as candidates for the delete`>>
+<<has entity=`example` name=`shadow-a-title` params=`title/lar:///ha.ka.ba/lares/docs/pono/example from/lar:///ha.ka.ba/wikis/herm/working shadow/true ~ hide the title from a bag that holds none`>>
 ```
 
 <<~/ahu>>
@@ -120,6 +120,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mBplF2aZaQsPWy4rKA2UbzuCHCCtGqJGSJQYjLsM5aU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xwwNI2C0pckJq4ONwQgT0CVF0R_1RScwGZZ7fszjWHg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

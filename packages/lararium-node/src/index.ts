@@ -578,6 +578,7 @@ export { custodyGateDoor, seatCustody, unseatCustody, seatCustodyWhenNeeded, sea
 export type { RecordUpdate } from "./custody-holder.js";
 export type { CustodyOpener } from "./custody-seat.js";
 export { isTestScratchRoot } from "./test-scratch-notice.js";
+export { seatTestHand, testHandReader } from "./test-hand.js";
 // The ward (seat-harness#/the-ward): the face root seed opens fresh under a human route for one act.
 export { WardNeedsFreshUnlock, WardAbsent } from "./custody-holder.js";
 export type { WardSeat } from "./custody-holder.js";

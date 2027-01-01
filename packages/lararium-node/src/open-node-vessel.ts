@@ -336,6 +336,7 @@ import { gateReadingsFor, layStatementOn, flowFloorPinAt, vesselCarriagePull } f
 import { readKeptAdmitBundles, readKeptAdmitsAt } from "./admit-bundle.js";
 import { readCasBlobFromFs, shelfOrHeld } from "./node-cas.js";
 import { checkoutFloorPorts, checkoutFloorStands, cutCheckoutFloor, restampCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor, type FloorMember } from "./checkout-floor.js";
+import { untrackedCanonPages } from "./genesis-floor.js";
 import { houseFloor } from "./house-floor.js";
 import { builtHouseSource, checkoutMoves, sourceAheadOf } from "./house-source.js";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
@@ -4922,10 +4923,16 @@ async function prepareNodeBootOn(
       floorSwap: async () => publishHouseFloor(),
       // THE SETTLE DOOR (step-5b §N): a checkout write reads as followed once the daemon's floor entry names a floor whose index
       // carries the record; the entry's change event decides, and the caller's leaving ends the hold.
-      floorSettle: (ask, signal) => holdFloorSettle({
-        handle: assembly.islandHandle, slug: ask.recipe, title: ask.title, cid: ask.cid,
-        resolveByCid: async (cid) => houseBody(cid), ...(signal ? { signal } : {}),
-      }),
+      // THE ASK ITSELF CALLS ONE PASS: a page `git add` lists moves no file under `bags/`, so no hint may name it, and a floor that
+      // already stands as the checkout reads cuts nothing.
+      floorSettle: (ask, signal) => {
+        const held = holdFloorSettle({
+          handle: assembly.islandHandle, slug: ask.recipe, title: ask.title, cid: ask.cid,
+          resolveByCid: async (cid) => houseBody(cid), ...(signal ? { signal } : {}),
+        });
+        recutAsked();
+        return held;
+      },
       // Every accept write passes this composition's floor key: a locked hearth reads its accepts and writes none; a herm writes none.
       floorKey: floorKeyRefusal,
       // The hand's store records rest in the vessel's sealed custody entry (`hand-store-wiki`), never in a document.
@@ -5590,7 +5597,7 @@ async function prepareNodeBootOn(
         };
         const floorPorts = checkoutFloorPorts({
           waits: canonWaits,
-          cut: house.recut, stands: house.stands, log: ckLog, ...(house.paths() ? { known: house.paths()! } : {}),
+          cut: house.recut, stands: house.stands, untracked: () => untrackedCanonPages(checkout ?? dirname(resolvePath(canonSource))), log: ckLog, ...(house.paths() ? { known: house.paths()! } : {}),
           moved: async (cut) => {
             house.moved(cut);
             checkoutFloorStanding = `verified checkout floor ${cut.manifestCid} stands`;

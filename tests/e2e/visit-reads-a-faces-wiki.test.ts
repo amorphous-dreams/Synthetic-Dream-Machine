@@ -10,9 +10,7 @@
  *   V2  a `put` through that address lands in the engineer's wiki (the engineer reads it back, the steward named as who left it); a `delete` through it removes the page the same way; a wiki the engineer holds no seat in refuses by its name
  *   V3  the daemon stops and restarts over the same root; wearing B reads the same page with the same words, and wearing A visits again
  *
- * THE SEAT NEEDS A PERSON'S HAND: the household landing rides `share-set`, which runs on a real terminal or at the glass and refuses
- * `hand-unattested` anywhere no process chain attests one (a container's detached exec; `share-grant-reaches-face` meets the same wall
- * there). So the seated steps pass where the hand attests, and the refusal steps (V2) stand without it.
+ * THE SEAT NEEDS A PERSON'S HAND, and the harness lends this staged house one (`test-hand`), so every step runs wherever the suite does.
  *
  * Every answer the walk reads prints as a `[walk]` line. SKIPS LOUDLY when the built CLI or vessel stands absent. Staged only.
  */
@@ -46,8 +44,6 @@ const wear = async (face: number): Promise<void> => {
   expect(a?.["wears"]).toBe(face);
 };
 const visit = (title: string, more: readonly string[] = []) => lar.cli(["get", `title=${title}`, "json=false", ...more]);
-/** Set where the share landing answered `hand-unattested`: no person's hand sits here, so the seated steps skip and V2 still runs. */
-let unattested = false;
 const printed = `engineer:lar://${SLUG}/${PAGE}`;
 
 describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, seated by the household default ★", () => {
@@ -79,14 +75,6 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     say("h0 wiki init side", side);
     const share = await lar.cli(["wiki", "share", "side", "read=h0", "json=false"]);
     say("h0 wiki share side (the landing that carries the household default)", share);
-    // ONLY ONE REFUSAL SKIPS: `share-set` asks for a person's hand by design, and a run where none attests reads that one code. Any other
-    // answer, a refusal under another name included, still fails here.
-    if (share.code !== 0 && /hand-unattested/.test(said(share))) {
-      unattested = true;
-      console.error("visit-reads-a-faces-wiki: the seated steps (V1, V3, and V2's leave) SKIP: the share landing answered hand-unattested, and it asks a person's hand. "
-        + "A person runs this at their own terminal: `lares wiki share side read=h0` on a vessel with the engineer lit, then this suite. V2 still runs.");
-      return;
-    }
     expect(share.code, said(share)).toBe(0);
     await wear(1);
     await wear(0);
@@ -104,8 +92,7 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     say("h0 vessel roster", roster);
   });
 
-  test("V1: both spellings of the visit return the engineer's words and print the engineer's full address, which reads the same record back", async (ctx) => {
-    if (unattested) ctx.skip();
+  test("V1: both spellings of the visit return the engineer's words and print the engineer's full address, which reads the same record back", async () => {
     const bySeat = await visit(`lar://engineer@${SLUG}/${PAGE}`);
     say("h0 get lar://engineer@notes/…", bySeat);
     expect(bySeat.code, said(bySeat)).toBe(0);
@@ -119,36 +106,33 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     expect(said(byRealm)).not.toContain("engineer@");
   });
 
-  test("V2: a put through that address lands in the engineer's wiki and the engineer reads it back naming the steward; a delete through it removes the page; a wiki the engineer holds no seat in refuses by its name", async (ctx) => {
+  test("V2: a put through that address lands in the engineer's wiki and the engineer reads it back naming the steward; a delete through it removes the page; a wiki the engineer holds no seat in refuses by its name", async () => {
     const LEFT = `${PAGE}-left`;
     const LEFT_WORDS = `left by the steward ${process.pid}`;
-    if (!unattested) {
-      const put = await lar.cli(["put", `title=engineer:lar://${SLUG}/${LEFT}`, `text=${LEFT_WORDS}`, "create=true", "json=false"]);
-      say("h0 put through the visit", put);
-      expect(put.code, said(put)).toBe(0);
-      expect(said(put)).toMatch(/landed/);
-      expect(said(put)).toContain(`engineer:lar://${SLUG}/${LEFT}`);
-      await wear(1);
-      const back = await lar.cli(["get", `title=lar://${SLUG}/${LEFT}`, "json=false"]);
-      say("h1 reads what the steward left", back);
-      expect(said(back)).toContain(LEFT_WORDS);
-      expect(said(back), "the page names who left it").toContain("steward");
-      await wear(0);
-      const gone = await lar.cli(["delete", `title=engineer:lar://${SLUG}/${LEFT}`, "json=false"]);
-      say("h0 delete through the visit", gone);
-      expect(gone.code, said(gone)).toBe(0);
-      expect(said(gone)).toMatch(/landed/);
-      await wear(1);
-      const after = await lar.cli(["get", `title=lar://${SLUG}/${LEFT}`, "json=false"]);
-      say("h1 reads the page the steward deleted", after);
-      expect(said(after), "the delete took the page").not.toContain(LEFT_WORDS);
-      await wear(0);
-    } else console.error("visit-reads-a-faces-wiki: V2's leave SKIPS where no hand attests the seat; the ghost refusal still runs.");
+    const put = await lar.cli(["put", `title=engineer:lar://${SLUG}/${LEFT}`, `text=${LEFT_WORDS}`, "create=true", "json=false"]);
+    say("h0 put through the visit", put);
+    expect(put.code, said(put)).toBe(0);
+    expect(said(put)).toMatch(/landed/);
+    expect(said(put)).toContain(`engineer:lar://${SLUG}/${LEFT}`);
+    await wear(1);
+    const back = await lar.cli(["get", `title=lar://${SLUG}/${LEFT}`, "json=false"]);
+    say("h1 reads what the steward left", back);
+    expect(said(back)).toContain(LEFT_WORDS);
+    expect(said(back), "the page names who left it").toContain("steward");
+    await wear(0);
+    const gone = await lar.cli(["delete", `title=engineer:lar://${SLUG}/${LEFT}`, "json=false"]);
+    say("h0 delete through the visit", gone);
+    expect(gone.code, said(gone)).toBe(0);
+    expect(said(gone)).toMatch(/landed/);
+    await wear(1);
+    const after = await lar.cli(["get", `title=lar://${SLUG}/${LEFT}`, "json=false"]);
+    say("h1 reads the page the steward deleted", after);
+    expect(said(after), "the delete took the page").not.toContain(LEFT_WORDS);
+    await wear(0);
     const ghost = await visit(`engineer:lar://ghost/${PAGE}`);
     say("h0 get a wiki the engineer holds no seat in", ghost);
     expect(ghost.code).not.toBe(0);
     expect(said(ghost)).toMatch(/cross-face-wiki-(unseated|unreached)/);
-    void ctx;
   });
 
   test("V2b: one herm stands under every face: the engineer's name in front of it reads the same page, the house canon and TiddlyWiki's manual alike, and visits nobody", async () => {
@@ -163,8 +147,7 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     }
   });
 
-  test("V3: the daemon restarts over the same root; wearing the engineer reads the page back whole, and the steward visits again", async (ctx) => {
-    if (unattested) ctx.skip();
+  test("V3: the daemon restarts over the same root; wearing the engineer reads the page back whole, and the steward visits again", async () => {
     const { root, port } = lar;
     await lar.stopDaemonOnly();
     lar = await openStaged({ tag: "visit-wiki-2", root, port, found: async () => {} });

@@ -78,6 +78,8 @@ export async function standWholeHouse(returns = 12): Promise<WholeHouse> {
   for (const dir of [docker, bin, join(home, ".lares"), join(root, "run"), join(at, "keeper", "device"), join(at, "workspace")]) mkdirSync(dir, { recursive: true });
   // THE ROOT INSIDE, as the compose file binds it: the house's own folders, and a run room apart from the host's.
   for (const dir of ["hearth", "sensoriums", "faces", "realms", "config"]) symlinkSync(join(house, dir), join(root, dir));
+  // The harness staged this root: the vessel takes the lent hand (`test-hand`), so a share or a retire reaches this house anywhere it runs.
+  writeFileSync(join(root, ".lar-test-scratch"), "");
   symlinkSync(join(house, "hearth", "pulama"), state);
   symlinkSync(CHECKOUT, join(house, "cli", "current"));
   cpSync(join(CHECKOUT, "genesis"), genesis, { recursive: true, filter: (src) => !src.endsWith("social-bootstrap.json") });
