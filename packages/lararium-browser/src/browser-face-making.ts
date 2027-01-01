@@ -80,7 +80,10 @@ export async function makeBrowserFace(seat: FaceMakingSeat, asked: FaceMakingAsk
     make: async () => {
       // THE CARD COMES BEFORE THE FACE'S TREE AND ROOT. A root an earlier run left at this handle answers to its own card alone.
       const index = first ? 0 : (await readFaceIndexEntries(idbName)).length;
-      const torn = heldUnnamedFace(idbName) ?? undefined, stands = await browserPersonaRootHeld(idbName, FOUNDING_PERSONA_INDEX, torn).catch(() => false);
+      // ONLY A HALF-MADE FACE LEAVES A ROOT TO GO ON FROM. An ask that names no face answers for the worn one, whose root would grow that
+      // same face again under the new name; a first face has nobody worn beside it.
+      const torn = heldUnnamedFace(idbName) ?? undefined;
+      const stands = (first || torn !== undefined) && await browserPersonaRootHeld(idbName, FOUNDING_PERSONA_INDEX, torn).catch(() => false);
       const root = stands ? await readBrowserPersonaRootKey(idbName, FOUNDING_PERSONA_INDEX, torn) : null;
       const card = await seat.faceCard({ index, stands, ...(name === undefined ? {} : { name }), ...(root === null ? {} : { root }) });
       let bornUnder: CustodyAnswer = null;
