@@ -22,7 +22,7 @@ import { CLAIMS_TITLE, FACE_NAMES_TITLE } from "../src/record-port-projection.js
 import { TW5Engine } from "../src/tw5-vm.js";
 import { houseSkins, skipNote, vendoredCore, wikiSkip } from "./test-wiki.js";
 
-const NEXUS = "ab".repeat(32);
+const NEXUS = `nexus-${"ab".repeat(32)}`;
 const seed = (n: number) => new Uint8Array(32).fill(n);
 const signer = (n: number) => ed25519SignerFromSeed(seed(n));
 async function claim(n: number, glamour: string): Promise<HandleCard> {
@@ -40,11 +40,13 @@ const stops: Array<() => unknown> = [];
 afterEach(async () => { for (const stop of stops.splice(0).reverse()) await stop(); });
 
 /** A vessel's store and an engine's, linked as a worker's port links them, with the cap standing in a wiki named `slug`. */
-async function crossroads(slug = "crossroads", nexus: string | null = NEXUS, face: { prefix: string } | null = null) {
+async function crossroads(slug = "crossroads", nexus: string | null = NEXUS, face: { prefix: string } | null = null, session = false) {
   const own = slug === "daemon", list = own ? FACE_NAMES_TITLE : CLAIMS_TITLE, woken = new Set<() => void>(), worn = { face };
   const { port1, port2 } = new MessageChannel();
   const backend = new MemoryBackend(), vessel = openRepo({ backend });
-  const served = serveIsland(vessel, port1 as never, wikiIslandReach({ slug, bags: [] }, {
+  // A session's wiki reaches what its own view names, and its mount carries no catalog.
+  const boards = [whoBoardDocUrl(NEXUS), personaKelBoardDocUrl(NEXUS)].map(documentIdOfUrl), reads = (act: string, id: string | null) => id !== null && act === "open" && boards.includes(id);
+  const served = serveIsland(vessel, port1 as never, session ? reads : wikiIslandReach({ slug, bags: [] }, {
     bagOf: (id) => id === documentIdOfUrl(whoBoardDocUrl(NEXUS)) ? nexusHandlesUri(NEXUS) : null, vesselOnly: () => false,
   }));
   const island = makeIslandRepo({ docsPort: port2 as never });
@@ -53,12 +55,12 @@ async function crossroads(slug = "crossroads", nexus: string | null = NEXUS, fac
   const engine = new TW5Engine();
   await engine.boot(vendoredCore(), houseSkins(), {});
   const wiki = engine.$tw.wiki;
-  const stop = await hasClaimsBoard(own).onEa!({ wornFace: () => worn.face, wornFaceWatch: (fn: () => void) => { woken.add(fn); return () => woken.delete(fn); }, recipe: { wikiSlug: slug }, catalogUrl: catalog.url, repo: island, tw5: engine } as never);
+  const stop = await hasClaimsBoard(own).onEa!({ wornFace: () => worn.face, wornFaceWatch: (fn: () => void) => { woken.add(fn); return () => woken.delete(fn); }, recipe: { wikiSlug: slug }, catalogUrl: session ? null : catalog.url, ...(session ? { nexus: NEXUS } : {}), repo: island, tw5: engine } as never);
   stops.push(() => { served(); port1.close(); port2.close(); }, () => { if (typeof stop === "function") return stop(); });
   const field = (title: string, name: string) => wiki.getTiddler(title)?.fields[name];
   return { vessel, catalog, wiki, stop, tw5: engine,
     wear: (next: { prefix: string } | null) => { worn.face = next; for (const fn of woken) fn(); },
-    board: () => field(list, "board"),
+    board: () => field(list, "board"), waits: () => field(list, "waits-for"),
     claims: () => wiki.filterTiddlers(`[list[${list}]]`).map((t: string) => [field(t, "nym"), field(t, "word") ?? field(t, "last-word"), field(t, "stands")]) };
 }
 
@@ -83,8 +85,15 @@ describe.skipIf(wikiSkip)(`the crossroads reads its board${skipNote}`, () => {
     const at = await crossroads("crossroads", null);
     const names = await materializeSharedLarDoc(at.vessel, whoBoardDocUrl(NEXUS), "board:who-face"), a = await claim(1, "Kiln");
     await announceToWhoFace(names, a);
-    expect(at.board()).toBe("unheard");
+    await expect.poll(at.waits).toBe("nexus");
     await registerCrossroadsPointer(at.vessel, at.catalog, NEXUS);
+    await expect.poll(at.claims).toEqual([[a.nym, "Kiln", "stands"]]);
+  });
+
+  test("a wiki opened for one person's session hears the board too, with no catalog in reach", async () => {
+    const at = await crossroads("crossroads", NEXUS, null, true), a = await claim(1, "Kiln");
+    await materializeSharedLarDoc(at.vessel, personaKelBoardDocUrl(NEXUS), "board:persona-kel");
+    await announceToWhoFace(await materializeSharedLarDoc(at.vessel, whoBoardDocUrl(NEXUS), "board:who-face"), a);
     await expect.poll(at.claims).toEqual([[a.nym, "Kiln", "stands"]]);
   });
 

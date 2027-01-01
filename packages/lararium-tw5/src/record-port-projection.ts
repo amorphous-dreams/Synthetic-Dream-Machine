@@ -40,7 +40,7 @@ export const REBOOT_ALERT_TITLE = "$:/temp/lares/alert/reboot-pending";
 export const HOUSE_SAYS_PREFIX = "$:/temp/lares/alert/house/";
 
 /** Who claims which word, as the crossroads wiki reads its Nexus's boards (`claims-board-cap.ts`): the list, and one tiddler a claim beneath it. */
-export const CLAIMS_TITLE = "$:/temp/lares/crossroads/claims";
+export const CLAIMS_TITLE = "$:/status/lares/crossroads/claims";
 /** The worn face's own public names, as its daemon wiki reads them off the same boards, in the same shape. */
 export const FACE_NAMES_TITLE = "$:/temp/lares/face/names";
 

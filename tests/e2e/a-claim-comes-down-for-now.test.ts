@@ -15,14 +15,14 @@ import { join } from "node:path";
 import { awaitRendezvous, foundStagedHearth, openStaged, stageDir, type CliResult, type LarInstance } from "../harness/instance.js";
 
 const DOOR = join(new URL("../..", import.meta.url).pathname, "tools/unlock-test-custody.mjs");
-const CLAIMS = "$:/temp/lares/crossroads/claims", WORD = "River-Stone";
+const CLAIMS = "$:/status/lares/crossroads/claims", WORD = "River-Stone";
 const said = (r: CliResult): string => `${r.stdout}\n${r.stderr}`.trim();
 
 describe.skipIf(process.env["LAR_TARGET"] === "live")("a claim taken down for now", () => {
   let lar: LarInstance, priorHome: string | undefined, nym = "";
   const act = async (...words: string[]): Promise<string> => { const r = await lar.cli(["handle", ...words]); expect(r.code, said(r)).toBe(0); return said(r); };
   /** What the crossroads wiki holds, as its own engine laid it. */
-  const board = async (): Promise<string> => said(await lar.cli(["get", "title=lar://crossroads/", `filter=[prefix[${CLAIMS}/]]`, "fields=nym,word,last-word,stands", "json=true"]));
+  const board = async (): Promise<string> => said(await lar.cli(["get", "title=lar://crossroads/", `filter=[prefix[${CLAIMS}]]`, "fields=board,waits-for,nym,word,last-word,stands,why", "json=true"]));
   const reads = (stands: string) => expect.poll(board, { timeout: 60_000 }).toMatch(new RegExp(`"stands":\\s*"${stands}"`));
   const wear = async (): Promise<void> => { const door = await import(DOOR) as { unlockTestCustody: (root: string, act?: string, face?: number) => Promise<Record<string, unknown> | null> }; expect((await door.unlockTestCustody(lar.root, "unlock", 0))?.["wears"]).toBe(0); };
 
@@ -77,8 +77,10 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a claim taken down for no
 
   test("D6 an ended name stays ended", async () => {
     await act("burn");
-    await expect.poll(board, { timeout: 60_000 }).not.toMatch(/"stands":\s*"stands"/);
+    await reads("burned");
     await lar.cli(["handle", "put-back"]);
-    expect(await board()).not.toMatch(/"stands":\s*"stands"/);
+    const after = await board();
+    expect(after).toMatch(/"stands":\s*"burned"/);
+    expect(after).not.toMatch(/"stands":\s*"stands"/);
   });
 });

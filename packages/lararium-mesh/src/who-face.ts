@@ -23,8 +23,9 @@ import { CROSSROADS_DOC_URI } from "./lar-uris.js";
 import { writeHandleAnnounce } from "./handle-announce.js";
 import { crossroadsDocUrl, materializeSharedLarDoc } from "./deterministic-doc.js";
 import type { HandleCard } from "./handle-card.js";
+import { isNexusScope } from "./nexus-identity.js";
 import { storedLarRecord } from "./stored-record.js";
-import { ownEntry, plainField } from "./stored-value.js";
+import { ownEntry, plainField, type StoredLarRecord } from "./stored-value.js";
 
 /**
  * Announce a card onto a resolved WHO board. Each semantic act receives its own key, so concurrent
@@ -39,8 +40,12 @@ export const CROSSROADS_NEXUS_FIELD = "nexus";
 
 /** The Nexus a vessel's catalog names beside its crossroads; null where it names none. */
 export function crossroadsNexus(catalog: LarDoc | null | undefined): string | null {
-  const key = plainField(ownEntry(catalog?.tiddlers, CROSSROADS_DOC_URI), CROSSROADS_NEXUS_FIELD);
-  return typeof key === "string" && /^[0-9a-f]{64}$/.test(key) ? key : null;
+  return nexusOfCrossroads(ownEntry(catalog?.tiddlers, CROSSROADS_DOC_URI));
+}
+/** The same, from the catalog's crossroads entry alone. */
+export function nexusOfCrossroads(entry: StoredLarRecord | null | undefined): string | null {
+  const key = plainField(entry, CROSSROADS_NEXUS_FIELD);
+  return isNexusScope(key) ? key : null;
 }
 
 /**

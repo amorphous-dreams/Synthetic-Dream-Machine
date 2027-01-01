@@ -3,7 +3,7 @@
  * that face's own names off the same boards, in the same shape, under `$:/temp/lares/face/names`. A card names its owner in public, so
  * neither reading asks for a key.
  *
- * `$:/temp/lares/crossroads/claims` lists one tiddler for each claim, in order, and its `board` field says `heard` once the board of names
+ * `$:/status/lares/crossroads/claims` lists one tiddler for each claim, in order, and its `board` field says `heard` once the board of names
  * stands here, or `unheard` before. Each claim's tiddler names its `nym`, how it `stands`, its `word` (a standing claim) or `last-word`
  * (any other), and `why` in the fold's own words. They rest in the wiki's temp layer, so no document carries this vessel's reading.
  *
@@ -22,14 +22,16 @@ import type { IslandCap } from "./island-caps.js";
 import { CLAIMS_TITLE, FACE_NAMES_TITLE } from "./record-port-projection.js";
 import type { TW5Engine } from "./tw5-vm.js";
 
+/** What an unheard board waits for: a catalog to be named to this island (`no-catalog`) or to arrive, a Nexus named in it, the board itself, or a worn face. */
+export type BoardWaits = "no-catalog" | "catalog" | "nexus" | "board" | "face";
 /** Lay every claim anew. One that left the board takes its tiddler with it, and one that stands as it stood gets no write. */
-export function paintClaims(tw5: Pick<TW5Engine, "$tw" | "setTiddler">, board: "heard" | "unheard", claims: readonly BoardClaim[], list = CLAIMS_TITLE): void {
+export function paintClaims(tw5: Pick<TW5Engine, "$tw" | "setTiddler">, board: "heard" | "unheard", claims: readonly BoardClaim[], list = CLAIMS_TITLE, waits?: BoardWaits): void {
   const { wiki } = tw5.$tw, drawn = new Map<string, Record<string, string | string[]>>();
   for (const { nym, word, lastWord, stands, why } of claims) {
     drawn.set(`${list}/${nym}`, { nym, stands, ...(word === undefined ? {} : { word }), ...(lastWord === undefined ? {} : { "last-word": lastWord }), ...(why === undefined ? {} : { why }) });
   }
   for (const title of wiki.filterTiddlers(`[all[tiddlers]prefix[${list}/]]`)) if (!drawn.has(title) && title !== `${list}/said`) wiki.deleteTiddler(title);
-  drawn.set(list, { board, list: [...drawn.keys()] });
+  drawn.set(list, { board, ...(waits === undefined ? {} : { "waits-for": waits }), list: [...drawn.keys()] });
   for (const [title, fields] of drawn) {
     const held = wiki.getTiddler(title)?.fields as Record<string, unknown> | undefined;
     const names = Object.keys(held ?? {}).filter((name) => name !== "title");
@@ -54,7 +56,7 @@ function hearDoc(repo: Repo, url: AutomergeUrl, hear: (handle: DocHandle<LarDoc>
 }
 
 /** What one reading of the boards says: whether the board of names stands here, and every claim read off it. */
-export type HearClaims = (board: "heard" | "unheard", claims: readonly BoardClaim[]) => void;
+export type HearClaims = (board: "heard" | "unheard", claims: readonly BoardClaim[], waits?: BoardWaits) => void;
 
 /**
  * HEAR ONE NEXUS'S BOARDS and say every claim anew as either moves. `of` names the one persona whose names to read, asked at each reading:
@@ -68,7 +70,7 @@ export function hearClaims(repo: Repo, nexus: string, said: HearClaims, of?: () 
     do {
       moved = false;
       const whose = of?.();
-      if (names === null || whose === null) { said("unheard", []); continue; }
+      if (names === null || whose === null) { said("unheard", [], names === null ? "board" : "face"); continue; }
       try {
         const claims = await claimsOnBoard(names.doc(), { nexus, ...(whose === undefined ? {} : { of: whose }), ...(keys === null ? {} : { owners: ownerKeysFromBoard(keys.doc()) }) });
         if (!closed && (of === undefined || of() === whose)) said("heard", claims); else moved = !closed;
@@ -76,7 +78,7 @@ export function hearClaims(repo: Repo, nexus: string, said: HearClaims, of?: () 
     } while (moved && !closed);
     reading = false;
   };
-  said("unheard", []);
+  said("unheard", [], "board");
   const boards = [hearDoc(repo, whoBoardDocUrl(nexus), (handle) => { names = handle; void read(); }),
     hearDoc(repo, personaKelBoardDocUrl(nexus), (handle) => { keys = handle; void read(); })];
   return { again: () => { if (!closed) void read(); }, stop: () => { closed = true; for (const off of boards) off(); } };
@@ -90,23 +92,22 @@ export function hasClaimsBoard(own = false): IslandCap {
   return {
     name: own ? "face-names" : "claims-board",
     onEa(ctx) {
-      const { catalogUrl, repo, tw5 } = ctx;
+      const { catalogUrl, repo, tw5, nexus: named } = ctx;
       if (!own && ctx.recipe.wikiSlug !== CROSSROADS_WIKI_SLUG) return;
-      const paint: HearClaims = (board, claims) => { paintClaims(tw5, board, claims, own ? FACE_NAMES_TITLE : CLAIMS_TITLE); };
-      let closed = false, nexus: string | null = null, heard: ReturnType<typeof hearClaims> | null = null;
+      const paint: HearClaims = (board, claims, waits) => { paintClaims(tw5, board, claims, own ? FACE_NAMES_TITLE : CLAIMS_TITLE, waits); };
+      let closed = false, nexus: string | null | undefined, heard: ReturnType<typeof hearClaims> | null = null;
       const offs: Array<() => void> = [];
-      paint("unheard", []);
-      if (!catalogUrl) return;
-      const stand = (catalog: DocHandle<LarDoc>): void => {
-        const key = crossroadsNexus(catalog.doc());
+      paint("unheard", [], named === undefined && !catalogUrl ? "no-catalog" : "catalog");
+      const stand = (key: string | null): void => {
         if (closed || key === nexus) return;
         nexus = key;
         heard?.stop();
         heard = key === null ? null : hearClaims(repo, key, paint, own ? () => ctx.wornFace?.()?.prefix ?? null : undefined);
-        if (key === null) paint("unheard", []);
+        if (key === null) paint("unheard", [], "nexus");
       };
+      if (named === undefined && !catalogUrl) return;
       if (own && ctx.wornFaceWatch) offs.push(ctx.wornFaceWatch(() => { heard?.again(); }));
-      void (ctx.eaSent ?? Promise.resolve()).then(() => { if (!closed) offs.push(hearDoc(repo, catalogUrl as AutomergeUrl, stand)); });
+      void (ctx.eaSent ?? Promise.resolve()).then(() => { if (closed) return; if (named !== undefined) stand(named); else offs.push(hearDoc(repo, catalogUrl as AutomergeUrl, (catalog) => { stand(crossroadsNexus(catalog.doc())); })); });
       return () => { closed = true; heard?.stop(); for (const off of offs.splice(0)) off(); };
     },
   };
