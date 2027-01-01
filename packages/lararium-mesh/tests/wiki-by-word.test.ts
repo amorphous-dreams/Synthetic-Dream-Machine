@@ -3,11 +3,11 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
  */
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { canonDocUrl, layerDocUrl, thingLayer, wikiAddressKey } from "../src/layer-address.js";
 import { linksOf, listThing, nameThing, renameThing, type PageToSave, type PlaceBook } from "../src/place-book.js";
 import { mintCircle, mintThing } from "../src/thing-id.js";
-import { makeThing, openBook, bagByWord, secretOfCircle, wikiByWord } from "../src/wiki-by-word.js";
+import { makeThing, openBook, bagByWord, secretOfCircle, wikiByWord, wordsOfWikis } from "../src/wiki-by-word.js";
 
 const key = (fill: number) => new Uint8Array(32).fill(fill), home = mintCircle("own"), bens = mintCircle("shared");
 const secrets = { own: () => key(1), circle: (id: string) => (id === bens.id ? key(9) : null) };
@@ -94,4 +94,16 @@ test("whoever asks by page and whoever asks by word reach one address, in my cir
     const got = wikiByWord(book, secrets, word); if ("shut" in got) throw new Error(got.shut);
     expect(thingLayer(secretOf, links.find((link) => link.id === got.id)!, "working")).toEqual({ url: got.layers.working });
   }
+});
+
+describe("the words a label book draws", () => {
+  const page = (id: string, word: string, more: Record<string, string> = {}) => [`$:/lares/names/${id}`, { title: `$:/lares/names/${id}`, text: word, names: "wiki", ...more }] as const;
+  const [A, B, C] = ["a", "b", "c"].map((letter) => `id-${letter.repeat(26)}`) as [string, string, string];
+  const wordsOf = (...pages: (readonly [string, Record<string, string>])[]) => { const held = new Map(pages); return [...wordsOfWikis({ titles: () => held.keys(), page: (title) => held.get(title) })]; };
+  test("each wiki by the word its reader calls it; a bag, and a book that has not come, give none", () => {
+    expect(wordsOf(page(A, "garden"), page(B, "tools", { names: "bag" }))).toEqual([[A, "garden"]]); expect([...wordsOfWikis(null)]).toEqual([]);
+  });
+  test("two camps gathered into a third leave their word to the third, so it opens one wiki", () => {
+    expect(wordsOf(page(A, "camp", { "joined-to": C }), page(B, "camp", { "joined-to": C }), page(C, "camp"))).toEqual([[C, "camp"]]);
+  });
 });

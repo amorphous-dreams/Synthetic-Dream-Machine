@@ -279,7 +279,9 @@ export function derivedIslandLabels(slugs: Iterable<string>, standing: Iterable<
   const given = [...handed].filter((h) => WIKI_WORD.test(h.slug) && WIKI_WORD.test(h.word)).sort((a, b) => (a.slug < b.slug ? -1 : 1));
   const runs = new Set(given.map((h) => h.slug)), own = new Set([...slugs].filter((slug) => !runs.has(slug)));
   const makers = new Set(given.filter((h) => h.maker === within).map((h) => h.word));
-  const called = (space: string): string => words.get(space) ?? space, mine = [...own].filter((space) => WIKI_WORD.test(space) && WIKI_WORD.test(called(space)) && space !== DAEMON_SLUG).sort();
+  // The label wears the word's plain key. A word no address spells (`my songs`) leaves its wiki answering by the id, so none stands unreached.
+  const called = (space: string): string => { const word = words.get(space)?.toLowerCase() ?? space; return WIKI_WORD.test(word) ? word : space; };
+  const mine = [...own].filter((space) => WIKI_WORD.test(space) && space !== DAEMON_SLUG).sort();
   for (const space of mine) {
     const slug = called(space), twin = mine.some((other) => other !== space && called(other) === slug), displaced = twin || claimed.has(slug) || makers.has(slug);
     if (!makers.has(slug) && labels.some((l) => l.space === space && (l.petname === slug || (l.slug === slug && (displaced || l.owner === WORN_OWNER))))) continue;

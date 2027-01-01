@@ -37,6 +37,16 @@ export const secretOfCircle = (book: PlaceBook, secrets: AddressSecrets) => (cir
 /** Whether the house itself names this wiki: its word reads as a role, no person renames it, and no making takes it. */
 export const houseWiki = (word: string): boolean => word === DAEMON_WIKI_SLUG || isPlaceWiki(word) || isHouseCanonBag(word);
 
+/**
+ * WHAT A READER CALLS EACH WIKI THEY MADE, by its id: the words the label book draws (`derivedIslandLabels`). The vessel reads them off the
+ * private book and hands them to an engine; no engine opens the book, and the labels rest in its volatile shadows alone.
+ * A wiki gathered into another leaves its word to that one, and answers by its id.
+ */
+export function wordsOfWikis(book: PlaceBook | null): ReadonlyMap<string, string> {
+  const links = book === null ? [] : linksOf(book);
+  return new Map(links.filter((link) => link.names === "wiki" && livingLink(links, link.id) === link).map((link) => [link.id, link.word]));
+}
+
 type Shut = { readonly shut: WikiShut; readonly ids: readonly string[] };
 const shut = (why: WikiShut, ids: readonly string[] = []): Shut => ({ shut: why, ids });
 /** The page a word leads to in one book, vouched for by its own circle and seed. */

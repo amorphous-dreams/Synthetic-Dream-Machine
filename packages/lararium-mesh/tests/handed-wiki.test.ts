@@ -150,3 +150,8 @@ describe("a wiki its reader made runs under its id, and the label draws the word
     expect(book([["id-aaaa", "garden"]], [bens]).spaceOf("garden")).toBe("id-aaaa"); expect(book([["id-aaaa", "songs"]], [bens]).spaceOf("garden")).toBe(slug);
   });
 });
+
+it("a word with capitals leads by its plain key, and one no address spells leaves its wiki reached by the id", () => {
+  const book = islandBookOfRecords(derivedIslandLabels(["id-aaaa", "id-bbbb"], [], [], null, new Map([["id-aaaa", "Garden"], ["id-bbbb", "my songs"]])));
+  expect([book.spaceOf("garden"), book.spaceOf("id-bbbb")]).toEqual(["id-aaaa", "id-bbbb"]);
+});
