@@ -30,7 +30,7 @@ test("DP1 RED a person reads their devices, this one first, and only another one
   expect(p.reads()).toContain("No device to show yet");
   p.paint([laptop, here]);
   expect([p.count("lar-device"), p.count("lar-device-name"), p.count("lar-device-lost")]).toEqual([2, 2, 1]);
-  expect(p.reads()).toMatch(/\(this browser\) bbbbbbbb.*aaaaaaaa/);
+  expect(p.reads()).toMatch(/bbbbbbbb \(this browser\).*aaaaaaaa/);
 });
 
 test("DP2 RED the list follows what the vessel paints, and a refused name stands beside its device alone", () => {

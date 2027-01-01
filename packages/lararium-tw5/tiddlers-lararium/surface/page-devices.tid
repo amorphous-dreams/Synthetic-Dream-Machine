@@ -1,10 +1,9 @@
 title: lar:///ha.ka.ba/lararium/tw5/ui/page-devices
 caption: Devices
+lar-name: Devices
 role: The control panel's Devices tab: a person reads which devices hold the face they wear, names each one, and ends a lost one with the face's card
 surface-tags: $:/tags/ControlPanel/Info
 type: text/vnd.tiddlywiki
-
-!! Your devices
 
 Each device here opens this face, and what you write on one reaches the others.
 
@@ -19,25 +18,9 @@ Each device here opens this face, and what you write on one reaches the others.
 
 <div class="lar-device">
 
-<$list filter="[<name>!is[blank]]" variable="none" emptyMessage="""A device with no name yet <$list filter="[<device>get[here]match[yes]]" variable="none">(this browser)</$list> <small><code><$text text={{{ [<key>split[]first[8]join[]] }}}/></code></small>""">
-
-<strong><$text text=<<name>>/></strong> <$list filter="[<device>get[here]match[yes]]" variable="none">(this browser)</$list>
-
-</$list>
-
-<$list filter="[<name>!is[blank]] :except[<opened>is[tiddler]get[was]match<name>]" variable="none" emptyMessage="""<$edit-text tiddler=<<typing>> tag="input" default="" placeholder="a name for it"/> <$button class="lar-device-name"><$action-call $word="lar:///fleet.device.names" name={{{ [<typing>get[text]trim[]] }}} device=<<key>> $result=<<result>> $request=<<result>>/>Name it</$button>""">
-
-<$button class="lar-device-rename"><$action-setfield $tiddler=<<opened>> was=<<name>>/><$action-setfield $tiddler=<<typing>> text=<<name>>/><$action-deletetiddler $tiddler=<<result>>/>Rename</$button>
-
-</$list>
+<$list filter="[<name>!is[blank]]" variable="none" emptyMessage="""A device with no name yet <small><code><$text text={{{ [<key>split[]first[8]join[]] }}}/></code></small>"""><strong><$text text=<<name>>/></strong></$list> <$list filter="[<device>get[here]match[yes]]" variable="none">(this browser)&#32;</$list><$list filter="[<name>!is[blank]] :except[<opened>is[tiddler]get[was]match<name>]" variable="none" emptyMessage="""<$edit-text tiddler=<<typing>> tag="input" default="" placeholder="a name for it"/> <$button class="lar-device-name"><$action-call $word="lar:///fleet.device.names" name={{{ [<typing>get[text]trim[]] }}} device=<<key>> $result=<<result>> $request=<<result>>/>Name it</$button>"""><$button class="lar-device-rename"><$action-setfield $tiddler=<<opened>> was=<<name>>/><$action-setfield $tiddler=<<typing>> text=<<name>>/><$action-deletetiddler $tiddler=<<result>>/>Rename</$button></$list> <$list filter="[<device>get[here]match[no]]" variable="none"><$button class="lar-device-lost"><$action-setfield $tiddler="lar:///lararium.local.vm/verb/edge-seat-end" verb="edge-seat-end" lares-dispatch="1" arg-device=<<key>>/>I lost this one</$button></$list>
 
 <$list filter="[<result>get[band]match[void]]" variable="none"><$transclude $variable="lares-call-card" result=<<result>> request=<<result>>/></$list>
-
-<$list filter="[<device>get[here]match[no]]" variable="none">
-
-<$button class="lar-device-lost"><$action-setfield $tiddler="lar:///lararium.local.vm/verb/edge-seat-end" verb="edge-seat-end" lares-dispatch="1" arg-device=<<key>>/>I lost this one</$button>
-
-</$list>
 
 </div>
 

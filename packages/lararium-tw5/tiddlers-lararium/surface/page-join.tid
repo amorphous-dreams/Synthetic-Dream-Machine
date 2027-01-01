@@ -1,5 +1,6 @@
 title: lar:///ha.ka.ba/lararium/tw5/ui/page-join
 caption: Join
+lar-name: Join
 role: The control panel's Join tab: a person brings a face from another browser here, invites this one onto another, keeps a backup of it, brings one back from its backup, or joins another person's Nexus
 surface-tags: $:/tags/ControlPanel/Info
 type: text/vnd.tiddlywiki

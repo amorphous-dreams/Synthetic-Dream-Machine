@@ -1,5 +1,6 @@
 title: lar:///ha.ka.ba/lararium/tw5/ui/my-public-names
 caption: My public names
+lar-name: My public names
 role: The worn face's own public names: claim a word at the crossroads, take the claim down, put it back, or end the name for good
 surface-tags: $:/tags/ControlPanel/Info
 type: text/vnd.tiddlywiki
