@@ -291,25 +291,38 @@ test("one title written on both devices: once the words meet, both devices show 
 /** One circle seats a device of the other: the two meet, the seat lands, and the seated one hears it. */
 const seats = async (by: LitHome, circle: string, who: LitHome): Promise<void> => { await acquaint(by, who); await by.hive.seat(circle, who.hive.id, "edit"); await who.hive.hear(await by.hive.eventsFor(who.hive.id)); };
 
+/** The card's cold key ends the laptop's seat in the joined circle, as a lost device's ending does, and the browser's homes hear it. */
+async function laptopSentAway(at: Awaited<ReturnType<typeof invited>>, stays: readonly LitHome[]): Promise<void> {
+  const card = await testFaceCard(CARD), cold = await Hive.open({ seed: async () => card.circle.seed.slice(), rest: { read: async () => null, swap: async () => {} } });
+  for (const { hive } of [...stays, at.laptop]) { await cold.meet(await hive.card()); await cold.hear(await hive.eventsFor(cold.id)); }
+  await cold.unseat(at.mine, at.laptop.hive.id, stays.map(({ hive }) => hive.id));
+  for (const { hive } of stays) await hive.hear(await cold.eventsFor(hive.id));
+  await cold.close();
+}
+/** What the laptop may do under each lock of the page, as the joined home reads it. */
+const laptopMay = async (at: Awaited<ReturnType<typeof invited>>, joined: LitHome): Promise<readonly (string | null)[]> => Promise.all([...await joined.backend.locks(at.one.at)].map((lock) => joined.hive.power(lock, at.laptop.hive.id)));
+
 /**
- * A WORD COUNTS WHERE ITS WRITER SITS IN THE READER'S OWN CIRCLE, and opens where the reader sits in the writer's. So the join carries the
- * older home's words once each circle seats the other's devices, and one side alone carries none.
+ * A word opens where its reader sits in the writer's circle, and counts where its writer sits in the reader's. So two circles that seat
+ * each other's devices read as one, AND A DEVICE SENT AWAY FROM ONE KEEPS ITS SEAT IN THE OTHER: new words may go under either lock. A
+ * join therefore never seats another device in the circle founded alone.
  */
-test.each([["both circles seat each other", true, true], ["RED: the older circle alone seats", true, false], ["RED: the joined circle alone seats", false, true]] as const)("the join beside a face founded alone, %s", async (_name, older, newer) => {
+test("RED ROAD: two circles that seat each other share every word, and a laptop sent away from the joined one still opens the other's lock", async () => {
   const at = await invited(), { lone, joined, repo } = await reopened(at, ["lone", "joined"]);
-  if (older) { await seats(lone, at.theirs, joined); await seats(lone, at.theirs, at.laptop); }
-  if (newer) { await seats(at.laptop, at.mine, lone); await joined.hive.hear(await at.laptop.hive.eventsFor(joined.hive.id)); }
-  const told = async (): Promise<void> => { for (const home of [lone, joined, at.laptop]) await home.backend.news(); };
-  await told();
-  if (older && newer) {
-    await expect.poll(async () => { await told(); return [await page(repo, at.one), await page(at.onLaptop, at.one)]; }, { timeout: 5000 }).toEqual([BOTH, BOTH]);
-    await save(repo, at.one, "Mint", "later, browser"); await save(at.onLaptop, at.one, "Sage", "later, laptop");
-    await expect.poll(async () => [await page(repo, at.one), await page(at.onLaptop, at.one)], { timeout: 5000 }).toEqual([{ ...BOTH, Mint: "later, browser", Sage: "later, laptop" }, { ...BOTH, Mint: "later, browser", Sage: "later, laptop" }]);
-  } else {
-    // A later word that does cross marks the end of the wait: what came before it had its chance.
-    await save(at.onLaptop, at.one, "Sage", "later, laptop"); await told();
-    await expect.poll(async () => (await page(repo, at.one))["Sage"], { timeout: 5000 }).toBe("later, laptop");
-    expect([await page(repo, at.one), await page(at.onLaptop, at.one)]).toEqual([{ Bread: "from the laptop", Sage: "later, laptop" }, { Bread: "from the laptop", Sage: "later, laptop" }]);
-  }
-  expect(faults).toEqual([]);
+  await seats(lone, at.theirs, joined); await seats(lone, at.theirs, at.laptop); await seats(at.laptop, at.mine, lone); await joined.hive.hear(await at.laptop.hive.eventsFor(joined.hive.id));
+  await expect.poll(async () => { for (const home of [lone, joined, at.laptop]) await home.backend.news(); return [await page(repo, at.one), await page(at.onLaptop, at.one)]; }, { timeout: 5000 }).toEqual([BOTH, BOTH]);
+  await laptopSentAway(at, [joined, lone]);
+  expect((await laptopMay(at, joined)).filter((may) => may !== null)).toEqual(["edit"]);
+});
+
+test("the joined home takes the page over: its words reach the laptop with no seat in the older circle, and a laptop sent away opens nothing more", async () => {
+  const at = await invited(), { vessel, joined, repo } = await reopened(at, []);
+  await standsLayer(vessel, "lone", repo, at.one);
+  await repo.find<Page>(at.one.url);
+  await standsLayer(vessel, "joined", repo, at.one);
+  await expect.poll(async () => [await page(repo, at.one), await page(at.onLaptop, at.one)], { timeout: 5000 }).toEqual([BOTH, BOTH]);
+  await laptopSentAway(at, [joined]);
+  expect((await laptopMay(at, joined)).every((may) => may === null)).toBe(true);
+  await save(repo, at.one, "Secret", "after the laptop left"); await joined.backend.news();
+  expect(await page(at.onLaptop, at.one)).toEqual(BOTH);
 });
