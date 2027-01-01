@@ -165,13 +165,14 @@ export function makeLitFaceTarget(deps: LitFaceTargetDeps): FaceTargetResolver {
  * personal layer and a leave never reaches personal; then the layer opens. A refusal passes through whole, so the sender reads why.
  */
 export function namedWorkingOver(ports: {
-  readonly seat: (face: number, slug: string) => Promise<{ readonly layer: HeldLayer }>;
+  /** The layer the face stands in, and the slug its own house runs that wiki under, since the sender spoke the face's word for it. */
+  readonly seat: (face: number, said: string) => Promise<{ readonly layer: HeldLayer; readonly slug: string }>;
   readonly open: (face: number, slug: string, bag: string, url: string) => Promise<LarTiddlerStore>;
 }): NonNullable<LitFaceTargetDeps["namedWorking"]> {
-  return async (face, slug, bag) => {
-    const { layer } = await ports.seat(face, slug);
+  return async (face, said, bag) => {
+    const { layer, slug } = await ports.seat(face, said);
     if (!layer.writes) {
-      throw new VerbRefusal("leave-seat-reads-only", `leave-seat-reads-only: face h${face} holds no writer's seat in the wiki ${slug}, so its working layer takes no write from it, and a leave never lands in its personal layer; nothing left. The wiki's owner seats the face as a writer (\`lares wiki share ${slug} write=<face>\`)`);
+      throw new VerbRefusal("leave-seat-reads-only", `leave-seat-reads-only: face h${face} holds no writer's seat in the wiki ${said}, so its working layer takes no write from it, and a leave never lands in its personal layer; nothing left. The wiki's owner seats the face as a writer (\`lares wiki share ${said} write=<face>\`)`);
     }
     return ports.open(face, slug, bag, layer.url);
   };
