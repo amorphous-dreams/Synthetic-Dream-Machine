@@ -23,7 +23,7 @@
  */
 import { sha256HexSync } from "./crypto.js";
 import { ISLAND_KEY_DOMAIN } from "./domains.js";
-import { CROSSROADS_WIKI_SLUG, HERM_WIKI_SLUG } from "./lar-uris.js";
+import { houseKeeps } from "./house-canon.js";
 import { nameFor, shortKey } from "./name-for.js";
 import { readSlot, type Named, type SlotReading } from "./names-at-the-shore.js";
 import { HANDLE_WORD, OWNER_PETNAME, WIKI_WORD } from "./realm-prefix.js";
@@ -71,8 +71,6 @@ export function handleWord(handle: string): string | null {
   const word = plain.replace(/[^a-z0-9_]+/g, "-").replace(/^[-_]+|-+$/g, "").slice(0, 63);
   return WIKI_WORD.test(word) ? word : null;
 }
-/** The words every house keeps for a wiki of its own: a published name never takes one, whatever a reader's list happens to show. */
-export const houseKeeps = (word: string): boolean => word === HERM_WIKI_SLUG || word === CROSSROADS_WIKI_SLUG || word === "daemon";
 /** What a reader calls a handed wiki: the word of its published name, else the word its maker made it under. */
 export const calledOf = (handed: Pick<HandedWiki, "word" | "handle">): string => (handed.handle === undefined ? null : handleWord(handed.handle)) ?? handed.word;
 

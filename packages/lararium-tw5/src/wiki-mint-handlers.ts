@@ -3,7 +3,7 @@ import type { AutomergeUrl } from "@lararium/mesh/automerge";
 import { catalogEntryFor } from "@lararium/mesh/catalog-entry";
 import { catalogViewOf } from "@lararium/mesh/catalog-view";
 import { floorCanonAddress, houseCanonUrl, resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
-import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
+import { isHouseCanonBag, refuseStandingWiki } from "@lararium/mesh/kahu-canon-reach";
 import { isFacePrivateSlug } from "@lararium/mesh/working-layer";
 import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { ownEntry } from "@lararium/mesh/stored-value";
@@ -32,6 +32,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
     if (!slug) throw new Error("args.slug is required (the wiki name)");
     refuseTw5DocsReserved(slug, "init-wiki");
     refuseCatalogReserved(slug, "init-wiki");
+    refuseStandingWiki(slug, "init-wiki");
     // ONE NAME LAW: the slug fills an authority (`lar://<slug>/…`), so it reads the wiki word (letters, digits, '-', '_'; no dot, which
     // would blur the authority into DNS).
     if (!WIKI_WORD.test(slug)) {
