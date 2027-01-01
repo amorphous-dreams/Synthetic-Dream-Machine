@@ -12,7 +12,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-book
  */
 import { parseTitleList } from "./field-form.js";
-import { linksOf, livingLink, NAMES_BOOK, titleList as text, wordKey, type HolderLink, type PageToSave, type PlaceBook } from "./place-book.js";
+import { linksOf, livingLink, NAMES_BOOK, renameThing, titleList as text, wordKey, type HolderLink, type PageToSave, type PlaceBook } from "./place-book.js";
 
 const tagsOn = (link: Pick<HolderLink, "fields">): readonly string[] => (parseTitleList(link.fields["tags"]) ?? []).map(String);
 
@@ -35,6 +35,16 @@ export function standIn(book: PlaceBook, id: string, realm: string): PageToSave 
   const link = livingLink(linksOf(book), id), worn = link ? realmsWorn(link) : [];
   if (!link || (link.names !== "wiki" && link.names !== "bag") || (worn.length === 1 && worn[0] === realm)) return null;
   return { ...link.fields as Record<string, string>, title: link.title, tags: text([...tagsOn(link).filter((tag) => !tag.startsWith(NAMES_BOOK)), realmTag(realm)]) };
+}
+
+/**
+ * Turn a place: the word its holder calls it by, the realm a wiki stands in, or both, as ONE page, so no reader meets half of it. Null where it
+ * reads so already, or the book holds no such thing.
+ */
+export function turnThing(book: PlaceBook, id: string, to: { readonly word?: string; readonly realm?: string }): PageToSave | null {
+  const moved = to.realm === undefined ? null : standIn(book, id, to.realm), link = livingLink(linksOf(book), id);
+  if (!link || to.word === undefined || to.word === link.word) return moved;
+  return renameThing(moved === null ? book : { titles: () => book.titles(), page: (title) => title === moved.title ? moved : book.page(title) }, id, to.word);
 }
 
 /** The tag several things joined into one wear on together: their realm where all stand in the same one, and none where they differ. */

@@ -16,7 +16,7 @@ import { isHouseCanonBag } from "./house-canon.js";
 import { DAEMON_WIKI_SLUG, isPlaceWiki } from "./wiki-recipe.js";
 import { bagUri, wikiUri } from "./lar-uris.js";
 import { answersFor, idsCalled, comeBook, spellsId, linksOf, livingLink, nameThing, walk, type PageToSave, type PlaceBook } from "./place-book.js";
-import { realmTag } from "./stands-in.js";
+import { realmOf, realmTag } from "./stands-in.js";
 import { VerbRefusal } from "./verb-refusal.js";
 import { mintFace, mintThing, ownFace } from "./thing-id.js";
 
@@ -91,8 +91,12 @@ export function makeThing(book: PlaceBook | null, names: "wiki" | "bag" | "realm
   if (!held) return { shut: "not-here-yet", ids: [] };
   if (realm !== undefined && livingLink(linksOf(held), realm)?.names !== "realm") return { shut: "no-such-name", ids: [realm] };
   const got = walk(() => held, DAEMON_WIKI_SLUG, [{ names, word }]);
-  if (!("stopped" in got)) return { id: got.route.at(-1)!, page: null };
-  if (got.stopped !== "no-such-name") return { shut: got.stopped, ids: got.ids };
+  if ("stopped" in got && got.stopped !== "no-such-name" && got.stopped !== "several") return { shut: got.stopped, ids: got.ids };
+  // A REALM NAMED ASKS THERE ALONE: each realm may hold a wiki of this word, and one that stands in no realm yet gets taken in.
+  const worn = "stopped" in got ? got.ids : [got.route.at(-1)!], realmsOf = (id: string): readonly string[] => { const at = realmOf(held, id); return "several" in at ? at.several : at.realm === null ? [] : [at.realm]; };
+  const here = realm === undefined ? worn : worn.filter((id) => realmsOf(id).includes(realm)), meant = here.length > 0 || realm === undefined ? here : worn.filter((id) => realmsOf(id).length === 0);
+  if (meant.length > 1) return { shut: "several", ids: meant };
+  if (meant.length === 1) return { id: meant[0]!, page: null };
   // Two devices that each opened a book apart hold two pages of one face, and one private name opens both: the first by id serves.
   const own = linksOf(held).find((link) => link.names === "face" && ownFace(link))!, thing = mintThing(own.id);
   return { id: thing.id, page: { ...nameThing({ ...thing, word, names }), ...(realm === undefined ? {} : { tags: realmTag(realm) }) } };
