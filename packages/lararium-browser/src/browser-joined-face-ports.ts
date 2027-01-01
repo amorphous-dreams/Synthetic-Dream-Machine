@@ -32,7 +32,7 @@ export interface BrowserFaceOverlayPins {
   readonly hearthGatePubKey?: string | null;
   readonly hearthIsland?: { readonly kind: string; readonly scope: string } | null;
   readonly personaUrl?: string | null; readonly intentsUrl?: string | null; readonly identitiesUrl?: string | null;
-  readonly circlesUrl?: string | null; readonly sessionsUrl?: string | null;
+  readonly sessionsUrl?: string | null;
 }
 
 export interface BrowserJoinedFaceSeat {
@@ -65,7 +65,7 @@ async function proveBrowserSibling(seat: BrowserJoinedFaceSeat, group: string, o
   const unhear = onFaceSeat(seat.idbName, () => { if (!faceCustodyHeld(seat.idbName, group)) shut = true; });
   try {
     return await siblingFaceProof({ group, personaUrl, anchor, chain,
-      urls: { circles: overlay.circlesUrl ?? null, identities: overlay.identitiesUrl ?? null, sessions: overlay.sessionsUrl ?? null, intents: intentsUrl },
+      urls: { identities: overlay.identitiesUrl ?? null, sessions: overlay.sessionsUrl ?? null, intents: intentsUrl },
       read: async (url) => (await seat.repo.find<LarDoc>(url as AutomergeUrl).catch(() => null))?.doc() ?? null,
       face: { open: async () => faceCustodyHeld(seat.idbName, group) ? group : null, stillOpen: () => !shut && faceCustodyHeld(seat.idbName, group) },
       carried: seat.carried?.() ?? [], warn: seat.log });

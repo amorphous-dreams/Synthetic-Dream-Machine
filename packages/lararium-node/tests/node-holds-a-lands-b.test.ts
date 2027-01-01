@@ -140,7 +140,7 @@ describe("a node holds A while B lands", () => {
       const atomA = faceAtomKeyFromSeed(seedA, groupA);
       const before = packedBootstrap();
       const planesA = personaScopedBagIds(groupA);
-      const planeTitlesA = [planesA.identities, planesA.circles, planesA.sessions, planesA.persona];
+      const planeTitlesA = [planesA.identities, planesA.sessions, planesA.persona];
       const planeEntriesA = Object.fromEntries(planeTitlesA.map((title) => [title, before[title]]));
       expect(await daemonMountPins(), "A's founding seats no singular pin").toEqual(NO_PINS);
 
@@ -167,7 +167,7 @@ describe("a node holds A while B lands", () => {
       expect(await loadFaceAtomOfGroup(groupB)).toEqual(seedB);
       expect(seedB).not.toEqual(seedA);
       const planesB = personaScopedBagIds(groupB);
-      for (const title of [planesB.identities, planesB.circles, planesB.sessions, planesB.persona]) {
+      for (const title of [planesB.identities, planesB.sessions, planesB.persona]) {
         expect(after[title]?.text).toBeTruthy();
       }
       expect((await loadIdentityAnchors(1))?.deviceEdge?.deviceVerifyingKey).toBe(atomB.key);
@@ -187,7 +187,7 @@ describe("a node holds A while B lands", () => {
       expect((await loadIdentityAnchors(0))?.personaGroupId).toBe(payload.personaGroupId);
       const packed = packedBootstrap();
       const planes = personaScopedBagIds(payload.personaGroupId);
-      for (const title of [planes.identities, planes.circles, planes.sessions, planes.persona]) {
+      for (const title of [planes.identities, planes.sessions, planes.persona]) {
         expect(packed[title]?.text).toBeTruthy();
       }
       // The face's mount entry rests whole in its own anchors; the daemon doc pins nothing for it.

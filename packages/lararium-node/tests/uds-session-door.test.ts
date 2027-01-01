@@ -19,7 +19,7 @@ const face = (group: string): SessionFace => {
   const name = group.replace(/^group-/, "");
   return {
   personaGroup: group, proofSubject: `proof-${name}`, admitRef: `admit-${name}`, causalRevision: `revision-${name}`,
-  planes: { persona: `p-${name}`, circles: `c-${name}`, identities: `i-${name}`, sessions: `s-${name}`, intents: `n-${name}` },
+  planes: { persona: `p-${name}`, identities: `i-${name}`, sessions: `s-${name}`, intents: `n-${name}` },
   };
 };
 const seedOf = (n: number) => new Uint8Array(32).fill(n + 1);

@@ -22,7 +22,7 @@ import { larDataDir } from "../src/env.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
 const face: SessionFace = { personaGroup: "group-a", proofSubject: "proof-a", admitRef: "admit-a",
-  causalRevision: "revision-a", planes: { persona: "persona-a", circles: "circles-a",
+  causalRevision: "revision-a", planes: { persona: "persona-a",
     identities: "identities-a", sessions: "sessions-a", intents: "intents-a" } };
 
 /** One standing house on the rendezvous. `answer` null holds every call; `asked` hears each call's args. */

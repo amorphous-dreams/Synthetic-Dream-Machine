@@ -132,7 +132,7 @@ async function captureRegisterBags(root: string): Promise<string[]> {
 
 function facePlaneBags(personaGroupId: string): string[] {
   const plane = personaScopedBagIds(personaGroupId);
-  return [plane.persona, plane.circles, plane.identities, plane.sessions];
+  return [plane.persona, plane.identities, plane.sessions];
 }
 
 function assertOneFaceShape(registerBags: readonly string[], groupA: string): void {

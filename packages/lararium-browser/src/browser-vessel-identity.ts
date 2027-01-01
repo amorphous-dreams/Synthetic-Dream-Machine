@@ -89,9 +89,6 @@ const PERSONA_PUBLIC_HANDLE_STORE = "persona-public-handles"; // handleIndex →
 // The DECLARATION store — the Handle a persona answers to + whether it stands for a Kahu seat. It sits
 // between the two above so a private compartment label never becomes a public commitment by accident.
 const PERSONA_DECLARATION_STORE  = "persona-declarations";    // handleIndex → PersonaDeclaration
-// v4 additive stores (all causal-island-LOCAL, never federated):
-export const CIRCLE_STORE           = "circles-follow";      // circleId → nym[] (the IoC follow-graph, private)
-export const HANDLE_BOOK_STORE      = "handle-book";         // "snapshot" → HandleBookSnapshot (others' nyms + labels)
 // The optional PRF wrap uses the persona's `h${N}` key; custody still gates the root record.
 export const SEED_WRAP_STORE        = "seed-wrap";           // face-root/<PersonaGroup> → SeedWrapRecord
 // The fleet-join store carries signed public material for each joined face.
@@ -126,10 +123,6 @@ export function openVesselIdb(idbName: string): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(PERSONA_PETNAME_STORE))       db.createObjectStore(PERSONA_PETNAME_STORE);
       if (!db.objectStoreNames.contains(PERSONA_PUBLIC_HANDLE_STORE)) db.createObjectStore(PERSONA_PUBLIC_HANDLE_STORE);
       if (!db.objectStoreNames.contains(PERSONA_DECLARATION_STORE))   db.createObjectStore(PERSONA_DECLARATION_STORE);
-      // The IoC follow's private stores (circle-graph + handle-book). Causal-island-LOCAL — none federate;
-      // nothing is followed until the vessel acts.
-      if (!db.objectStoreNames.contains(CIRCLE_STORE))           db.createObjectStore(CIRCLE_STORE);
-      if (!db.objectStoreNames.contains(HANDLE_BOOK_STORE))      db.createObjectStore(HANDLE_BOOK_STORE);
       // The optional seed-wrap store stays distinct from the custody record.
       if (!db.objectStoreNames.contains(SEED_WRAP_STORE))        db.createObjectStore(SEED_WRAP_STORE);
       // The public fleet records stand beside the custody tree.

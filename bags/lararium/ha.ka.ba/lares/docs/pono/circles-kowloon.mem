@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "reference model: Kowloon circle data structure and social graph inversion; authoritative design reference for the per-face CirclesDoc that answers to circles-plane-<tag>"
+role      = "reference model: Kowloon circle data structure and social graph inversion; the design reference for the circles a face keeps in its own names book"
 title     = "lar:///ha.ka.ba/lares/docs/pono/circles-kowloon"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/circles-kowloon"
@@ -18,7 +18,7 @@ uri-path  = "ha.ka.ba/lares/docs/pono/circles-kowloon"
 ! Circles — Kowloon Reference Model
 
 > Source: github.com/jzellis/kowloon (Josh Ellis / jzellis)
-> Seeded: 2026-05-05 — authoritative design reference for CirclesDoc
+> Seeded: 2026-05-05 — the design reference for a face's circles
 
 From Kowloon's `CLAUDE.md` (the repo's own design declaration):
 
@@ -101,48 +101,46 @@ Enforced at handler level (`ActivityParser/handlers/Add/index.js`): rejects if `
 
 > ''Coherence note (2026-06-29).'' The refined identity model resolves a Lararium group
 > as an ''edge-closure'' — the reciprocal-edge fan over signed, typed, `lar:`-named
-> member edges, //evaluated// as a query — never a central `CirclesDoc` object a single
+> member edges, //evaluated// as a query — never a central object a single
 > node owns as a roster
 > (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/group-as-closure`>>). So the mapping lines
 > below that read a circle as one owner-held doc trace Kowloon's prior art
 > faithfully; for //our// design read
-> `CirclesDoc`/`actorId`-ownership as the closure each member's own edge composes, and
+> `actorId`-ownership as the closure each member's own edge composes, and
 > read eviction as a kāpae on the membership stack
 > (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/kapae#/membership-sense`>>). The Kowloon
 > reference itself stands unchanged — Kowloon legitimately uses a central object.
 
 | Kowloon | Lararium |
 |---|---|
-| `type: "System"` | `kind: "System"` — auto-seeded at node boot |
-| `type: "Circle"` | `kind: "Circle"` — operator-created |
-| `actorId` | `bag: circles-plane-<tag>` — the plane of the FACE that holds the circle, named off that PersonaGroup's own tag |
-| `members[]` (embedded snapshots) | `memberDids` (TW5 list of DIDs); snapshots live in IdentitiesDoc |
-| `to/canReply/canReact` on circle | `addressingScope` field on CircleTiddler |
+| `type: "System"` | the three circles the house ships as tiddlers: `$:/lares/names/following`, `$:/lares/names/muted`, `$:/lares/names/blocked` |
+| `type: "Circle"` | a page the person makes in their own names book, its title by chance, its `caption` their word |
+| `actorId` | the face whose names book holds the page; the book rides in that face's own private layer |
+| `members[]` (embedded snapshots) | the pages of people tagged with the circle's title, one page for each person (`$:/lares/names/handle-<id>`) |
+| `to/canReply/canReact` on circle | nothing stands for it yet |
 | `to/canReply/canReact` on content | tiddler fields on content tiddlers (planned) |
 | `signature` | `encryptedShareHint` + Keyhive capability chain (S7) |
-| Never-federate membership | Membership stays in the face's own `@circles-<tag>`, never in registry tiddlers |
-| System circles per user | Seeded by `seedCirclesDoc()` when a FACE is founded — one set per face, never one per machine |
+| Never-federate membership | Membership stays in the face's own names book; it syncs to that face's devices alone |
+| System circles per user | Shipped in canon; each face's book tags people with them, so the set stands once per face, never once per machine |
 | Nexus authorization rings | NOT a circle. A nexus tier names who may act at a Nexus, never who a person reads — it answers to `@nexus` (design-only today; no code stands it) |
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/system-circles`>>
 
-!! System Circles to Auto-Seed
+!! The circles the house ships
 
-At `seedCirclesDoc()` time — once per FACE, into that face's own `@circles-<tag>` — write these system circle tiddlers:
+Three circles ship as tiddlers, so every face opens with them and nobody makes them:
 
 ```
-circles-plane/following       — people this face actively reads
-circles-plane/all-following   — superset: followed nodes + circles
-circles-plane/circles         — tracks circle memberships
-circles-plane/blocked
-circles-plane/muted
+$:/lares/names/following   — people this face actively reads
+$:/lares/names/muted
+$:/lares/names/blocked     — covers every other circle
 ```
 
-''The titles keep the bare namespace; the BAG carries the tag.'' A title resolves verbatim inside its own document, so `@circles/following` spells the same in every face's plane and one internal shape serves them all. Which face a follow belongs to reads off the BAG — `@circles-<tag>` — and a vessel-global `@circles` would seat one persona's blocked list in the same document as another's follows, where anything reading it correlates the faces a multitude exists to hold apart.
+''Following somebody tags their page.'' A person takes one page in the face's names book, and a circle gathers the pages that wear its title as a tag. A tag names a circle's title, never its word, so a renamed circle keeps everyone in it. Two faces on one vessel each hold their own book: one persona's blocked list never rests beside another's follows.
 
-''Nexus authorization rings name no circle.'' A nexus tier says who may act at a Nexus, not who a person reads, so it answers to `@nexus` — one ring per Nexus rather than one per mask. Seeding `nexus:user` or `nexus:admin` into a face's circles plane would mint an authorization ring per face and file it under a follow graph. The rings stand as design today; no code seeds them.
+''Nexus authorization rings name no circle.'' A nexus tier says who may act at a Nexus, not who a person reads, so it answers to `@nexus` — one ring per Nexus rather than one per mask. Seeding `nexus:user` or `nexus:admin` into a face's names book would mint an authorization ring per face and file it under a follow graph. The rings stand as design today; no code seeds them.
 
 <<~/ahu>>
 
@@ -175,7 +173,7 @@ The question //how far up does the inversion scale?// has a mechanical answer he
 * MongoDB schema — we use Automerge CRDTs + tiddler fields
 * ActivityPub fan-out — we use automerge-repo sync + oracle tiddlers
 * RSA signature on circle state → replaced by Keyhive convergent capabilities (S7)
-* `Members` as embedded subdocuments → member identity data lives in IdentitiesDoc; CirclesDoc holds only DIDs
+* `Members` as embedded subdocuments → each person takes one page, and the circle's title rides on it as a tag
 
 <<~/ahu>>
 
@@ -189,6 +187,6 @@ The question //how far up does the inversion scale?// has a mechanical answer he
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GiLTUCF5lweeUP0p0VMEPL3kGPaaxkRTQ1wexVfEmXU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zZIe8NcJIjZ3JX3thtjYDl7DYadasvZjr9ZX40OKRmQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

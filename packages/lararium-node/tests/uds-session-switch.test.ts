@@ -26,7 +26,7 @@ import { MemoryBackend } from "@lararium/mesh/document-backend";
 const face = (name: string): SessionFace => ({
   personaGroup: `group-${name}`, proofSubject: `proof-${name}`, admitRef: `admit-${name}`,
   causalRevision: `revision-${name}`,
-  planes: { persona: `persona-${name}`, circles: `circles-${name}`, identities: `identities-${name}`,
+  planes: { persona: `persona-${name}`, identities: `identities-${name}`,
     sessions: `sessions-${name}`, intents: `intents-${name}` },
 });
 class Peer {

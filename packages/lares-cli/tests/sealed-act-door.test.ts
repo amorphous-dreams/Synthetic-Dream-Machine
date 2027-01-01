@@ -145,7 +145,7 @@ async function standVessel(opts: { unlocked: boolean; table?: (act: string, args
 
 const PLACE = { kind: "place" as const, aid: "place-fixture", head: "place-head" };
 const sessionFace = (faceRef: string): SessionFace => ({ personaGroup: `group-${faceRef}`, proofSubject: `proof-${faceRef}`, admitRef: `admit-${faceRef}`,
-  causalRevision: `revision-${faceRef}`, planes: { persona: `persona-${faceRef}`, circles: `circles-${faceRef}`, identities: `identities-${faceRef}`,
+  causalRevision: `revision-${faceRef}`, planes: { persona: `persona-${faceRef}`, identities: `identities-${faceRef}`,
     sessions: `sessions-${faceRef}`, intents: `intents-${faceRef}` } });
 /** The frames a command sent, the session's own envelope set aside: the custody door's `act` frames and each `session:act`. */
 const actFrames = (frames: readonly unknown[]): Array<Record<string, unknown>> => (frames as Array<Record<string, unknown>>)

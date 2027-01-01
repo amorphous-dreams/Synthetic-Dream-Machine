@@ -52,7 +52,7 @@ describe("joined face authentication", () => {
     const ids = personaScopedBagIds("group-1");
     expect(one!.facePlanes).toEqual(pair);
     expect(one!.registerBags).toEqual(expect.arrayContaining([ids.persona, ids.intents]));
-    for (const other of [ids.circles, ids.identities, ids.sessions]) expect(one!.registerBags).not.toContain(other);
+    for (const other of [ids.identities, ids.sessions]) expect(one!.registerBags).not.toContain(other);
     expect(four!.facePlanes).toBeUndefined();
     expect(four!.registerBags).not.toContain(personaScopedBagIds("group-4").intents);
     expect(four!.registerBags).not.toContain(personaScopedBagIds("group-4").persona);

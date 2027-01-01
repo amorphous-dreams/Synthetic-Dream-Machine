@@ -24,8 +24,8 @@ async function edgeDocumentsOf(group: string): Promise<readonly string[]> {
 export const bootPlanes = (path: string) => async (group: string): Promise<readonly (string | null | undefined)[]> => {
   const record = readBootTiddlers(path) ?? {};
   if (!bootFacePlanes(record, null).personaPlanes.some((plane) => plane.personaGroupId === group)) return [];
-  const { personaUrl, intentsUrl, identitiesUrl, circlesUrl, sessionsUrl } = bootFacePlanes(record, group);
-  return [personaUrl, intentsUrl, identitiesUrl, circlesUrl, sessionsUrl, ...await edgeDocumentsOf(group)];
+  const { personaUrl, intentsUrl, identitiesUrl, sessionsUrl } = bootFacePlanes(record, group);
+  return [personaUrl, intentsUrl, identitiesUrl, sessionsUrl, ...await edgeDocumentsOf(group)];
 };
 
 /** The founding face takes its realm's register into its own home before the first registration lands, since a document stays where it began. */

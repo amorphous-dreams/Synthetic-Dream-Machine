@@ -32,7 +32,7 @@ export function registerPersonaPlanes(planes: readonly { readonly personaGroupId
 export function registerProvenPlanes(register: (bagId: string, url: string) => void, group: string, planes: ProvenFacePlanes | null): string[] {
   const ids = personaSiblingBagIds(personaBagIdFor(group)), registered: string[] = [];
   if (!planes || !ids) return registered;
-  for (const key of ["circles", "identities", "sessions", "intents"] as const) {
+  for (const key of ["identities", "sessions", "intents"] as const) {
     const url = planes[key];
     if (url) { register(ids[key], url); registered.push(ids[key]); }
   }
