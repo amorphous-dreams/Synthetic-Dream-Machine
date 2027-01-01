@@ -52,6 +52,39 @@ describe("a wiki sought before it stands", () => {
   });
 });
 
+describe("several shares that land at once", () => {
+  test("in a full house they leave the wikis a person has open standing", async () => {
+    const { host } = islandRig(), pool = new VesselIslandPoolCore({ host, resolvePluginCids: NO_PLUGINS });
+    const residency = new BagStowage({ typeCaps: { wiki: 2 }, onHydrate: async (id) => { await pool.ensureWiki(id); }, onEvict: async (id) => { await pool.unmountWiki(id); } });
+    let landed = false;
+    const cap = makeWikiActivationCap(residency, pool, { activationCap: 2, holdBudget: 1 }, async (id) =>
+      id.startsWith("hers") && !landed ? { ok: false, cause: "not-here-yet", detail: id } : { ok: true, spec: mountSpec({}, id) }, async (_id, kept) => kept);
+    const hers = ["hers-1", "hers-2", "hers-3"];
+    for (const id of hers) await cap.ensureActive(id);
+    for (const id of ["mine-1", "mine-2"]) await cap.ensureActive(id);
+    landed = true;
+    await cap.seatsMoved(hers);
+    await residency.sweepsSettled();
+    expect(["mine-1", "mine-2", ...hers].filter((id) => pool.has(id))).toEqual(["mine-1", "mine-2"]);
+    expect(await cap.ensureActive("hers-2"), "asked for, it opens as any wiki does").toEqual({ ok: true });
+  });
+
+  test("they take the places that stand free, in turn", async () => {
+    const { host } = islandRig(), pool = new VesselIslandPoolCore({ host, resolvePluginCids: NO_PLUGINS });
+    const residency = new BagStowage({ typeCaps: { wiki: 3 }, onHydrate: async (id) => { await pool.ensureWiki(id); }, onEvict: async (id) => { await pool.unmountWiki(id); } });
+    let landed = false;
+    const cap = makeWikiActivationCap(residency, pool, { activationCap: 3, holdBudget: 1 }, async (id) =>
+      id.startsWith("hers") && !landed ? { ok: false, cause: "not-here-yet", detail: id } : { ok: true, spec: mountSpec({}, id) }, async (_id, kept) => kept);
+    const hers = ["hers-1", "hers-2", "hers-3"];
+    for (const id of [...hers, "mine-1"]) await cap.ensureActive(id);
+    await residency.holdLit("vessel", ["herm"], "wiki");   // a held wiki takes no place
+    landed = true;
+    await cap.seatsMoved(hers);
+    await residency.sweepsSettled();
+    expect(["mine-1", ...hers].filter((id) => pool.has(id))).toEqual(["mine-1", "hers-1", "hers-2"]);
+  });
+});
+
 describe("a hold", () => {
   test("keeps its wiki awake past the cap until its last holder lets go", async () => {
     const { cap, awake } = vessel(1, 2);

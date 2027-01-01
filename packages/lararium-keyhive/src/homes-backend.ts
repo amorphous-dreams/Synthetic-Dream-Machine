@@ -65,6 +65,8 @@ export function homesBackend(homes: () => readonly [Home, ...Home[]], named: (id
     if (!home) { settled.set(id, home = find(id)); home.catch(() => { settled.delete(id); }); }
     return home;
   };
+  /** With no session open, nobody hears this document's home move, so the act asks afresh who holds it. */
+  const homeNow = (id: string): Promise<Home> => { if (!standing.has(id)) settled.delete(id); return homeOf(id); };
   const leave = (id: string): void => {
     const left = (standing.get(id) ?? 1) - 1;
     if (left > 0) standing.set(id, left); else { standing.delete(id); settled.delete(id); said.delete(id); }
@@ -86,8 +88,12 @@ export function homesBackend(homes: () => readonly [Home, ...Home[]], named: (id
       sessions.add(homed.session); seekers.set(homed.seek, id);
       return homed.session;
     },
-    store: async (id, records) => { const home = await homeOf(id); wrote.set(id, home); says(id, home, records); await home.store(id, records); },
-    deleteLocal: async (id) => { await (await homeOf(id)).deleteLocal(id); settled.delete(id); wrote.delete(id); },
+    store: async (id, records) => {
+      const asking = homeNow(id), asked = asking.then(() => {}, () => {}).finally(() => { carrying.delete(asked); });
+      carrying.add(asked);
+      const home = await asking; wrote.set(id, home); says(id, home, records); await home.store(id, records);
+    },
+    deleteLocal: async (id) => { await (await homeNow(id)).deleteLocal(id); settled.delete(id); wrote.delete(id); },
     flush: async (ids) => {
       await Promise.all(carrying);
       await Promise.all(settled.values());   // a store asked before this flush has reached its home once these settle

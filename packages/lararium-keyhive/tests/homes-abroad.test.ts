@@ -129,6 +129,8 @@ test("a book a face shares abroad keeps one copy there, and a word that reaches 
 test("a move that stopped part way leaves the book readable, and the next start ends it with the old records still there", async () => {
   const at = await vessel(), [one] = at.faces, book = privateDocUrl("a half moved ledger"), id = addressOfDocument(idOf(book));
   await at.hives.begins(idOf(book), one.key); for (const word of ["Salt", "Rope", "Barley"]) await say(at.repo, book, word);
+  // A change whose id begins with a zero byte, one in 256, closes a fragment that stands for all before it: one more word then makes two records.
+  while ((await recordsOf(one.first, book)).length < 2) await say(at.repo, book, "Salt");
   const old = await recordsOf(one.first, book), store = one.abroad.backend.store.bind(one.abroad.backend);
   expect(old.length).toBeGreaterThan(1);
   one.abroad.backend.store = async (to, records) => { await store(to, records.slice(0, 1)); throw new Error("the power went"); };

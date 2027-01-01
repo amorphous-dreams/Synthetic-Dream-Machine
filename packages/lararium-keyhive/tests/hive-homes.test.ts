@@ -225,3 +225,17 @@ test("RED: a copy the place began before anyone named the document never answers
   expect((await homes(false).find<Note>(url)).doc()?.word, "CONTROL: nobody named it, so the place answers first").toBe("blank");
   expect((await homes(true).find<Note>(url)).doc()?.word).toBe("bread");
 });
+
+test("a store with no document open asks afresh which home stands, and a flush waits for it", async () => {
+  const id = addressOfDocument(parseAutomergeUrl(privateDocUrl("gathered")).documentId), log: string[] = [];
+  const stand = (name: string, holds: boolean) => { const at = { dark: false, holds: async () => holds, waits: async () => {}, flush: async () => { log.push(`flush ${name}`); },
+    store: async () => { if (at.dark) throw new Error("hive-closed"); log.push(name); } }; return at; };
+  const place = stand("place", false), first = stand("face", true), again = stand("face again", true);
+  let homes: readonly unknown[] = [place, first];
+  const backend = homesBackend(() => homes as never);
+  await backend.store(id, []); first.dark = true; homes = [place];
+  await backend.store(id, []);
+  homes = [place, again];
+  const late = backend.store(id, []); await backend.flush!(); await late;
+  expect(log, "the face that left gets nothing, and the one that lit again gets the next word").toEqual(["face", "place", "face again", "flush face again"]);
+});

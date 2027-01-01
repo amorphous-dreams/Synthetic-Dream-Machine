@@ -13,7 +13,7 @@
  */
 import { describe, expect, test } from "vitest";
 import {
-  ShareConfigRefusal, faceKeyOf, householdShareEntries, matchlessShares, keyedShareEntry, owedGrants, parseShareFile, parseShareFilter, reconcileShareEntries, resolveShare, serializeShareFile,
+  ShareConfigRefusal, faceKeyOf, householdShareEntries, keyedShareEntries, matchlessShares, keyedShareEntry, owedGrants, parseShareFile, parseShareFilter, reconcileShareEntries, resolveShare, serializeShareFile,
   shareEntryBag, shareEntryOf, shareEntryFields, shareEntryTitle, sharePendingTitle, SHARE_PENDING_PREFIX, type ShareFace, type ShareEntry,
 } from "../src/share-config.js";
 import { bagUri } from "../src/lar-uris.js";
@@ -76,6 +76,15 @@ describe("the share config", () => {
     expect(title.startsWith(SHARE_PENDING_PREFIX)).toBe(true);
     expect(title).not.toMatch(/notes|referee|read/);
     expect(sharePendingTitle({ bag: bagUri("notes"), owner: 1, grantee: 2, access: "read" }, "another-vessel")).not.toBe(title);
+  });
+
+  test("RED: one maker's wiki named twice reads as a fault, in the file or once a founding gives both entries one key", () => {
+    const [was, now] = ["3d3d3d3d-0000-4000-8000-000000000003", "4e4e4e4e-0000-4000-8000-000000000004"];
+    const entry = (owner: string, write: string) => ({ slug: "garden", kind: "wiki" as const, read: "", write, owner });
+    expect(() => parseShareFile(serializeShareFile([entry(was, "ben"), entry(was, "cy")]))).toThrow(/share-entry-twice/);
+    const two = parseShareFile(serializeShareFile([entry(was, "ben"), entry(now, "cy")])), ana = [{ handleIndex: 0, petname: "ana", key: now }];
+    expect(keyedShareEntries(two, ana)).toHaveLength(2);
+    expect(() => keyedShareEntries(two, ana, (key) => (key === was ? { petname: "ana", handleIndex: 0 } : null))).toThrow(/share-entry-twice.*garden/);
   });
 
   test("SC5 — the file round-trips and reads a hand's edit; a torn record refuses", () => {

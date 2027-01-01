@@ -8,7 +8,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { larConfigHome, larHouseRoot, readFaceLabel, readRealmLabels, type HandReading } from "@lararium/node";
-import { SHARE_CONFIG_FILE, keyedShareEntry, matchlessShares, parseShareFile, resolveShare, shareEntryBag, serializeShareFile, shareEntryKey, shareFileNames, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
+import { SHARE_CONFIG_FILE, keyedShareEntries, matchlessShares, parseShareFile, resolveShare, shareEntryBag, serializeShareFile, shareEntryKey, shareFileNames, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
 import { nameFor } from "@lararium/mesh/name-for";
 import { vesselDid } from "./env.js";
 import { DaemonUnreachable, runVerb } from "./verb-call.js";
@@ -173,10 +173,10 @@ async function shareVerb(name: string, args: Record<string, unknown>, lander?: n
 
 
 /** The share file's entries; null where no file stands. A file that reads malformed names its fault. */
-function sharesOnFile(doors: Pick<ShareDoors, "file">): { readonly entries: ShareEntry[] } | { readonly torn: string } | null {
+function sharesOnFile(doors: Pick<ShareDoors, "file" | "projections">, faces: readonly ShareFace[]): { readonly entries: ShareEntry[]; readonly keyed: ShareEntry[] } | { readonly torn: string } | null {
   const text = doors.file.read();
   if (text === null) return null;
-  try { return { entries: parseShareFile(text) }; } catch (e) { return { torn: e instanceof Error ? e.message : String(e) }; }
+  try { const entries = parseShareFile(text); return { entries, keyed: keyedShareEntries(entries, faces, formerFace(doors)) }; } catch (e) { return { torn: e instanceof Error ? e.message : String(e) }; }
 }
 
 /**
@@ -191,7 +191,7 @@ export async function landShares(doors: Pick<ShareDoors, "verb" | "projections" 
   await keyTheShares(doors, faces);
   // A label shelf that will not read names no household realm this landing, and the landing still rides.
   let household: string[] = [];
-  const kept = sharesOnFile(doors);
+  const kept = sharesOnFile(doors, faces);
   if (kept === null || "entries" in kept) try { household = [...new Set(readRealmLabels(doors.projections()).flatMap((l) => l.realms.map((r) => r.slug)))].sort(); } catch { household = []; }
   return doors.verb("share-apply", { faces: faces.map((f) => ({ ...f })), household, ...(extra ?? {}) });
 }
@@ -213,7 +213,7 @@ export function shareFileText(doors: Pick<ShareDoors, "projections" | "file">, e
 
 /** A face named again takes its new word in the share file too, so a founding after it finds the word it wears. The entries stand as they stood. */
 export function renameInShares(doors: Pick<ShareDoors, "projections" | "file">, faces: readonly ShareFace[] = []): void {
-  const kept = sharesOnFile(doors);
+  const kept = sharesOnFile(doors, faces);
   if (kept === null || "torn" in kept) return;
   const text = doors.file.read(), { entries } = kept;
   const next = shareFileText(doors, entries, faces);
@@ -231,10 +231,9 @@ const NONE_TAKEN: ReadonlySet<string> = new Set();
  * reads malformed names itself at the share door; the landing rides the entries the vessel holds.
  */
 export async function keyTheShares(doors: Pick<ShareDoors, "verb" | "projections" | "file">, faces: readonly ShareFace[]): Promise<void> {
-  const kept = sharesOnFile(doors);
+  const kept = sharesOnFile(doors, faces);
   if (kept === null || "torn" in kept) return;
-  const { entries } = kept;
-  const keyed = entries.map((entry) => keyedShareEntry(entry, faces, formerFace(doors)));
+  const { entries, keyed } = kept;
   if (keyed.every((entry, i) => entry === entries[i])) return renameInShares(doors, faces);
   for (const [i, entry] of keyed.entries()) if (entry !== entries[i]) await layShareEntry(doors, entry, entries[i]);
   doors.file.write(shareFileText(doors, keyed, faces));
@@ -245,10 +244,10 @@ export const shareWho = (faces: readonly ShareFace[], handleIndex: number): stri
 
 /** What the share file names that no face here matches, in one line with the cure: each wiki kept to its maker (`matchlessShares`), then each reader or writer left out of a share that stands. Null where every name found its face. */
 export function matchlessLine(doors: Pick<ShareDoors, "projections" | "file">, faces: readonly ShareFace[]): string | null {
-  const kept = sharesOnFile(doors);
+  const kept = sharesOnFile(doors, faces);
   if (kept === null) return null;
   if ("torn" in kept) return `shares: config/${SHARE_CONFIG_FILE} does not read (${kept.torn}), so no wiki opened to every face; mend the file, then run \`lares wear\` again`;
-  const { entries } = kept, keyed = entries.map((entry) => keyedShareEntry(entry, faces, formerFace(doors))), shut = matchlessShares(keyed, faces), again = "wearing its maker, run `lares wiki share <wiki> write=<names>` to share it again, or name nobody to keep it private";
+  const { keyed } = kept, shut = matchlessShares(keyed, faces), again = "wearing its maker, run `lares wiki share <wiki> write=<names>` to share it again, or name nobody to keep it private";
   const left = keyed.filter((entry) => !entry.owner || faces.some((f) => f.key === entry.owner)).flatMap((entry) => {
     const { waiting } = resolveShare({ bag: shareEntryBag(entry), entries: [entry], faces });
     return waiting.length === 0 ? [] : [`${entry.slug} leaves out ${waiting.map((word) => sharedWord(doors, word)).join(", ")}, whom no face here matches`];
