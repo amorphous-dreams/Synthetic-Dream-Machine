@@ -101,7 +101,7 @@ describe("a realm announce rests where no mirror reaches", () => {
     const rec = await publicBook(bag);
     (await board(r, realmDocUrl(REALM))).change((d) => writeRealmBagRegistration(d, rec));
 
-    const act = await reAnnounceRealmBooksAtIsland({ repo: r, nexusPubkey: ISLAND, realmId: REALM });
+    const act = await reAnnounceRealmBooksAtIsland({ repo: r, nexusPubkey: ISLAND, realm: { id: REALM, sealReading: { heldChain: () => null } } });
     expect(act.landed).toBe(1);
     expect(publicRealmBooksFromDoc((await board(r, realmAnnounceDocUrl(ISLAND))).doc())).toEqual([{ bagUri: bag, docUrl: BOOK_DOC }]);
     expect(announceTitles((await board(r, crossroadsDocUrl(ISLAND))).doc()), "the crossroads mirror would write it to disk").toEqual([]);
@@ -112,7 +112,7 @@ describe("a realm announce rests where no mirror reaches", () => {
     const bag = "lar:///ha.ka.ba/books/the-offering";
     const rec = await publicBook(bag);
     (await board(r, realmDocUrl(REALM))).change((d) => writeRealmBagRegistration(d, rec));
-    expect((await reAnnounceRealmBooksAtIsland({ repo: r, nexusPubkey: ISLAND, realmId: REALM })).landed).toBe(1);
+    expect((await reAnnounceRealmBooksAtIsland({ repo: r, nexusPubkey: ISLAND, realm: { id: REALM, sealReading: { heldChain: () => null } } })).landed).toBe(1);
     const bagDocs = new Map([[CROSSROADS_PAGES, crossroadsDocUrl(ISLAND)]]);
     const boards = [realmAnnounceDocUrl(ISLAND), crossroadsDocUrl(ISLAND), realmDocUrl(REALM)];
     expect(await projectEveryTitle(r, boards, bagDocs), "an announce reached a mirror").toEqual([]);

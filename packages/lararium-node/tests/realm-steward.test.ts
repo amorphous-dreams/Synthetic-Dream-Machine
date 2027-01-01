@@ -63,6 +63,9 @@ import { namedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
+/** This house met none of the people who seal here. */
+const MET_NOBODY = { heldChain: () => null };
+
 const REALM = `nexus-${"e1".repeat(32)}`;
 const AID = "nexus-genesis-aid";
 const BAG = "lar:///ha.ka.ba/bags/lararium";
@@ -99,7 +102,7 @@ async function actor(offset: number): Promise<Actor> {
 function standingPlanes<const L extends readonly string[]>(repo: Repo, labels: L, guardOf?: (label: string) => StewardVault) {
   const entries = labels.map(async (label) => {
     return makeRealmPlane({
-    repo, registry: await repo.create<LarDoc>(emptyLarDoc()),
+    sealReading: MET_NOBODY, repo, registry: await repo.create<LarDoc>(emptyLarDoc()),
     membership: noMembers, base: denyAll,
     ...(guardOf ? { stewardGuard: stewardGuard(guardOf(label)) } : {}),
   });
@@ -234,7 +237,7 @@ describe("the realm steward door", () => {
 
   test("D7 null and unstood planes refuse; control: null-plane list is empty", async () => {
     const repo = openRepo({ backend: new MemoryBackend() }), [{ plane }] = await standingPlanes(repo, ["A"]), a = await actor(80);
-    const unstood = makeRealmPlane({ repo, registry: await repo.create<LarDoc>(emptyLarDoc()), membership: noMembers, base: denyAll });
+    const unstood = makeRealmPlane({ sealReading: MET_NOBODY, repo, registry: await repo.create<LarDoc>(emptyLarDoc()), membership: noMembers, base: denyAll });
     const opts = { args: { bag: BAG }, registryDocs: () => [registryDoc()], vault: a.vault };
     await expect(runRealmBag({ plane: null, ...opts })).rejects.toMatchObject({ refusal: "no-realm" });
     await expect(runRealmBag({ plane: unstood, ...opts })).rejects.toMatchObject({ refusal: "no-realm" });

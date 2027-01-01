@@ -18,7 +18,7 @@ type: text/vnd.tiddlywiki
 \procedure wiki-entry()
 <div class="lar-wiki-entry" data-lar-wiki=<<word>>>
 <$let card={{{ [<word>addprefix[lar:///ha.ka.ba/wikis/]] }}}>
-<$link to={{{ [<word>addprefix[lar://]addsuffix[/]] }}} class="lar-wiki-open"><$text text={{{ [<card>get[caption]else<word>] }}}/></$link>
+<$link to={{{ [<word>addprefix[lar://]addsuffix[/]] }}} class="lar-wiki-open"><$text text={{{ [<word>addprefix[$:/lares/names/]get[caption]trim[]!is[blank]] ~[<card>get[caption]] ~[<word>] }}}/></$link>
 <$list filter="[<card>is[shadow]] [<card>is[tiddler]] +[first[]]" variable="-">&#32;<$link to=<<card>> class="lar-wiki-card" tooltip="read this wiki's card">card</$link></$list>
 </$let>
 &#32;

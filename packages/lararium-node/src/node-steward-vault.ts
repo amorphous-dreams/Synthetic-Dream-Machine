@@ -4,13 +4,16 @@
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-steward-signer
  */
+import { namesReading } from "@lararium/keyhive/names-reading";
 import type { StewardVault } from "@lararium/keyhive/realm-steward";
-import type { RealmBagFoldOptions } from "@lararium/mesh/realm-bag";
+import type { SealReading } from "@lararium/mesh/realm-bag";
+import type { LarDoc } from "@lararium/mesh/base-doc";
 import { StewardRefused } from "@lararium/mesh/realm-plane";
 import { FaceNotNamed } from "./face-selector.js";
 import { heldNexusLeaves, mintFaceNexusLeaf } from "./nexus-leaf.js";
-import { loadNodeHandleBook } from "./node-circle-store.js";
+import { readFaceAddressSecret } from "./fleet-join-custody.js";
 import { unlockedFaceOrdinals } from "./custody-seat.js";
+import { loadIdentityAnchors } from "./identity-anchors.js";
 import { listPersonaRoots, loadPersonaGroupRootVerifyingKey, loadVesselVerifyingKey } from "./node-vessel-identity.js";
 
 /** The node vault's reading: the acting face's key at the Nexus, and every key class this vessel can name. */
@@ -35,21 +38,13 @@ export const nodeStewardVault: StewardVault = {
   },
 };
 
-/**
- * What this vessel knows of a Handle that sealed: the chain its own HANDLE BOOK holds for that one prefix (the
- * recogniser's private memory of the cards it verified). The realm plane reads every Handle steward's seal
- * against it, so a seal under a head this vessel saw retired stops counting here. A book that will not open
- * (custody at the floor) throws, and the seal's verifier then reads the seal as no seal.
- */
-export function nodeHandleBookReading(): RealmBagFoldOptions {
-  return {
-    heldChain: async (prefix) => {
-      // Each unlocked face keeps its own book; the chain any of them verified answers.
-      for (const face of await unlockedFaceOrdinals()) {
-        const chain = (await loadNodeHandleBook(face)).get(prefix)?.card?.chain;
-        if (chain) return chain;
-      }
-      return null;
-    },
-  };
+/** What this node knows of a name that sealed (`names-reading`): the boards of its Nexus, and the names book of each face standing open here. */
+export function nodeNamesReading(at: { readonly nexus: string; readonly read: (url: string) => Promise<LarDoc | null> }): SealReading {
+  return namesReading({
+    nexuses: () => [at.nexus], read: at.read,
+    privateNames: async () => (await Promise.all((await unlockedFaceOrdinals()).map(async (face) => {
+      const group = (await loadIdentityAnchors(face))?.personaGroupId;
+      return group ? await readFaceAddressSecret(group) : null;
+    }))).flatMap((name) => name ?? []),
+  });
 }
