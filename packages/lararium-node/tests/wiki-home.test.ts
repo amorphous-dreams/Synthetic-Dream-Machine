@@ -128,7 +128,7 @@ const ID = { Heron: `id-${"h".repeat(26)}`, Egret: `id-${"e".repeat(26)}`, far: 
   test("RED: a wiki a sister made leaves its word free for mine, and my own that stands nowhere yet never does", () => {
     makes("Heron");
     const words = houseWords(house), asked = (face: string) => placeAsked("notes:lar:///", bookReader({ mine: bookOf("garden:"), realms: words }), { faces: { [face]: "default" }, realms: words });
-    expect(asked("egret").place).toEqual({ realm: "notes", wiki: "", id: null });
+    expect(asked("egret").place).toEqual({ realm: "notes", wiki: "", id: null, beside: ["heron:lar://notes/"] });
     expect(asked("heron").refusal?.reason).toBe("address-out-of-reach");
     expect(words.filter((one) => one.owner === "notes"), "the realm names its wiki once, with its id").toEqual([{ owner: "notes", slug: "notes", space: ID.Heron, starts: true }]);
   });

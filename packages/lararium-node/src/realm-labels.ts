@@ -340,7 +340,7 @@ export interface RealmEnsured { readonly label: RealmLabel; readonly minted: boo
  * folder reads `realms/<slug>/wikis/<slug>/`), written once. A default that meets a pet name another realm wears or wore (compared without
  * case) takes the slug plus the shortest counter (`-2`, `-3`, …) that names it apart, and the line says so. A FOLDER THAT ALREADY HOLDS
  * THE WIKI ANSWERS FIRST: one realm folder with `wikis/<slug>` in it takes the wiki under its own name, so a house that lost its labels
- * never moves a wiki out of its realm. A wiki the place holds beside the herm (`isPlaceWiki`) joins the herm's realm.
+ * never moves a wiki out of its realm. A REALM OF THAT WORD WITH NO STARTING PLACE takes the wiki home. A wiki the place holds beside the herm (`isPlaceWiki`) joins the herm's realm.
  */
 export function ensureRealmLabel(projections: string, named: string): RealmEnsured {
   const slug = folderWordOf(projections, named);
@@ -357,6 +357,11 @@ export function ensureRealmLabel(projections: string, named: string): RealmEnsur
   if (holding.length === 1 && fold(holding[0]!) !== fold(slug) && (labels.some((l) => l.petName === holding[0]!.normalize("NFC")) || realmPetNameRefusal(holding[0]!, labels.map((l) => l.petName)) === null)) {
     const label = placeInRealm(projections, nameRealm(projections, holding[0]!).label.petName, { slug });
     return { label, minted: true, line: `${slug}: placed in the realm ${label.petName}, whose folder holds it` };
+  }
+  const homeless = labels.find((l) => fold(l.petName) === fold(slug) && startingPlaceOf(l) === null);
+  if (homeless !== undefined) {
+    const label = placeInRealm(projections, homeless.petName, { slug });
+    return { label, minted: true, line: `${slug}: the realm "${label.petName}" takes it as its home` };
   }
   // A default steps aside for a name another realm wore, so no old link turns with nobody asked.
   const taken = new Set([...RESERVED_REALM_NAMES, ...labels.flatMap((l) => [l.petName, ...(l.wore ?? [])]).map(fold)]);

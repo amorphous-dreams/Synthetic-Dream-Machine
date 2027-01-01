@@ -33,7 +33,7 @@ const house = () => {
     const owner = idsCalled(called("realm"), String(realm))[0] ?? (await acts.make(String(realm), "realm") as { id: string }).id, made = await acts.make(String(slug), "wiki", owner);
     return { slug: (made as { id: string }).id, status: held.size > stood ? "minted" : "already-exists" };
   };
-  return { acts, at, realms: () => [...called("realm").values()].sort(), make: (realm: string, wiki = "") => makePlace(acts, at(realm, wiki), init), turn: (from: Place, to: Place) => turnPlace(acts, from, to) };
+  return { acts, at, init, realms: () => [...called("realm").values()].sort(), make: (realm: string, wiki = "") => makePlace(acts, at(realm, wiki), init), turn: (from: Place, to: Place) => turnPlace(acts, from, to) };
 };
 
 test("a blank wiki founds the realm with its home; its own word after the slashes means the same place", async () => {
@@ -45,6 +45,11 @@ test("a place made twice answers with the one that stands, so a making cut short
   const { make, at, realms } = house(); await make("garden"); await make("garden", "notes"); const stands = [at("garden").id, at("garden", "notes").id];
   for (const wiki of ["", "garden", "notes"]) expect(await make("garden", wiki), wiki).toMatchObject({ status: "already-exists", decision: "noop" });
   expect([at("garden").id, at("garden", "notes").id]).toEqual(stands); expect(realms()).toEqual(["garden"]);
+});
+test("RED: a place made beside another face's of the same word says so, with the address of the other; one that stood already says nothing", async () => {
+  const { acts, at, init } = house(), made = () => makePlace(acts, { ...at("notes"), beside: ["steward:lar://notes/"] }, init);
+  expect(await made()).toMatchObject({ decision: "put", note: "steward:lar://notes/ goes by this word too; yours stands beside it" });
+  expect(await made()).not.toHaveProperty("note");
 });
 test("a wiki gets made in a realm that stands; an unknown realm refuses, founds nothing and offers the line that would", async () => {
   const { make, at, realms } = house(); await make("garden");

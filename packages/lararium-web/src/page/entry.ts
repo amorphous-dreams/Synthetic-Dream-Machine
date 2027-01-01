@@ -45,7 +45,6 @@ import { landOlderWords, wordsWaiting } from "./older-words.js";
 import { forgetTabFace } from "../vessel-port.js";
 import { makeFacesReading } from "./faces-reading.js";
 import { joinRoad, seatJoin } from "./join-panel.js";
-import { seatDevices } from "./devices-panel.js";
 import { defaultReadFace } from "../live-status.js";
 
 /** True in the walk build alone (`LAR_WALK_DOOR=1`); the default build's page carries no walk door. */
@@ -272,7 +271,6 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     canon.seat(made.tw as never);
     faces.seat(made.tw as never);
     seatJoin(made.tw as never, joinRoad(() => vessel?.vessel ?? null));
-    seatDevices(made.tw as never, () => vessel?.vessel ?? null);
     // Another tab may light or darken a face while this one rests: its return reads the faces afresh.
     window.addEventListener?.("focus", () => { void faces.returned(); });
     // The alert's forget press (a refusal of this tab's face): the root widget hears it.
