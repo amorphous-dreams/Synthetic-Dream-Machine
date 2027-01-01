@@ -15,7 +15,8 @@ import { seedUserBag } from "../harness/promote.js";
 
 const cid = (text: string): string => cidV1Sha256(new TextEncoder().encode(text));
 const RELEASE = { format: "lararium-release-manifest", image: { digest: `sha256:${"ab".repeat(32)}`, platforms: ["linux/amd64"] }, genesis: { seedCid: "5e".repeat(32) }, engine: { cid: cid("engine") }, grammar: { cid: cid("grammar") } };
-const bagOf = (slug: string): string => `lar:///ha.ka.ba/bags/${slug}`, pathOf = (slug: string): string => `t.two.founders/${slug}`;
+/** Each book's address, as its making answers it: the other founder's house reads the address, never the word its maker typed. */
+const books = new Map<string, string>(), bagOf = (slug: string): string => books.get(slug)!, pathOf = (slug: string): string => `t.two.founders/${slug}`;
 const titleOf = (slug: string): string => wikiTitle(`${slug}-shore`, `lar:///${pathOf(slug)}`);
 const page = (slug: string, ...slots: string[]): string =>
   `<<^ code=\`&#x0001;\` from=\`?\` to=\`lar:///${pathOf(slug)}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "${pathOf(slug)}"\n\`\`\`\n\n${slots.map((slot) => `<<~ ahu slot=\`#/${slot}\`>>\n\n! ${slot}\n\n<<~/ahu>>\n\n`).join("")}<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
@@ -35,7 +36,7 @@ const until = async (act: () => Promise<CliResult>, holds: (r: CliResult) => boo
     await new Promise((resolve) => setTimeout(resolve, 1_000));
   }
 };
-const reads = (lar: LarInstance, slug: string): Promise<CliResult> => lar.cli(["get", `title=${titleOf(slug)}`, `bag=${slug}`, "meme=true", "mu=!0", "json=true"]);
+const reads = (lar: LarInstance, slug: string): Promise<CliResult> => lar.cli(["get", `title=${titleOf(slug)}`, `bag=${bagOf(slug)}`, "meme=true", "mu=!0", "json=true"]);
 const holds = (slot: string) => (r: CliResult): boolean => ok(r) && said(r).includes(`#/${slot}`);
 const tail = (lar: LarInstance): string => lar.bootLog().split("\n").filter((l) => /\[realm\]|nexus-join|abroad|lar-gate|fault/.test(l)).slice(-16).join("\n");
 
@@ -74,9 +75,9 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("two founders of one Nexus
     await did(B, ["nexus", "seal", "cofound", "seal", file("inception.json")]); step("one Nexus stands on two seats");
     await admits(A, B, "b"); await admits(B, A, "a"); step("each founder took the other's admit");
     for (const [lar, slug] of [[A, "ford"], [B, "glen"]] as const) {
-      await did(lar, ["lar:///carriage.bag.creates", `bag=${bagOf(slug)}`, "yes=true"]); await stack(lar, slug);
+      books.set(slug, String((await did(lar, ["lar:///carriage.bag.creates", `bag=lar:///ha.ka.ba/bags/${slug}`, "yes=true"]))["bag"])); await stack(lar, slug);
       const text = join(lar.root, "page.mem"); writeFileSync(text, page(slug, slug)); await seedUserBag(lar, text, bagOf(slug));
-      shared.set(slug, await did(lar, ["nexus", "realm-bag", slug, `realm=${nexus}`]));
+      shared.set(slug, await did(lar, ["nexus", "realm-bag", bagOf(slug), `realm=${nexus}`]));
     }
     await stack(A, "glen"); await stack(B, "ford"); step("each shared a book");
   });
@@ -95,14 +96,14 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("two founders of one Nexus
   });
 
   test("★ B asks to keep A's book, A consents, and B writes in it ★", async () => {
-    const bag = ["nexus", "realm-bag", "ford", `realm=${nexus}`, "json=true"];
+    const bag = ["nexus", "realm-bag", bagOf("ford"), `realm=${nexus}`, "json=true"];
     const asked = await until(() => B.cli([...bag, "join=true"]), ok); expect(ok(asked), said(asked)).toBe(true);
     const consent = await until(() => A.cli([...bag, "cosign=true"]), ok); expect(ok(consent), said(consent)).toBe(true);
     expect((dataOf(consent)["readers"].reads as Data[]).find((one) => one["name"] === nyms.get(B))).toEqual({ name: nyms.get(B), writes: true });
     const text = join(B.root, "ford.mem"); writeFileSync(text, page("ford", "ford", "barley"));
     const put = await until(async () => {
       const base = String(dataOf(await reads(B, "ford"))["meme"]?.canonicalHash ?? "");
-      return B.cli(["put", `title=${titleOf("ford")}`, "bag=ford", "because=realm-book", `base=${base}`, `file=${text}`, "json=true"]);
+      return B.cli(["put", `title=${titleOf("ford")}`, `bag=${bagOf("ford")}`, "because=realm-book", `base=${base}`, `file=${text}`, "json=true"]);
     }, ok);
     expect(ok(put), said(put).slice(0, 700)).toBe(true);
     const r = await until(() => reads(A, "ford"), holds("barley")); expect(holds("barley")(r), `${said(r).slice(0, 500)}\n${logs()}`).toBe(true);

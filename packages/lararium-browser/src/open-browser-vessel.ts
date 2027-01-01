@@ -222,6 +222,7 @@ import { offeringLookup, islandPluginReader } from "@lararium/mesh/island-plugin
 import { bootCatalog } from "@lararium/mesh/catalog-boot";
 import { wikiVerbs } from "@lararium/mesh/wiki-verbs";
 import { faceRecordDoor } from "@lararium/mesh/face-record-door";
+import type { WikiListed } from "@lararium/mesh/wiki-by-word";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 
 import { waitHandle } from "@lararium/mesh/wait-handle";
@@ -1524,6 +1525,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const faceRecords = faceRecordDoor((verb, args) => calls.run(wornKey() ?? null, verb, args), () => daemonStood);
   // The four wiki verbs and the light's hold seating, over the one mesh body (`wiki-verbs`).
   const faceWikis = wikiVerbs({
+    wikis: async () => ((await calls.run(wornKey() ?? null, "list-wikis", {}) as { wikis?: readonly WikiListed[] } | null)?.wikis ?? []),
     activation: () => wikiActivation,
     pool: () => vmManager,
     holder: () => BROWSER_WIKI_HOLDER,

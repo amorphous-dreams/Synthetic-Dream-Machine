@@ -27,4 +27,4 @@ test.each(["read", "edit"] as const)("a guest seated to %s opens a shed whose ma
   expect(await wordRead(dov, shed, spade.bytes), "nobody outside the realm does").toBeNull();
   expect(await wordRead(cara, desk, diary.bytes), "and what Ben kept to himself stays his").toBeNull();
   await Promise.all([ana, cara, dov].map((one) => one.close()));
-}, 60_000);
+});

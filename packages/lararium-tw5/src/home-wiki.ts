@@ -25,12 +25,15 @@ export function homeWikiFilter(slug: string): string {
   return `[[${slug}]]`;
 }
 
-/** The home slug a preference record names (`[[slug]]` or a bare slug), or null where it names none (the floor). */
+/**
+ * What a preference record names as home (`[[my world]]` or a bare word), or null where it names none (the floor): an id, or the word
+ * its person calls the wiki by. Whoever opens it turns the word first (`wikiInSetting` at the vessel, `slugAtFace` in the daemon).
+ */
 export function readHomeWikiSlug(record: StoredLarRecord | Pick<LarTiddlerRecord, "tiddler"> | null | undefined): string | null {
   const text = tiddlerText(record);
   if (typeof text !== "string") return null;
   const t = text.trim();
-  const bracketed = /^\[\[([^\[\]\s]+)\]\]/.exec(t);
+  const bracketed = /^\[\[([^\[\]]+)\]\]/.exec(t);
   if (bracketed) return bracketed[1]!;
   const bare = /^[^\s\[\]{}<>]+/.exec(t);
   return bare ? bare[0] : null;

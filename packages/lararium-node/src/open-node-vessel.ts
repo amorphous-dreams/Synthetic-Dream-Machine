@@ -347,6 +347,7 @@ import { makeHoldBudgetCell } from "./hold-budget-cell.js";
 import { wikiVerbs } from "@lararium/mesh/wiki-verbs";
 import { runFlow } from "./flow-run.js";
 import { faceRecordDoor } from "@lararium/mesh/face-record-door";
+import { wikiInSetting, type WikiListed } from "@lararium/mesh/wiki-by-word";
 import { composedWords, faceStandsAfter, wakeHat } from "./hat-wake.js";
 
 // Node advertises held wikis BESIDES the daemon bag (resource-rich vessel). Every face's hold list rides one budget the
@@ -2705,7 +2706,9 @@ async function prepareNodeBootOn(
   const faceRecords = faceRecordDoor(hermAsk, () => islandAnswers());
   // The four wiki verbs and the light's hold seating, over the one mesh body (`wiki-verbs`). The holder rides the lit worn face's
   // own group, never a shared ordinal; the anon floor holds none and refuses by name.
+  const wikisListed = async () => ((await hermAsk("list-wikis", {}) as { wikis?: readonly WikiListed[] } | null)?.wikis ?? []);
   const faceWikis = wikiVerbs({
+    wikis: wikisListed,
     activation: () => wikiActivation,
     pool: () => vmManager,
     holder: () => { const hat = wornLit(); return hat ? `face-${hat.group}` : null; },
@@ -5953,10 +5956,10 @@ async function prepareNodeBootOn(
     const homeHat = wornLit();
     if (homeHat) homeWikiRead = (async () => {
       await faceWikis.seat();   // a fault in the hold list costs the face its holds, never its home
-      const home = readHomeWikiSlug(await faceRecords.read(HOME_WIKI_TITLE));
+      const said = readHomeWikiSlug(await faceRecords.read(HOME_WIKI_TITLE)), home = said === null ? null : wikiInSetting(said, await wikisListed());
       if (home === null || home === slotActiveWikiId) return;
       const activation = await wikiActivation.ensureActive(home);
-      if (!activation.ok) { console.warn(`[home-wiki] the lit face's home preference names ${home}, which did not open (${activation.cause}: ${activation.detail}); ${slotActiveWikiId} stays active`); return; }
+      if (!activation.ok) { console.warn(`[home-wiki] the lit face's home preference names ${said}, which did not open (${activation.cause}: ${activation.detail}); ${slotActiveWikiId} stays active`); return; }
       slotActiveWikiId = home;
       activeWikiSource = "home-preference";
     })().catch((e: unknown) => console.warn(`[home-wiki] the lit face's home preference did not open: ${e instanceof Error ? e.message : String(e)}`));

@@ -48,8 +48,9 @@ if help_out.returncode != 0 or not help_out.stdout.strip():
 live = set(re.findall(r'^\s{2,4}(?:\S+ )?([a-z][a-z0-9-]+)\s', help_out.stdout, re.M))
 rite = "\n".join(r.read_text() for r in RITES)
 
+# A word of a command ends at a space: an address (`lar:///…`) and a named argument (`bag=…`) say what it acts on, never a sub-door.
 cmds = {m.group(1) for m in re.finditer(
-    r'(?m)^\s*lares ((?:[a-z][a-z0-9-]*)(?: [a-z][a-z0-9-]*){0,2})', rite)}
+    r'(?m)^\s*lares ((?:[a-z][a-z0-9-]*)(?: [a-z][a-z0-9-]*(?![\w:=-])){0,2})', rite)}
 
 # THE HOST `lares` ANSWERS THE SHIM'S OWN VERBS. With the container house standing, the host's `lares <verb>` hands
 # a vessel verb to the shim with the same argv (`packages/lares-cli/src/host-bridge.ts`), and the bridge names the

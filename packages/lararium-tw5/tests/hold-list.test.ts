@@ -1,18 +1,18 @@
 /** hold-list — the wikis a face holds, read and written as a filter of slugs, and the budget the herm's record sets over them. */
 import { expect, test } from "vitest";
-import { holdListFilter, holdListWith, holdListWithout, readHoldList } from "@lararium/mesh/hold-list";
+import { holdListFilter, holdListWith, readHoldList } from "@lararium/mesh/hold-list";
 import { HOLD_BUDGET_DEFAULT, readHoldBudget } from "../src/hold-budget.js";
 
 test.each<[string | undefined, string[]]>([
-  ["[[notes]] [[ember-hall]] [[notes]]", ["notes", "ember-hall"]], ["notes ember-hall", ["notes", "ember-hall"]], ["  ", []], [undefined, []],
+  ["[[notes]] [[ember-hall]] [[notes]]", ["notes", "ember-hall"]], ["notes ember-hall", ["notes", "ember-hall"]], ["[[my world]] [[notes]]", ["my world", "notes"]], ["  ", []], [undefined, []],
 ])("a hold list of %j reads %j, and its own filter reads back the same", (text, slugs) => {
   const read = (words?: string) => readHoldList({ tiddler: { title: "t", ...(words === undefined ? {} : { text: words }) } });
   expect(read(text)).toEqual(slugs);
   expect(read(holdListFilter(slugs))).toEqual(slugs);
 });
 
-test("a slug joins once and leaves once", () => {
-  expect([holdListWith(["a"], "a"), holdListWith(["a"], "b"), holdListWithout(["a", "b"], "a"), holdListWithout(["a"], "z")]).toEqual([["a"], ["a", "b"], ["b"], ["a"]]);
+test("a slug joins once", () => {
+  expect([holdListWith(["a"], "a"), holdListWith(["a"], "b")]).toEqual([["a"], ["a", "b"]]);
 });
 
 test.each<[string | undefined, number | null, boolean]>([

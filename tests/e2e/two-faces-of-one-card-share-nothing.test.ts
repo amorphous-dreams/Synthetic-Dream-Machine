@@ -20,7 +20,9 @@ import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 import { awaitRendezvous, foundStagedHearth, openStaged, readStagedAtRest, type CliResult, type LarInstance } from "../harness/instance.js";
 import { seedUserBag } from "../harness/promote.js";
 
-const BAG = "lar:///ha.ka.ba/bags/ford", LISTENER = join(import.meta.dirname, "..", "harness", "gate-listener.mjs");
+/** The book's address, as its making answers it: the word "ford" stays in its maker's own names, so another person's house reads the address. */
+let BAG = "";
+const LISTENER = join(import.meta.dirname, "..", "harness", "gate-listener.mjs");
 type Data = Record<string, any>;
 /** Automerge as mesh resolves it; it reads a document through the bytes mesh saves. */
 const { decodeChange, getAllChanges, load } = createRequire(join(import.meta.dirname, "../../packages/lararium-mesh/package.json"))("@automerge/automerge") as typeof import("../../packages/lararium-mesh/node_modules/@automerge/automerge/dist/index.js");
@@ -91,7 +93,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("two faces of one card at 
     const bundle = join(lar.root, `bundle-${face}.json`);
     writeFileSync(bundle, JSON.stringify(contract["bundle"]));
     await did(lar, ["nexus", "admit-take", bundle]); step(`${who} took the admit`);
-    const bag = ["nexus", "realm-bag", "ford", `realm=${nexus}`, "json=true"];
+    const bag = ["nexus", "realm-bag", BAG, `realm=${nexus}`, "json=true"];
     await until(`${who} asks for the pen`, () => lar.cli([...bag, "join=true"]), ok);
     // EVERY HAND THAT KEEPS THE BOOK SAYS YES to one more: Mara, and each guest who holds the pen by now.
     const agrees = (whose: string, house: LarInstance): Promise<unknown> => until(`${whose} agrees`, () => house.cli([...bag, "cosign=true", `with=${guest.nym}`]), ok);
@@ -103,7 +105,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("two faces of one card at 
     if (lar === kaiHouse) await wears(lar, face);
     step(`${who} holds the pen`);
     await did(lar, ["wiki", "init", `${who}-shore`]); await did(lar, ["wiki", "add-bag", `${who}-shore`, BAG]);
-    await until(`${who} writes`, () => lar.cli(["put", `title=${wikiTitle(`${who}-shore`, `lar:///t.guest.writes/${who}`)}`, "bag=ford", "because=realm-book", "create=true", `text=${words}`, "json=true"]), ok);
+    await until(`${who} writes`, () => lar.cli(["put", `title=${wikiTitle(`${who}-shore`, `lar:///t.guest.writes/${who}`)}`, `bag=${BAG}`, "because=realm-book", "create=true", `text=${words}`, "json=true"]), ok);
     await until(`Mara reads ${who}`, () => mara.cli(["get", `title=${wikiTitle("ford-shore", `lar:///t.guest.writes/${who}`)}`, "json=true"]), (r) => said(r).includes(words)); step(`Mara reads ${who}`);
   };
 
@@ -113,12 +115,12 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("two faces of one card at 
     mara = await stands("card-mara", "ford-keeper", { LAR_GATE_LISTENER: heardAt, NODE_OPTIONS: `--import=${pathToFileURL(LISTENER).href} ${process.env["NODE_OPTIONS"] ?? ""}` });
     const kai = await stands("card-kai", "steward", {}, ["engineer"]), ash = await stands("card-ash", "highland"); kaiHouse = kai;
     await did(kai, ["persona", "new", "1", "name=engineer"]); step("three houses stand, and Kai's keeps two faces");
-    await did(mara, ["lar:///carriage.bag.creates", `bag=${BAG}`, "yes=true"]);
+    BAG = String((await did(mara, ["lar:///carriage.bag.creates", "bag=lar:///ha.ka.ba/bags/ford", "yes=true"]))["bag"]);
     await did(mara, ["wiki", "init", "ford-shore"]); await did(mara, ["wiki", "add-bag", "ford-shore", BAG]);
     const first = join(mara.root, "first.mem");
     writeFileSync(first, "<<^ code=`&#x0001;` from=`?` to=`lar:///t.mara.writes/first`>>\n<<^ code=`&#x0002;`>>\n\n```toml meta\nuri-path = \"t.mara.writes/first\"\n```\n\n<<~ ahu slot=`#/count`>>\n\n! count\n\n<<~/ahu>>\n\n<<^ code=`&#x0003;`>>\n\n<<^ code=`&#x0004;` to=`?`>>\n");
     await seedUserBag(mara, first, BAG);
-    book = String((await did(mara, ["nexus", "realm-bag", "ford"]))["doc"]);
+    book = String((await did(mara, ["nexus", "realm-bag", BAG]))["doc"]);
     const charter = (await mara.cli(["nexus", "seal", "export", "json=false"])).stdout;
     for (const lar of [kai, ash]) { const at = join(lar.root, "charter.mem"); writeFileSync(at, charter); nexus = String((await did(lar, ["nexus", "seal", "import", `carry=${at}`]))["aid"]); }
     guests = [{ who: "steward", lar: kai, face: 0, nym: "", words: "salt from the steward" }, { who: "engineer", lar: kai, face: 1, nym: "", words: "rope from the engineer" }, { who: "highland", lar: ash, face: 0, nym: "", words: "wool from the highland" }];

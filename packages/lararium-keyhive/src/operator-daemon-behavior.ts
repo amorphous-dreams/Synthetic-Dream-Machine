@@ -331,6 +331,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const { callingFace, signsAs, wikisOfFace, wordsOfFaces, slugAtFace, wornCanonHome, asLit, litSiblingFaces, litFaceOf, doorOf, restsWith, hatSlotsOf, litDaemonDocs, recipeAtFace, layerOfFace, 
     announced, slotDocsOf, standSeat, seatOver, faceComposed } = bindings;
 
+  /** The worn face's home setting may hold its own word for a wiki; a house with no face open reads it as it stands. */
+  const homeNamed = (ctx: IslandContext) => async (said: string): Promise<string> =>
+    typeof daemonAuth.handleIndex === "number" ? slugAtFace(ctx, daemonAuth.handleIndex, said) : said;
+
   // THE KAHU PREDICATE'S SOURCE: the shore's board plus this island's sentinel read, asked at access.
   const kahuReachOf = (ctx: IslandContext) => kahuReachSourceOf({
     board: kahuCabal?.(ctx), personaGroupId: daemonAuth.personaGroupId, meshCabalDocIdHex: daemonAuth.meshCabalDocIdHex,
@@ -765,7 +769,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           // A copy between shared books leaves this house's own pet names behind (`transferRecord`).
           ...(faceRealms ? { namesOwnFace: (word: string) => faceNamesOf({ auth: daemonAuth, siblings: () => handed, faceRealms, callingFace })!.ownFace(word) } : {}),
           // A wave's render warnings ride the wiki-alert rail into the operator's pinned VM.
-          alert: makeIngestAlertRail(ctx.composite, ctx.post),
+          alert: makeIngestAlertRail(ctx.composite, ctx.post, homeNamed(ctx)),
         });
         // THE OFFERING DOOR (offering#/the-canon-offer): a face offers working records toward house canon on the Nexus's offer table, and
         // the steward carries what it keeps into canon by the checkout. The two reads stand on every vessel (`house-reads`). The Nexus reads
@@ -1096,7 +1100,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
 
       // Disk-ward refusals (wiki-island projector → worker.event bridge) — audit
       // in the daemon bag + $:/tags/Alert into the operator's pinned VM.
-      registry.register("ward-alert", makeWardAlertReactor(ctx.composite, ctx.post));
+      registry.register("ward-alert", makeWardAlertReactor(ctx.composite, ctx.post, homeNamed(ctx)));
 
       // A person's answers at this island's own disk shore (the daemon wiki's working layer, crossroads).
       if (shore) registry.register("shore", async (args, context) => shore(args as Record<string, unknown>, context.asker));
