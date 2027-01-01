@@ -315,10 +315,15 @@ const found = cli((ctx) => ["found", "hearth=true", `name=${FACES.steward}`, "ch
 /** THE STAND, as the shim's `up` walks it: the vessel stands, then `lares wear pour=true` pours every lit face once, names each off
  *  its sealed pet-name, and rests on face 0, so no `persona new` walks a face the founding sealed. */
 const POURED = "pour: the vessel rests on ";
+/** A torn pour's own words whole: each face it names, and the indented reasons beneath it. */
+export const pourFault = (r) => {
+  const said = `${r.stderr}\n${r.stdout}`.split("\n"), torn = said.flatMap((l, at) => /did not land whole/.test(l) ? [l, ...said.slice(at + 1, 1 + at + [...said.slice(at + 1), ""].findIndex((next) => !/^ {2}/.test(next)))] : []);
+  return torn.length ? `exit ${r.code}: ${torn.map((l) => l.trim()).join(" | ")}` : refusalOf(r);
+};
 const up = async (ctx) => {
   const stood = await ctx.up();
   const r = await ctx.cli(["wear", "pour=true", "json=false"]);
-  if (r.code !== 0) return { ok: false, answer: `${stood}; ${refusalOf(r)}` };
+  if (r.code !== 0) return { ok: false, answer: `${stood}; ${pourFault(r)}` };
   const text = `${r.stdout}\n${r.stderr}`;
   return { ok: text.includes(POURED), answer: `${stood}; ${lineOf(text, POURED)}` };
 };

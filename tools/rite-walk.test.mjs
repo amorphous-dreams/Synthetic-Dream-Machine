@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { RUNBOOK, STEPS, assertBound, assertScratchRoot, bindSteps, receipt, receiptFaults, riteCommands, riteSlot, verdict, walk } from "./rite-walk/steps.mjs";
+import { pourFault, RUNBOOK, STEPS, assertBound, assertScratchRoot, bindSteps, receipt, receiptFaults, riteCommands, riteSlot, verdict, walk } from "./rite-walk/steps.mjs";
 import { carrierIdentity, parseArgs } from "./rite-walk.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
@@ -409,4 +409,9 @@ test("image-hands-stand-on-the-checkout: the hands name the checkout they stand 
   const h = imageLeg.imageHands(scope, { vars: {} });
   assert.equal(h.checkout, ROOT);
   assert.equal(h.shimLine(["up"]), `${ROOT}/tools/lares-container.sh up`);
+});
+
+test("a torn pour's answer carries each face it names and every reason beneath", () => {
+  const stderr = "a line before\npour: mara@daemon did not land whole (`lares wear 1 pour=true` pours it again and reads it); labelled x:\n  realms/notes: the seat never came\n  faces/mara: waits\npour: the vessel rests\n";
+  assert.equal(pourFault({ code: 1, stdout: "", stderr }), "exit 1: pour: mara@daemon did not land whole (`lares wear 1 pour=true` pours it again and reads it); labelled x: | realms/notes: the seat never came | faces/mara: waits");
 });
