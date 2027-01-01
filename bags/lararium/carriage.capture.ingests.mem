@@ -32,7 +32,7 @@ A scan that skipped every carrier answers usage and names the mirror directories
 <<has entity=`example` name=`preview` params=`source/./bags/lararium to/lar:///ha.ka.ba/bags/lararium ~ scan and diff; submit nothing`>>
 <<has entity=`example` name=`apply` params=`source/./bags/lararium to/lar:///ha.ka.ba/bags/lararium apply/true ~ send the new and changed carriers through the gate`>>
 <<has entity=`example` name=`tag-the-large` params=`source/./bags/lararium to/lar:///ha.ka.ba/bags/lararium tag-blobs/true ~ flag the large carriers that would fault during ingest`>>
-<<has entity=`example` name=`into-the-working-layer` params=`source/./wikis/lararium to/lar:///ha.ka.ba/wikis/lararium/working apply/true ~ ingest a working-layer mirror back through the wiki's island`>>
+<<has entity=`example` name=`into-the-working-layer` params=`source/./realms/notes/wikis/notes to/lar:///ha.ka.ba/wikis/notes/working apply/true ~ ingest a working-layer mirror back through the wiki's island`>>
 ```
 
 <<~/ahu>>
@@ -112,6 +112,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;U6_2LwVZQQVndcmsQr9eNWXr1qhr5rwL0fhGWf3G8Es`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mpX1RYlCegqK3bAfXO_uGQfKTz28VY8ZueIV2uttU3A`>>
 
 <<^ code=`&#x0004;` to=`?`>>
