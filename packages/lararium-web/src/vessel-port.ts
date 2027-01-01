@@ -53,6 +53,10 @@ export class VesselRefused extends Error {
   }
 }
 
+/** The vessel a call went to left before it answered, or none stood to hear it. */
+export const VESSEL_MOVED = "vessel-moved";
+export const hasMoved = (error: unknown): error is VesselRefused => error instanceof VesselRefused && error.refusal === VESSEL_MOVED;
+
 export interface VesselPortHandlers {
   onPhase?(phase: string): void;
   /** The vessel's wait board as it stands: each wait a person may end with `vessel end <wait>` at the console door. */
@@ -111,22 +115,21 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
   const connectionListeners = new Set<BrowserConnectionListener>();
   const post = (msg: PageToVessel, transfer: Transferable[] = []): void => worker.postMessage(msg, transfer);
   const call = <T>(make: (callId: string) => PageToVessel, transfer: Transferable[] = []): Promise<T> => new Promise<T>((resolve, reject) => {
+    if (gone) { reject(moved("no vessel stands for this page now. Nothing ran: press again once one stands")); return; }
     const callId = crypto.randomUUID();
     calls.set(callId, { resolve: resolve as (v: unknown) => void, reject });
     post(make(callId), transfer);
   });
 
-  // A CALL STILL OPEN WHEN ITS VESSEL GOES may have run, and asked twice it could write twice: it refuses by name, and no later vessel hears it.
-  const openCalls = new Set<string>();
+  // A CALL STILL OPEN WHEN ITS VESSEL GOES may have run, and asked twice it could write twice: each refuses by name, and no later
+  // vessel hears it. Whoever only reads may ask the next vessel (`VESSEL_MOVED`).
   let gone = false;
-  const movedAnswer = (detail: string): GlassCallAnswer => ({ status: "refused", reason: "vessel-moved", detail });
+  const moved = (message: string): VesselRefused => new VesselRefused({ name: "VesselRefused", message, refusal: VESSEL_MOVED });
   const go = (): void => {
     gone = true;
-    for (const callId of [...openCalls]) {
-      const open = calls.get(callId);
-      calls.delete(callId);
-      open?.resolve(movedAnswer("the vessel that heard this call left before it answered. It may have run: look before you press again"));
-    }
+    const open = [...calls.values()];
+    calls.clear();
+    for (const { reject } of open) reject(moved("the vessel that heard this call left before it answered. It may have run: look before you press again"));
   };
 
   worker.addEventListener("message", (e: MessageEvent) => {
@@ -220,10 +223,8 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     standWiki: (surface: string, port: MessagePort) => call<void>((callId) => ({ t: "wiki:stand", callId, surface, port }), [port]),
     /** Run one call as this tab's face, wherever its words lead. */
     callWiki: async (surface: string, subject: string, args: Readonly<Record<string, unknown>>): Promise<GlassCallAnswer> => {
-      if (gone) return movedAnswer("no vessel stands for this page now. Nothing ran: press again once one stands");
-      let mine = "";
-      try { return await call<GlassCallAnswer>((callId) => { openCalls.add(mine = callId); return { t: "wiki:call", callId, surface, subject, args }; }); }
-      finally { openCalls.delete(mine); }
+      try { return await call<GlassCallAnswer>((callId) => ({ t: "wiki:call", callId, surface, subject, args })); }
+      catch (error) { if (hasMoved(error)) return { status: "refused", reason: VESSEL_MOVED, detail: error.message }; throw error; }
     },
     openWiki: (surface: string) => call<string | null>((callId) => ({ t: "open-wiki", callId, surface })),
     readFloor: (baseUrl: string) => call<HearthFloorRead>((callId) => ({ t: "read:floor", callId, baseUrl })),

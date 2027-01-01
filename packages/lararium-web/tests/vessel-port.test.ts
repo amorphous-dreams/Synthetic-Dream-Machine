@@ -3,7 +3,7 @@
  * carries the page's acts across as typed messages (browser-vessel-lift slice 2). A fake worker stands in for the vessel.
  */
 import { expect, test, vi } from "vitest";
-import { standVesselPort, turnTabFace, vesselWorkerOfPort, VesselRefused, type VesselWorkerLike } from "../src/vessel-port.js";
+import { standVesselPort, hasMoved, turnTabFace, vesselWorkerOfPort, VesselRefused, type VesselWorkerLike } from "../src/vessel-port.js";
 import { PROTOCOL_SKEW, VESSEL_PROTOCOL } from "../src/vessel-protocol.js";
 import type { PageToVessel, VesselToPage } from "../src/vessel-protocol.js";
 
@@ -45,6 +45,17 @@ test("RED a call still open when its vessel goes refuses vessel-moved, crosses o
     expect(await port.callWiki("daemon", "put", {})).toMatchObject({ reason: "vessel-moved", detail: expect.stringContaining("Nothing ran") });
     expect(sent, "nothing crossed again").toHaveLength(2);
   }
+});
+
+test("RED every ask a page has open refuses by name when its vessel leaves, whichever door it took, and a later one never waits", async () => {
+  const { worker, sent } = fakeWorker(), port = standVesselPort(worker, {});
+  const heard = (asked: Promise<unknown>): Promise<unknown> => asked.then(() => "answered", (error: unknown) => (hasMoved(error) ? error.message : error));
+  const open = [port.verb(["vessel", "read"], "local"), port.openWiki("herm"), port.joinAnswer("text"), port.fleetRoot.faces()].map(heard);
+  expect(sent).toHaveLength(4);
+  port.terminate();
+  for (const words of await Promise.all(open)) expect(words).toContain("may have run");
+  expect(await heard(port.verb(["vessel", "read"], "local"))).toContain("Nothing ran");
+  expect(sent, "nothing crossed to a vessel that left").toHaveLength(4);
 });
 
 test("RED: an ask crosses as public words and the page posts no answer; the ceremony's port crosses transferred, and a refusal crosses by name", async () => {

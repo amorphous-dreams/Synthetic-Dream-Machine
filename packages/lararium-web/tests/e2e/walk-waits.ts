@@ -51,7 +51,7 @@ function wordsOf(on: unknown, method: string, args: readonly unknown[]): string 
 }
 
 /** Wrap each waiting method `proto` holds, once: a `TimeoutError` leaves with the wait's name and the page's standing waits. */
-function wrap(proto: object, methods: readonly string[], says: boolean, pageOf: (on: unknown) => Page): void {
+function wrap(proto: object, methods: readonly string[], says: (method: string) => boolean, pageOf: (on: unknown) => Page): void {
   if (patched.has(proto)) return;
   patched.add(proto);
   const held = proto as Record<string, Waiter | undefined>;
@@ -60,9 +60,9 @@ function wrap(proto: object, methods: readonly string[], says: boolean, pageOf: 
     if (typeof own !== "function") continue;
     held[method] = async function (this: unknown, ...args: unknown[]) {
       const words = wordsOf(this, method, args), asks = () => standingWaits(pageOf(this));
-      // A page's wait runs through its main frame, so the frame's call says the words and the page's passes them on.
+      // A page's wait runs through its main frame, so the frame's call says the words and the page's passes them on. No frame waits for an event.
       const wait = own.apply(this, args);
-      try { return await (says ? named(words, wait, asks) : wait); } catch (error) {
+      try { return await (says(method) ? named(words, wait, asks) : wait); } catch (error) {
         if (!(error instanceof Error) || error.name !== "TimeoutError" || reported.has(error)) throw error;
         const told = new Error(`still waiting on ${words}\n${await standingWaits(pageOf(this))}\n${error.message}`, { cause: error });
         told.name = "TimeoutError";
@@ -74,9 +74,9 @@ function wrap(proto: object, methods: readonly string[], says: boolean, pageOf: 
 }
 
 function watch(page: Page): void {
-  wrap(Object.getPrototypeOf(page) as object, PAGE_WAITS, false, (on) => on as Page);
-  wrap(Object.getPrototypeOf(page.mainFrame()) as object, PAGE_WAITS, true, (on) => (on as { page(): Page }).page());
-  wrap(Object.getPrototypeOf(page.locator("html")) as object, LOCATOR_WAITS, true, (on) => (on as { page(): Page }).page());
+  wrap(Object.getPrototypeOf(page) as object, PAGE_WAITS, (method) => method === "waitForEvent", (on) => on as Page);
+  wrap(Object.getPrototypeOf(page.mainFrame()) as object, PAGE_WAITS, () => true, (on) => (on as { page(): Page }).page());
+  wrap(Object.getPrototypeOf(page.locator("html")) as object, LOCATOR_WAITS, () => true, (on) => (on as { page(): Page }).page());
 }
 
 /** Let every wait of `context` stand until its own state comes, saying what it waits on meanwhile. Answers `context`. */

@@ -43,6 +43,7 @@ import { standOnSurface } from "./surface-fallback.js";
 import { standResetOffer } from "./reset-offer.js";
 import { landOlderWords, wordsWaiting } from "./older-words.js";
 import { forgetTabFace } from "../vessel-port.js";
+import { hasMoved } from "../vessel-port.js";
 import { makeFacesReading } from "./faces-reading.js";
 import { joinRoad, seatJoin } from "./join-panel.js";
 import { defaultReadFace } from "../live-status.js";
@@ -184,7 +185,7 @@ const acceptRelease = async (): Promise<unknown> => {
 };
 house["acceptRelease"] = acceptRelease;
 /** What the board of the person's Nexus shows beside the release this vessel accepted: `vessel read` carries it. */
-const floorStatus = async (): Promise<unknown> => vessel ? (await vessel.vessel.verb(["vessel", "read"], location.origin) as { floorPin?: unknown } | null)?.floorPin : null;
+const floorStatus = async (): Promise<unknown> => vessel ? (await boot.reads((now) => now.verb(["vessel", "read"], location.origin)) as { floorPin?: unknown } | null)?.floorPin : null;
 /** The canon this page stands on and the floor that waits, as page-local tiddlers (`canon-standing.ts`). */
 const canon = makeCanonStanding(takeCanon, {
   // THE WAITING BUILD's seam (`window.lares.build`, the kept-code stream): read at each use, absent where no such door stands.
@@ -220,7 +221,7 @@ const waitingWords = (): string => {
 const ports = makeWikiPorts({
   vessel: () => {
     const now = vessel?.vessel;
-    return now ? { place: (surface, binding, msg) => now.ports.place(surface, binding, msg), close: (binding) => now.ports.close(binding), openWiki: (surface) => now.openWiki(surface) } : null;
+    return now ? { place: (surface, binding, msg) => now.ports.place(surface, binding, msg), close: (binding) => now.ports.close(binding), openWiki: (surface) => boot.reads((next) => next.openWiki(surface)) } : null;
   },
   actor: () => vessel?.did ?? "",
 });
@@ -301,6 +302,7 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     bootKey("clear");
   } catch (error) {
     if (run !== standRun) return;     // a later stand took over; its own outcome speaks
+    if (hasMoved(error)) return;      // the vessel left mid-stand: the next one stands this wiki, or the boot says why none does
     const why = error instanceof Error ? error.message : String(error);
     console.error(`[page] the wiki did not stand: ${why}`);
     readings.fault(wiki ?? "this page's wiki", why);
@@ -313,6 +315,7 @@ const stand = async (stood: StoodVessel): Promise<void> => {
 /** Join this page's own wiki on the vessel that stands now, or say why it stays apart. */
 const joinAgain = (stood: StoodVessel): void => {
   void carryOver?.(stood).catch((error: unknown) => {
+    if (hasMoved(error)) return;      // this vessel left too: the one after it asks again
     page?.alert("vessel", `This page did not join the vessel that stands now: ${error instanceof Error ? error.message : String(error)}\n\n${waitingWords()}\n\n${RELOAD}`);
   });
 };
