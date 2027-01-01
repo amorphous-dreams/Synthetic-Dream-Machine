@@ -276,7 +276,13 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
       return { ...home, ...nexusHome, keeps, repo: kept, rest, shares, names: (id) => named.has(addressOfDocument(id)), key, nexus, circle, link: { key: wire, backend: home.backend } };
     } finally { seed.fill(0); }
   };
-  const views = new Map<string, IslandDocs>(), alone: IslandDocs = { backend: hives.backend, repoOf: () => repo };
+  /** The first of these homes that holds words of a document and can count none of them says why. */
+  const whyOf = (among: () => readonly (Pick<LitHome, "backend"> | null)[]) => (url: string): string | null => {
+    const id = documentIdIn(url);
+    for (const home of id === null ? [] : among()) { const why = home?.backend.uncounted(addressOfDocument(id!)) ?? null; if (why !== null) return why; }
+    return null;
+  };
+  const views = new Map<string, IslandDocs>(), alone: IslandDocs = { backend: hives.backend, repoOf: () => repo, why: whyOf(() => [hives.place]) };
   const abroadOf = (face: string | null): readonly HomeAbroad[] => [...abroad.values()].flatMap((home) => home.face === face && home.stood ? [home.stood] : []);
   const keysOf = (face: string | null): ReadonlySet<string> => new Set(abroadOf(face).map(({ key }) => key));
   const docsOf = (face: string | null): IslandDocs => {
@@ -284,6 +290,7 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
     const view = views.get(face) ?? {
       backend: hives.view(() => keysOf(face)),
       repoOf: (url: string) => { const id = documentIdIn(url); return (id === null ? undefined : abroadOf(face).find((home) => home.names(id)))?.repo ?? repo; },
+      why: whyOf(() => [hives.face(face), ...abroadOf(face), hives.place]),
     };
     views.set(face, view);
     return view;

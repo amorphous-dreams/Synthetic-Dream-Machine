@@ -401,7 +401,7 @@ export class HiveBackend implements DocumentBackend {
     try { this.#standing("delete"); } catch (error) { return Promise.reject(error as Error); }
     return this.#turn(id, async () => {
       const shelf = await this.#shelves.get(id);
-      this.#shelves.delete(id);
+      this.#shelves.delete(id); this.#uncounted.delete(id);
       for (const lock of await this.#locksOf(id)) if (this.#guarded(lock, true).every((store) => store === id)) await this.trade.drop(lock);
       await this.ports.folds.drop(id);
       if (shelf) for (const session of [...shelf.sessions]) session.end({ type: "deleted", sequence: shelf.sequence + 1 });
@@ -715,9 +715,13 @@ export class HiveBackend implements DocumentBackend {
     const words = [...shelf.words.values()], locks = [...new Set(words.map((word) => word.lock))].sort(), strange = locks.filter((lock) => !shelf.trusted.has(lock));
     const why = strange.length > 0 ? `nobody here said that ${strange.join(", ")} guards this document` : `whoever wrote them holds no seat on ${locks.join(", ")} here`;
     const said = `words-uncounted: ${words.length} rest here and none counts, since ${why}`;
+    this.#uncounted.set(store, { shelf, why: strange.length > 0 ? "its words rest on this device, and nobody here has said whose lock guards them" : "its words rest on this device, and whoever wrote them holds no seat on its lock here" });
     if (shelf.said === said) return;
     shelf.said = said; this.ports.fault(store, new Error(said));
   }
+  readonly #uncounted = new Map<string, { readonly shelf: Shelf; readonly why: string }>();
+  /** Why none of the words resting here of a document count, for a person to read; null where one counts, or nothing rests here. */
+  uncounted(store: string): string | null { const held = this.#uncounted.get(store); return held && held.shelf.counted.size === 0 ? held.why : null; }
   /** News came: a new lock may stand, closed pieces may open, and a waiting writer may hold a seat. */
   async #tryAgain(store: string): Promise<void> {
     const shelf = await this.#shelf(store), counts: Counted[] = [];

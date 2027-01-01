@@ -531,11 +531,15 @@ export class VesselIslandPoolCore {
   private readonly _islandWaits = new Map<string, { readonly waitsOn: string; readonly abort: (why: Error) => void }>();
   /** WHAT A WAKING ISLAND STILL LACKS: each document it asked for that no linked device holds now, by its ask. The mount waits on,
    *  since a device may bring the words later; whoever asks meanwhile hears so at once (`onLack`). */
-  private readonly _lacks = new Map<string, Map<string, string>>();
+  private readonly _lacks = new Map<string, Map<string, { readonly slot: string; readonly why: () => string | null }>>();
   private readonly _lackListeners = new Set<(wikiId: string) => void>();
-  /** Hear a waking wiki lack a document: at once where it lacks one already, else when it next does. Answers the stop. */
-  onLack(wikiId: string, hear: (slot: string) => void): () => void {
-    const say = (of: string): void => { const slot = of === wikiId ? [...this._lacks.get(wikiId)?.values() ?? []][0] : undefined; if (slot !== undefined) hear(slot); };
+  /** What keeps a waking wiki from its documents, one sentence each, read afresh at each look: its home's own reason where one stands, else that no linked device holds it. */
+  private _lacking(wikiId: string): string[] {
+    return [...new Set([...this._lacks.get(wikiId)?.values() ?? []].map(({ slot, why }) => { const own = why(); return own === null ? `no device linked to this one now holds ${slot}` : `${slot}: ${own}`; }))];
+  }
+  /** Hear why a waking wiki lacks a document: at once where it lacks one already, else when it next does. Answers the stop. */
+  onLack(wikiId: string, hear: (why: string) => void): () => void {
+    const say = (of: string): void => { const why = of === wikiId ? this._lacking(wikiId)[0] : undefined; if (why !== undefined) hear(why); };
     this._lackListeners.add(say); say(wikiId);
     return () => { this._lackListeners.delete(say); };
   }
@@ -1457,7 +1461,7 @@ export class VesselIslandPoolCore {
     return this.islandWaits().map(({ wikiId, waitsOn }) => ({
       wait: `wiki/${wikiId}`,
       waitsOn,
-      blocker: null,
+      blocker: this._lacking(wikiId).join("; ") || null,
       ends: "its wait ends by name; owed writes rest unsaved (never flushed)",
       end: (why: string) => ({ stood: this.endIsland(wikiId, why) }),
     }));
@@ -1644,7 +1648,7 @@ export class VesselIslandPoolCore {
     wikiId: string, worker: VesselWorkerHandle, view: SessionDocumentView | null, standing: SurfaceStanding, surface: IslandKeyParts | null,
   ): void {
     /** Each slot this island asked for, until its question ends. */
-    const asked = new Map<string, string>();
+    const asked = new Map<string, { readonly slot: string; readonly why: () => string | null }>();
     const slots = this._mainRepo ? slotSourceAnswers({ findWithProgress: ((url: AutomergeUrl) => (this._slotGrants.get(worker)?.docs?.repoOf(url) ?? this._mainRepo!).findWithProgress(url)) as Repo["findWithProgress"] }, {
       privateSource: url => {
         const grants = this._slotGrants.get(worker)?.grants;
@@ -1658,11 +1662,12 @@ export class VesselIslandPoolCore {
         return held.view ? held.view.fetch(url).ok : true;
       },
       post: answer => {
-        const slot = asked.get(answer.askId), lacks = this._lacks.get(wikiId) ?? new Map<string, string>();
-        if (answer.verdict !== "pending") { lacks.delete(answer.askId); asked.delete(answer.askId); }
-        else if (slot !== undefined && this._islandWaits.has(wikiId)) {
-          this._lacks.set(wikiId, lacks.set(answer.askId, slot));
+        const lack = asked.get(answer.askId), lacks = this._lacks.get(wikiId);
+        if (answer.verdict !== "pending") { asked.delete(answer.askId); if (lacks?.delete(answer.askId)) this._waitsMoved(); }
+        else if (lack !== undefined && this._islandWaits.has(wikiId)) {
+          this._lacks.set(wikiId, (lacks ?? new Map()).set(answer.askId, lack));
           for (const hear of [...this._lackListeners]) hear(wikiId);
+          this._waitsMoved();
         }
         worker.post(answer);
       },
@@ -1672,7 +1677,7 @@ export class VesselIslandPoolCore {
 
     worker.listen((raw: unknown) => {
       if (!isIslandToVesselMsg(raw)) return;
-      if (raw.type === "slot:ask") { const ask = raw as SlotAsk; asked.set(ask.askId, ask.slot); slots?.ask(ask); return; }
+      if (raw.type === "slot:ask") { const ask = raw as SlotAsk; asked.set(ask.askId, { slot: ask.slot, why: () => this._slotGrants.get(worker)?.docs?.why?.(ask.docUrl) ?? null }); slots?.ask(ask); return; }
       if (isPortKind(raw.type)) {
         const msg = raw as PortIslandToVesselMsg;
         const holder = this._portDoor.holderOf(wikiId, msg.portId);
