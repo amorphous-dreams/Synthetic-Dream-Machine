@@ -93,19 +93,22 @@ async function readName(board: DocHandle<LarDoc>, nym: string, by: OwnersRead): 
   return doc ? readNameCards(readHandleAnnounces(doc).filter((c) => c.nym === nym), by) : { reads: "unread", waits: true, why: "the WHO board reads as nothing yet" };
 }
 
+/** The claim a person read before they pressed. An act refuses where the name moved since, so nobody ends a word they never saw. */
+export interface SeenClaim { readonly nym?: string; readonly word?: string }
+
 export interface HandleActs {
   /** Show a name, or show a standing one under a new display name. Its chain stays, whatever keys it took since. */
   publish(glamour: string): Promise<HandleCard>;
   /** Seat a fresh key under the same name; the owning persona authorizes. */
   rotate(): Promise<HandleCard>;
   /** Close the name for good: by its own seated key, or from above by the owning persona. */
-  burn(opts?: { readonly fromPersona?: boolean }): Promise<HandleCard>;
+  burn(opts?: { readonly fromPersona?: boolean; readonly seen?: SeenClaim }): Promise<HandleCard>;
   /** Sign one structured claim under the name's current key. It writes nothing to the board. */
   attest(claim: HandleClaim): Promise<HandleAttestation>;
   /** Take the claim down on this board alone; the name lives on. False where it stood down already. */
-  takeDown(): Promise<boolean>;
+  takeDown(seen?: SeenClaim): Promise<boolean>;
   /** Put a claim back that this name took down. False where it stood shown already. */
-  putBack(): Promise<boolean>;
+  putBack(seen?: SeenClaim): Promise<boolean>;
 }
 
 /** The acts over one face's ground. */
@@ -140,22 +143,43 @@ export function handleActs(ground: HandleGround): HandleActs {
     try { return await act(seed); } finally { seed.fill(0); }
   };
 
+  /**
+   * THE FACE'S NAME ON THIS BOARD: the first rung of its key ladder that holds no buried name. A burial ends one name for good, and the
+   * face claims its next above it, past every key that chain seated and the one it promised. The board alone says where that stands, so
+   * each device climbs to the same rung.
+   */
+  const nameHere = async (seed: Uint8Array, board: DocHandle<LarDoc>, names: OwnPublicHandleStore, ownerPersonaKelPrefix: string, by: OwnersRead) => {
+    const unlinked: OwnPublicHandleStore = { ...names, load: async () => null, save: (r) => names.save(r), list: () => names.list() };
+    for (let base = PERSONA_GLAMOUR_CONTEXT, buried = false; ;) {
+      const { record } = await mintPersonaGlamour({ seed, handleIndex: h, glamour: "-", contextIndex: base, store: unlinked, ownerPersonaKelPrefix });
+      const found = await readName(board, record.nym, by);
+      if (found.reads !== "buried") return { base, found, buried, store: unlinked };
+      base += found.turns + 2; buried = true;
+    }
+  };
+
   /** Open the standing name for one act on it. */
   const onName = <T>(verb: string, act: (on: {
     readonly board: DocHandle<LarDoc>; readonly names: OwnPublicHandleStore; readonly seed: Uint8Array; readonly base: number; readonly name: StandingName;
     readonly by: OwnersRead; readonly ownerHand: () => Promise<OwnerHand>; readonly mine: () => Promise<Signer>;
-  }) => Promise<T>): Promise<T> => withSeed(async (seed) => {
+  }) => Promise<T>, seen: SeenClaim = {}): Promise<T> => withSeed(async (seed) => {
     const [board, names, read] = [await ground.board(), await ground.names(), await readOwner()];
     const owner = read.ok ? read.owner : null;
-    const record = await names.load(h);
-    const base = record?.contextIndex ?? PERSONA_GLAMOUR_CONTEXT;
-    const nym = record?.nym ?? (owner ? (await mintPersonaGlamour({ seed, handleIndex: h, glamour: "-", store: names, ownerPersonaKelPrefix: owner.personaKelPrefix })).record.nym : null);
-    const by = readingBy(owner);
-    const found: NameReading = nym === null ? { reads: "absent" } : await readName(board, nym, by);
-    if (found.reads === "absent") return refuse(verb, record ? "the WHO board holds no card of this name; publish it here first" : "no published face stands here; publish one first");
+    const record = await names.load(h), by = readingBy(owner);
+    // The name this device wrote down answers first, so it still closes where the owner's history stays out of reach.
+    const own = record ? { base: record.contextIndex, found: await readName(board, record.nym, by), buried: false } : null;
+    const { base, found, buried } = own && own.found.reads !== "buried" ? own
+      : owner ? await nameHere(seed, board, names, owner.personaKelPrefix, by)
+      : { base: PERSONA_GLAMOUR_CONTEXT, found: { reads: "absent" } as const, buried: own !== null };
+    if (found.reads === "absent") {
+      return refuse(verb, buried ? "the name lies buried, and a burial stands for good; publishing claims a new one" : record ? "the WHO board holds no card of this name; publish it here first" : "no published face stands here; publish one first");
+    }
     if (found.reads === "buried") return refuse(verb, "the name lies buried, and a burial stands for good");
     if (found.reads === "unread") return refuse(verb, `${found.why}${read.ok ? "" : `; ${read.reason}`}`);
     const { name } = found;
+    if ((seen.nym !== undefined && seen.nym.toLowerCase() !== name.nym.toLowerCase()) || (seen.word !== undefined && seen.word !== name.glamour)) {
+      return refuse(verb, `this name reads "${name.glamour}" now, and the press named ${seen.word === undefined ? "another claim" : `"${seen.word}"`}; nothing moved`);
+    }
     return act({
       board, names, seed, base, name, by,
       ownerHand: async () => {
@@ -177,14 +201,14 @@ export function handleActs(ground: HandleGround): HandleActs {
 
   const markOf = (on: { readonly board: DocHandle<LarDoc>; readonly name: StandingName }) =>
     readClaimMark(on.board.doc() as LarDoc | undefined, ground.nexus, on.name.nym, on.name.chain.at(-1)!.handleKeyDid);
-  const mark = (verb: string, down: boolean): Promise<boolean> => onName(verb, async (on) => {
+  const mark = (verb: string, down: boolean, seen?: SeenClaim): Promise<boolean> => onName(verb, async (on) => {
     const stands = await markOf(on);
     if (stands.down === down) return false;
     const act = await markClaim({ nexus: ground.nexus, nym: on.name.nym, down, after: stands.heads, seatedKey: on.name.chain.at(-1)!.handleKeyDid, sign: await on.mine() });
     await landEdgeKapae(on.board, [act]);
     await ground.rest?.();
     return true;
-  });
+  }, seen);
 
   return {
     publish: async (glamour) => {
@@ -192,24 +216,21 @@ export function handleActs(ground: HandleGround): HandleActs {
       if (!read.ok) return refuse("publish", read.reason);
       return withSeed(async (seed) => {
         const [board, names] = [await ground.board(), await ground.names()];
-        const base = (await names.load(h))?.contextIndex ?? PERSONA_GLAMOUR_CONTEXT;
+        const { base, found, store } = await nameHere(seed, board, names, read.owner.personaKelPrefix, readingBy(read.owner));
         // The board alone names the cards a new one links: a first card on this board links none, whatever another board holds.
-        const first = { seed, handleIndex: h, glamour, contextIndex: base, ownerPersonaKelPrefix: read.owner.personaKelPrefix, store: { ...names, load: async () => null, save: (r) => names.save(r), list: () => names.list() } satisfies OwnPublicHandleStore };
-        const shown = await mintPersonaGlamour(first);
-        const found = await readName(board, shown.record.nym, readingBy(read.owner));
-        if (found.reads === "buried") return refuse("publish", "the name lies buried, and a burial stands for good");
+        const first = { seed, handleIndex: h, glamour, contextIndex: base, ownerPersonaKelPrefix: read.owner.personaKelPrefix, store };
         if (found.reads === "absent") { const card = await publishPersonaGlamour({ ...first, board }); await ground.rest?.(); return card; }
         const name = found.reads === "standing" ? found.name : found.parted ?? refuse("publish", found.why);
         const key = await seatedKey(seed, base, name.chain);
         if (!key.holds) return refuse("publish", FOREIGN);
-        const card = await cardOver({ ...name, glamour: shown.record.glamour }, name.chain, key.sign);
+        const card = await cardOver({ ...name, glamour: (await mintPersonaGlamour(first)).record.glamour }, name.chain, key.sign);
         await announceToWhoFace(board, card);
         return kept(names, base, card);
       });
     },
 
-    takeDown: () => mark("take down", true),
-    putBack: () => mark("put back", false),
+    takeDown: (seen) => mark("take down", true, seen),
+    putBack: (seen) => mark("put back", false, seen),
 
     rotate: () => onName("rotate", async (on) => {
       const hand = await on.ownerHand();
@@ -237,7 +258,7 @@ export function handleActs(ground: HandleGround): HandleActs {
         buildCard: async (_event, chain) => cardOver(on.name, chain, (await seatedKey(on.seed, on.base, on.name.chain)).sign),
       });
       return buried.ok ? kept(on.names, on.base, buried.card) : refuse("burn", buried.reason);
-    }),
+    }, opts.seen),
 
     attest: async (claim) => {
       if (!normalizeHandleClaim(claim)) return refuse("attest", "the claim does not read as a structured edge; name a known surface and its subject");
