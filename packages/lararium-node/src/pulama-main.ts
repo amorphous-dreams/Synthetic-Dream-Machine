@@ -75,6 +75,7 @@ import { kukuluRiteOver } from "./kukulu-lei-seat.js";
 import { seatCustody } from "./custody-seat.js";
 import { loadIdentityAnchors } from "./identity-anchors.js";
 import { loadPersonaGroupRootSeed, loadPersonaGroupRootVerifyingKey } from "./node-vessel-identity.js";
+import { rootsCross } from "./older-root.js";
 import { bindBundleRoutes, mintBundleKey } from "@lararium/mesh/face-bundle";
 import { nativeKdf } from "@lararium/mesh/node";
 import { pulamaAdmissions } from "./pulama-admit.js";
@@ -163,7 +164,7 @@ async function serve(): Promise<void> {
   };
   // THIS KEEPER HOLDS THE FIRE while its claim still names the socket path (a claim another keeper displaced reads as none).
   const fire = { holds: () => listener !== null && listener.owns(), take: claim };
-  const door = pulamaHandDoor({ holder, server, image, records, admissions, lei, publish, sign, backup, fire, keeperRite, hoala: hoalaDevice(hoalaDeviceDir(state)), worn: () => server.worn?.(), onLog: log });
+  const door = pulamaHandDoor({ holder, server, image, records, admissions, lei, publish, sign, backup, roots: (credentials) => rootsCross(wardCredential(credentials)), fire, keeperRite, hoala: hoalaDevice(hoalaDeviceDir(state)), worn: () => server.worn?.(), onLog: log });
 
   const successor = await pulamaAnswers(socket);
   if (!successor) { const first = await claim(); if ("refusal" in first) throw new Error(first.detail); }

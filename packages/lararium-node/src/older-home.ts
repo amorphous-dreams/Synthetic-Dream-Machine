@@ -10,7 +10,7 @@
  * open, and a run that stops anywhere goes on at the next.
  *
  * THE ROOT CROSSES FIRST. It signs the face's commits, its code approvals and the raise, and it rests behind the person's passphrase. So
- * an older half that holds the root waits for an unlock where the person typed it; until then nothing moves, and the house says so.
+ * an older half that holds the root waits for an unlock where the person typed it; until then nothing moves, and the house says so (`older-root`).
  *
  * NOTHING GETS DELETED. The older face leaves the face list, where its place names the joined one from then on, and its sealed files rest where they lie.
  * A page that did not cross whole keeps the older home standing, and the act names it.
@@ -24,24 +24,14 @@ import type { Repo } from "@lararium/mesh/automerge-repo";
 import { retireFaceCustody, faceStandingCustody } from "./custody-seat.js";
 import { loadFaceAtomOfGroup } from "./face-atom-store.js";
 import { readFaceLabelsHere, writeFaceLabel } from "./face-labels.js";
-import { readFaceAddressSecret, readFaceJoinRecord } from "./fleet-join-custody.js";
-import { listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
-import { landPersonaRoot, loadPersonaGroupRootSeed, loadPersonaGroupRootVerifyingKey, makeNodePersonaPetnameStore } from "./node-vessel-identity.js";
+import { loadIdentityAnchors } from "./identity-anchors.js";
+import { makeNodePersonaPetnameStore } from "./node-vessel-identity.js";
+import { facesInTwoHomes, rootCrosses, sameAddresses, type TwoHomes } from "./older-root.js";
 import type { WardCredential } from "./ward-credential.js";
-import { HOUSE_WORN_FACE_FILE, namesPulama, readHouseWornFace } from "./pulama-seat.js";
+import { HOUSE_WORN_FACE_FILE, readHouseWornFace } from "./pulama-seat.js";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { larConfigHome, larHouseRoot } from "./vessel-paths.js";
 
-/** An older half keeps its place until the person types the passphrase its root rests behind. */
-export class RootWaits extends Error {
-  readonly reason = "older-home-root-waits" as const;
-  constructor() { super(`its older half holds the key that signs for it, behind your passphrase; ${namesPulama()
-    ? "this house keeps its keys in a keeper apart, which carries that key for nobody yet, so both halves stand on"
-    : "unlock this house with your passphrase once, and the joined home takes that half over"}`); this.name = "RootWaits"; }
-}
-
-/** One face's two homes, by the places their faces hold here. */
-export interface TwoHomes { readonly older: number; readonly newer: number }
 export interface HomeTaken extends TwoHomes {
   /** The pages that read on in the joined home. */
   readonly handed: readonly string[];
@@ -55,21 +45,6 @@ export interface HomeTaken extends TwoHomes {
   readonly called: string | null;
 }
 
-/** The faces that stand open here twice, off one card: one founded here and one joined. */
-export async function facesInTwoHomes(): Promise<readonly TwoHomes[]> {
-  const open = await Promise.all((await listAnchoredPersonas()).map(async (face) => {
-    const anchors = (await loadIdentityAnchors(face))!;
-    return { face, prefix: anchors.personaKelPrefix, joined: (await readFaceJoinRecord(anchors.personaGroupId)) !== null };
-  }));
-  return open.filter((one) => one.joined).flatMap((newer) => open.filter((one) => !one.joined && one.prefix === newer.prefix).map((older) => ({ older: older.face, newer: newer.face })));
-}
-
-/** Both homes must compute one address for each page; a joined home that computes others would show none of what it took. */
-async function sameAddresses(one: string, other: string): Promise<boolean> {
-  const a = await readFaceAddressSecret(one), b = await readFaceAddressSecret(other);
-  try { return a !== null && b !== null && a.length === b.length && a.every((byte, at) => byte === b[at]); } finally { a?.fill(0); b?.fill(0); }
-}
-
 async function lit(repo: Repo, group: string): Promise<string> {
   const seed = await loadFaceAtomOfGroup(group);
   if (seed === null) throw new Error("older-home-atomless: a face of this card holds no key here, so nothing moved");
@@ -79,15 +54,6 @@ async function lit(repo: Repo, group: string): Promise<string> {
 /** The house remembers which face it last wore by its place, so the note turns with the face. */
 function moveLastWorn(older: number, newer: number): void {
   if (readHouseWornFace(larConfigHome) === older) atomicWriteFileSync(join(larConfigHome(), HOUSE_WORN_FACE_FILE), `${newer}\n`);
-}
-
-/** Lay the root the older half holds under the joined face too, under the passphrase a person typed. A joined face that holds it already needs nothing. */
-async function rootCrosses(older: number, newer: number, ward: WardCredential | undefined): Promise<void> {
-  const key = await loadPersonaGroupRootVerifyingKey(older);
-  if (key === undefined || await loadPersonaGroupRootVerifyingKey(newer) !== undefined) return;
-  if (ward === undefined) throw new RootWaits();
-  const seed = await loadPersonaGroupRootSeed(older, ward);
-  try { await landPersonaRoot(newer, { signingKey: Buffer.from(seed).toString("hex"), verifyingKey: key }, ward); } finally { seed.fill(0); }
 }
 
 /** Take every older home over. Each step runs again safely; the older face leaves the list last, so a run cut short finds both again. */
