@@ -163,3 +163,25 @@ test("T1 T2 chromium — a reload of the first tab leaves the second its face, u
     assert.deepEqual(run.faults, [], "no page threw");
   } finally { await run.close(); }
 });
+
+test("T5 chromium — a keeper worker that never starts ends the start by name in every tab, and another try in place stands the vessel", async () => {
+  const run = await standing(chromium, "keeper-unstarted");
+  try {
+    // While the mark stands, a loading document's keeper address leads nowhere, as a file the peer lost would.
+    await run.context.addInitScript(() => {
+      const w = window as unknown as { SharedWorker?: unknown; Worker: typeof Worker };
+      const Whole = window.SharedWorker;
+      w.SharedWorker = class extends Whole { constructor(at: string | URL, opts?: string | WorkerOptions) { super(/keeper/.test(String(at)) && localStorage.getItem("test:keeper-works") === null ? "/assets/no-such-keeper.js" : at, opts); } };
+    });
+    const ends = async (page: Page, name: string): Promise<void> => {
+      await page.waitForFunction(() => { const s = (window as unknown as W).lares?.boot?.state(); return s?.ended || s?.stood; }, undefined, { timeout: LIMIT });
+      const ended = await page.evaluate(() => (window as unknown as W).lares.boot.state().ended);
+      run.step(`${name} says ${JSON.stringify(ended)}`);
+      assert.equal(ended?.refusal, "keeper-failed", `${name} hears why`);
+    };
+    const first = await run.tab("first"), second = await run.tab("second");
+    await ends(first, "first"); await ends(second, "second");
+    await first.evaluate(() => { localStorage.setItem("test:keeper-works", "1"); (window as unknown as W).lares.boot.again(); });
+    await stood(first);
+  } finally { await run.close(); }
+});
