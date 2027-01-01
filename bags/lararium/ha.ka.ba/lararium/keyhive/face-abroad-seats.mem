@@ -21,12 +21,12 @@ uri-path      = "ha.ka.ba/lararium/keyhive/face-abroad-seats"
 
 ''Two circles meet.'' Keyhive draws a circle's name by chance, so two devices that accept while apart cannot compute one name. Once the record crosses, each seats the other: both sit in both, and from its next start each stands on the first by name.
 
-''The card ends a seat here as at home,'' the seat of the device that founded the circle too. Whoever the lost device seated stays. The record's last word lands whole, so a run cut before it finishes on the next.
+''The card ends a seat here as at home,'' the seat of the device that founded the circle too. Each device of the face it seated in the circle stays; a guest it alone let into a wiki leaves with it (`endSeat`). The record's last word lands whole, so a run cut before it finishes on the next.
 
 Proof: `packages/lararium-node/tests/nexus-home.test.ts`, `packages/lararium-node/tests/edge-devices.test.ts`, `tests/e2e/a-joiner-keeps-its-seat-on-every-device.test.ts`.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;f_Ic0nJQwYQmr7tymRFFsBosT245LGGVejZBtpou69k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;R2YZlhUfmY7nmpna2raKCtuaNW1ZO8eE2FrfqK3e-xY`>>
 
 <<^ code=`&#x0004;` to=`?`>>
