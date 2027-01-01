@@ -303,6 +303,8 @@ export const DEVICE_EDGE_DOMAIN = mint("device-edge");
 export const MEMBER_EDGE_DOMAIN = mint("member-edge");
 /** One handle's claim on one Nexus's board: the id its marker rides under, so the same handle stands untouched at every other Nexus. */
 export const CLAIM_EDGE_DOMAIN = mint("claim-edge");
+/** One guest in one wiki of one person: the id its marker rides under, in that person's own private book. */
+export const GUEST_EDGE_DOMAIN = mint("guest-edge");
 /** A vessel's own receipt for one seat roll: its daemon island signs what the key group answered, and the
  *  vessel's ledger keeps a roll only under that signature (kapae#/keys). It crosses to nobody. */
 export const SEAT_ROLL_DOMAIN = mint("seat-roll");
