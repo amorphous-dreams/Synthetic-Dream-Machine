@@ -22,6 +22,7 @@ import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { WorkingLayerRefusal } from "@lararium/mesh/working-layer";
 import { bareId } from "./bare-id.js";
 import type { HiveDoor } from "./hive-port.js";
+import { endOnLock } from "./share-seat.js";
 import { seatsToGive, type SeatRight } from "./seats-to-give.js";
 
 /** One face a share names, by its circle's id. */
@@ -65,7 +66,7 @@ export async function landLayerSeats(hive: Pick<HiveDoor, "id" | "seat" | "unsea
     throw new WorkingLayerRefusal("seat-needs-a-hand", `the shared layer of "${landing.slug}" already stands, and a new seat reads all of it; a person gives that seat by hand: ${landing.handless}`);
   }
   for (const { store, staying, removed, demoted, seating } of plans) {
-    for (const who of [...removed, ...demoted]) await hive.unseat(store, who, staying.filter((other) => other !== who));
+    for (const who of [...removed, ...demoted]) await endOnLock(hive, store, who, staying.filter((other) => other !== who));
     for (const [who, power] of seating) await hive.seat(store, who, power);
   }
   const all = (of: (plan: (typeof plans)[number]) => readonly string[]): string[] => [...new Set(plans.flatMap(of))].sort();

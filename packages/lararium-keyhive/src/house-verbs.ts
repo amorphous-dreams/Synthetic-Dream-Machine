@@ -48,7 +48,7 @@ import { stateLayerOf } from "./lease-frontier.js";
 import { applyShares, madeItsOwn, mintedWiki, wasHanded } from "./share-apply.js";
 import { landSharedLayer, type SharedLayerGuest } from "./share-layer.js";
 import { bareId } from "./bare-id.js";
-import { readLandedShares, restLandedShare } from "./landed-shares.js";
+import { readLandedShares, restLandedShare, sharesToEnd } from "./landed-shares.js";
 import { seatGrantee, unseatGrantee, type SharedSeat } from "./share-seat.js";
 import type { SlotNoticeDoor } from "./slot-announcer.js";
 import { wikiShellPorts, type ShellLayerKind } from "./wiki-shell-ports.js";
@@ -459,9 +459,6 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
         return o && typeof o.slug === "string" && typeof o.grantee === "number" && Number.isSafeInteger(o.grantee) ? [{ slug: o.slug, grantee: o.grantee }] : [];
       })
       : [];
-    // A share missing from the file answers to its maker and the word it reads by here.
-    const landedHere = unshare.length > 0 ? [...(await readLandedShares(state)).keys()] : [];
-    const rememberedAs = (typed: string): string => landedHere.find((key) => key === typed || shares.said(key) === typed) ?? shares.keyOf(typed);
     // THE NAMES A PERSON TYPED ON THIS LINE: each takes its seat afresh, whichever device ended it.
     const afresh = Array.isArray(args["afresh"])
       ? (args["afresh"] as unknown[]).flatMap((a) => { const o = a as { slug?: unknown; grantee?: unknown } | null; return o && typeof o.slug === "string" && typeof o.grantee === "number" ? [{ slug: o.slug, grantee: o.grantee }] : []; })
@@ -486,6 +483,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
       makers.push({ key: f.key, words: await book.words(), joined: await book.joined(), oneSpace: await book.oneSpace() });
     }
     const shares = sharesById(await readShareEntries(state), makers, faces.flatMap((f) => f.key === null ? [] : [f.key]));
+    const ends = unshare.length === 0 ? [] : sharesToEnd(unshare, shares.entries.map(shareEntryKey), await readLandedShares(state), { keyOf: shares.keyOf, said: (key) => shares.said(key) });
     const shared = householdShareEntries(shares.entries, shares.household(household), await householdOwner(), faces);
     const vesselBook = ctx.catalogUrl ? (await makeCatalogAccessor(ctx.repo, ctx.catalogUrl, null).handle()).doc() : null;
     const applied = await seatWatchOf(ctx).during(() => applyShares({
@@ -522,7 +520,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
       },
       // A BAG'S GRANT SEATS THE GRANTEE'S CIRCLE on every lock of the bag's one document, at the owner's own hive (`share-seat`);
       // an unshare ends that seat. Each face answers through its own door, and a face that stands shut has none.
-      ...(unshare.length > 0 ? { unshare: unshare.map((typed) => shares.entries.some((entry) => shareEntryKey(entry) === shares.keyOf(typed)) ? shares.keyOf(typed) : rememberedAs(typed)) } : {}),
+      ...(unshare.length > 0 ? { unshare: ends } : {}),
       ...(retract.length > 0 ? { retract: retract.map((r) => ({ ...r, slug: shares.keyOf(r.slug) })) } : {}),
       ended: async (grantee, slug, maker) => {
         const who = litAt(grantee);

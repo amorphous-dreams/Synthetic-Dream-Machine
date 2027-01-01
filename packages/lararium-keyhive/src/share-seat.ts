@@ -35,13 +35,19 @@ const documentOf = (url: string): string => {
 const staying = (held: ReadonlyMap<string, string>, owner: string, leaving: string): string[] =>
   [...held].filter(([who, power]) => power !== "admin" && who !== owner && who !== leaving).map(([who]) => who);
 
+/** End one seat, and read the lock back: two devices that each seated one guest gave two seats, and one device ends only its own. */
+export async function endOnLock(door: Pick<OwnerDoor, "unseat" | "seats">, lock: string, circle: string, keeping: readonly string[]): Promise<void> {
+  await door.unseat(lock, circle, [...keeping]);
+  if ((await door.seats(lock)).has(circle)) throw new Error("seat-held-by-another: another device seated this guest too, so the guest reads on; your card ends both seats");
+}
+
 /** Seat a circle the owner's hive already knows, each lock with its own right. Answers whether any seat moved. */
 export async function seatOnLocks(door: Pick<OwnerDoor, "id" | "seat" | "unseat" | "seats">, seats: ReadonlyMap<string, "read" | "edit">, circle: string): Promise<boolean> {
   let fresh = false;
   for (const [lock, access] of seats) {
     const held = await door.seats(lock), power = held.get(circle);
     if (power === access) continue;
-    if (power !== undefined && access === "read") await door.unseat(lock, circle, staying(held, door.id, circle));
+    if (power !== undefined && access === "read") await endOnLock(door, lock, circle, staying(held, door.id, circle));
     await door.seat(lock, circle, access);
     fresh = true;
   }
@@ -53,7 +59,7 @@ export async function unseatOnLocks(door: Pick<OwnerDoor, "id" | "unseat" | "sea
   for (const lock of locks) {
     const held = await door.seats(lock);
     if (!held.has(circle)) continue;
-    await door.unseat(lock, circle, staying(held, door.id, circle));
+    await endOnLock(door, lock, circle, staying(held, door.id, circle));
     ended = true;
   }
   return ended;

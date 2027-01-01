@@ -145,6 +145,7 @@ export function seatsElsewhereLines(applied: Record<string, unknown> | null, fac
   return [
     ...seats("endedElsewhere").map((seat) => `another device ended ${shareWho(faces, seat.grantee)}'s seat on ${word(seat)}, and it stays ended; to give it back, run ${line(seat, `read=${called(seat)}`)}`),
     ...seats("endingsOwed").map((seat) => `${shareWho(faces, seat.grantee)} still reads ${word(seat)}, though config/${SHARE_CONFIG_FILE} names them there no more; to end that seat, run ${line(seat, seat.whole ? "remove=true" : `read-remove=${called(seat)}`)}`),
+    ...(Array.isArray(applied?.["unremembered"]) ? applied["unremembered"] as string[] : []).map((slug) => `this device lost its note of whom it let into ${slug.slice(slug.lastIndexOf("/") + 1)}, so it lets nobody in there; to share it with everyone its line names, name one of them in a share line again`),
   ];
 }
 

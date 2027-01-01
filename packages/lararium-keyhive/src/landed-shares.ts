@@ -10,12 +10,13 @@ import type { LandedSeats, LandedShare } from "./share-apply.js";
 import type { SeatRight } from "./seats-to-give.js";
 
 const PREFIX = "$:/config/lares/share-landed/";
-/** The seats as they rest: each face's key, and its right on each lock. A text that reads as none of these reads as no memory. */
-function seatsOf(text: unknown): LandedSeats {
-  try {
-    const held = Object.entries(JSON.parse(String(text)) as Record<string, Record<string, SeatRight>>);
-    return new Map(held.map(([who, locks]) => [who, new Map(Object.entries(locks).filter(([, right]) => right === "read" || right === "edit"))] as const));
-  } catch { return new Map(); }
+/** The seats as they rest: each face's key, and its right on each lock. A torn text answers null: that device landed something here and cannot say what. */
+function seatsOf(text: unknown): LandedSeats | null {
+  const plain = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+  let held: unknown;
+  try { held = JSON.parse(String(text)); } catch { return null; }
+  if (!plain(held) || !Object.values(held).every((locks) => plain(locks) && Object.values(locks).every((right) => right === "read" || right === "edit"))) return null;
+  return new Map(Object.entries(held).map(([who, locks]) => [who, new Map(Object.entries(locks as Record<string, SeatRight>))] as const));
 }
 
 export async function readLandedShares(state: Pick<CompositeStore, "listVisible" | "get">): Promise<ReadonlyMap<string, LandedShare>> {
@@ -23,10 +24,10 @@ export async function readLandedShares(state: Pick<CompositeStore, "listVisible"
   for (const title of await state.listVisible()) {
     const fields = title.startsWith(PREFIX) ? (await state.get(title))?.tiddler as Record<string, unknown> | undefined : undefined;
     if (!fields || typeof fields["slug"] !== "string") continue;
-    const owner = fields["owner"];
+    const owner = fields["owner"], seats = seatsOf(fields["text"]);
     out.set(decodeURIComponent(title.slice(PREFIX.length)), {
       entry: { slug: fields["slug"], kind: fields["kind"] === "wiki" ? "wiki" : "bag", ...(typeof owner === "string" && owner !== "" ? { owner } : {}) }, line: fields["line"] === "yes",
-      seats: seatsOf(fields["text"]),
+      seats: seats ?? new Map(), ...(seats ? {} : { torn: true as const }),
     });
   }
   return out;
@@ -35,4 +36,12 @@ export async function readLandedShares(state: Pick<CompositeStore, "listVisible"
 export async function restLandedShare(state: Pick<CompositeStore, "put">, share: string, { entry, line, seats }: LandedShare): Promise<void> {
   const fields = { slug: entry.slug, kind: entry.kind, ...(entry.owner ? { owner: entry.owner } : {}), line: line ? "yes" : "no", text: JSON.stringify(Object.fromEntries([...seats].map(([who, locks]) => [who, Object.fromEntries(locks)]))) };
   await state.put(mutableLarRecord(PREFIX + encodeURIComponent(share), fields, "share-apply"), { kind: "lares-verb", requestId: "share-apply" });
+}
+
+/**
+ * The shares a line names to end, each as this landing knows it: one the file holds, or one it lacks whose seats this device remembers. A wiki
+ * only the household's default opens takes no ending here, since no person's line opened it.
+ */
+export function sharesToEnd(typed: readonly string[], inFile: readonly string[], landed: ReadonlyMap<string, LandedShare>, words: { readonly keyOf: (typed: string) => string; readonly said: (key: string) => string }): string[] {
+  return typed.flatMap((one) => inFile.includes(words.keyOf(one)) ? [words.keyOf(one)] : [...landed].filter(([key, { line }]) => line && (key === one || key === words.keyOf(one) || words.said(key) === one)).map(([key]) => key).slice(0, 1));
 }

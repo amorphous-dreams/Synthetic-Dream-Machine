@@ -550,6 +550,21 @@ describe("a bag's grant rests its locks in the grantee's entry, and only the own
     expect((await desktop.land()).endingsOwed).toBeUndefined();
   });
 
+  test("a memory that does not read opens nothing and says so; a line that shares it by name opens it", async () => {
+    const locks = both(), desktop = device(locks, [line("ben cy")]);
+    desktop.memory.set("owner/notes", { entry: { slug: "notes", kind: "wiki", owner: "owner" }, line: true, seats: new Map(), torn: true });
+    expect((await desktop.land()).unremembered).toEqual(["owner/notes"]); expect([locks.bag.size, locks.layer.size]).toEqual([0, 0]);
+    expect((await desktop.land({ afresh: [{ slug: "owner/notes", grantee: 1 }] })).unremembered).toBeUndefined(); expect([...locks.bag.keys()]).toEqual([1, 2]);
+  });
+
+  test("a wiki that refuses silences no ending owed on another, and a share this device ended tells of no other device", async () => {
+    const locks = both(), desktop = device(locks, [line("ben"), line("cy", "", "diary")]), said: string[] = [];
+    await desktop.land(); desktop.at.refuses = "notes"; desktop.at.lines = [line("ben")];
+    await expect(desktop.land({ log: (one) => said.push(one) })).rejects.toThrow("seat-needs-a-hand"); expect(said.join("\n")).toContain("left the line for owner/diary");
+    desktop.at.refuses = ""; await desktop.land({ unshare: ["owner/notes", "owner/diary"] }); expect(ben(locks)).toEqual([undefined, undefined]);
+    expect((await desktop.land()).endedElsewhere, "the same line still stands").toBeUndefined();
+  });
+
   test("a guest another device ended leaves no ending owed once the file drops them, and a share that goes on elsewhere owes none", async () => {
     const locks = both(), desktop = device(locks, [line("ben")]);
     await desktop.land(); locks.bag.delete(1); locks.layer.delete(1); desktop.at.lines = [line("")];

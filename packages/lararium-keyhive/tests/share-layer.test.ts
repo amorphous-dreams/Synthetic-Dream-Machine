@@ -135,3 +135,16 @@ test("the desktop shares with a reader, and the laptop whose list never heard of
   const landed = await landSharedLayer({ slug: "recipes", handedAs: "recipes", url: desktop.own("recipes"), owner: { circle: desktop.circle, door: laptop.door }, guests: [] });
   expect(landed).toMatchObject({ removed: [], beside: [ben.circle.replace(/^0x/, "")] });
 });
+
+test("two devices each seat one guest: one device's ending refuses by name, for the guest reads on", async () => {
+  const desktop = await face(0x41), ben = await face(0x51);
+  await desktop.write("recipes", "soup");
+  const { locks } = await share(desktop, []), lock = locks[0]!, laptop = await besides(desktop, 0x61);
+  await laptop.hive.hear(await desktop.hive.eventsFor(laptop.hive.id));
+  await laptop.hive.meet(await ben.hive.card()); await ben.hive.meet(await laptop.hive.card()); await laptop.hive.hear(await ben.hive.eventsFor(ben.hive.id));
+  const who = ben.circle.replace(/^0x/, "");
+  await laptop.hive.seat(lock, who, "read"); await share(desktop, [guest(ben, "read")]);
+  await desktop.hive.hear(await laptop.hive.eventsFor(desktop.hive.id));
+  await expect(share(desktop, [], { ends: [who] })).rejects.toThrow(/seat-held-by-another/);
+  expect((await desktop.hive.seats(lock)).has(who)).toBe(true);
+});
