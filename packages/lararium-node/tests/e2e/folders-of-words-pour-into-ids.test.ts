@@ -7,6 +7,7 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { LARES_LARARIUM_FORGE_PLUGIN_URI } from "@lararium/mesh/lar-uris";
+import { ORACLE_SPREAD_PARAM, oracleShelfTitle } from "@lararium/mesh/oracle-cast";
 import { standTwoFaces, type TwoFaces } from "../support/two-faces.js";
 
 let two: TwoFaces;
@@ -69,4 +70,17 @@ test("the forge's folder pours into a wiki that carries the forge plugin, on a f
     if (stand === "first") { await two.standAgain(); await pour(0); }
   }
   expect(idFolders()).toEqual([]);
+});
+
+test("a cast asks the library by its word, and reads the shelf of the wiki that runs under an id", async () => {
+  lay("realms/library/wikis/library/Lamp.tid", "Lamp", "a reading lamp");
+  await two.refound(["ana", "ben"]);
+  await pour(0);
+  expect(await read(0, "lar://library/#Lamp")).toContain("a reading lamp");
+  // No baked pack knows this shelf, so a cast that never reached the library refuses its kind.
+  const shelf = oracleShelfTitle("probe").replace("lar:///", "lar://library/");
+  expect(await two.call({ title: shelf, text: "", fields: { method: "die", sides: "6" }, create: true }, "put")).toContain('"status":"done"');
+  const cast = { [ORACLE_SPREAD_PARAM]: "oracle/probe/d6", at: "2026-12-31T00:00:00.000Z", nonce: "one" };
+  expect(await two.place("oracle-cast", cast), "the terminal's own line").toContain('"decision":"put"');
+  expect(await two.call({ ...cast, nonce: "two" }, "lar:///library.oracle.speaks"), "the one call door").not.toContain("oracle-shelf");
 });

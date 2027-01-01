@@ -150,7 +150,7 @@ function wikiReader(things: readonly Named<Island>[], holds: (id: string) => Isl
 }
 
 /**
- * THE BOOK A READER HOLDS. `labels` binds petnames to spaces on this vessel (the forge's `forge` → `forge`). Where a `ring`
+ * THE BOOK A READER HOLDS. `labels` binds petnames to spaces on this vessel (`garden` → the id that wiki runs under). Where a `ring`
  * stands, each label's island takes the ring's group and the key the ring derives for its space; where none stands, the label
  * holds no key. `cabals` names shared islands (a CabalGroup holding a space), keyed by their own group, ring or no ring.
  */
@@ -192,8 +192,8 @@ export function islandBookOf(opts: {
  * THE BOOK RESTS AS RECORDS (the operator's catma: "if it CAN live in the wikis, it MUST live in the wikis"). Each label is one
  * record in the triad's own namespace, keyed by its owner and its slug (lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing:
  * the island book keys each space by (owner, slug)): `lar:///ha.ka.ba/lararium/islands/<owner>/<slug>`, carrying `petname` (the word
- * an authority speaks), `space` (the recipe a reader runs to reach it), `owner` and `slug`. The plugin ships the house's labels as
- * shadow records every wiki holds; a record authored in a wiki overrides its shadow or adds a space, and reads reachable at once,
+ * an authority speaks), `space` (the recipe a reader runs to reach it), `owner` and `slug`. The plugin ships one label,
+ * `worn/default`, as a shadow record every wiki holds; a record authored in a wiki overrides its shadow or adds a space, and reads reachable at once,
  * with no rebuild. A ring's PersonaGroup, a cabal's group and a handle join a label by its (owner, slug) key.
  */
 export const ISLAND_LABEL_PREFIX = "lar:///ha.ka.ba/lararium/islands/";
@@ -351,7 +351,7 @@ export interface RealmWord {
  * ring record the vessel laid (`ISLAND_RING_TITLE`); no ring, no key.
  *
  * A WIKI ANOTHER FACE HANDED OVER answers `<maker>-<word>` always, and the bare word where this reader made none of that word and one
- * maker alone handed one over. A shipped label that names the word itself (`forge`) then leads to it. Where two makers' wikis share
+ * maker alone handed one over. A label that names the word itself then leads to it. Where two makers' wikis share
  * the word and none stands of the reader's own, the bare word binds nothing and `choices` names both.
  */
 export function islandBookOfRecords(records: Iterable<Readonly<Record<string, unknown>>>, opts: {

@@ -64,12 +64,12 @@ export function markFolder(root: string, face: FolderFace, { id, word }: MarkedF
   // Bytes nobody can read stay for a person to weigh, so nothing writes over them.
   const held = card === undefined ? null : readMarks(root, card.relation), taken = held && markTaken(held, { id, word });
   if (card === undefined || !held || !taken) return id;
-  if (held.includes(taken)) return taken.word;
+  // This card's mark rests first, and every ask clears the earlier cards' marks: a stop between the two writes leaves the folder marked.
+  if (!held.includes(taken)) write(root, card.relation, [...held, taken]);
   for (const other of cards) {
     const theirs = other.relation === card.relation ? [] : markedFolders(root, other.relation);
     if (theirs.some((one) => one.word === taken.word)) write(root, other.relation, theirs.filter((one) => one.word !== taken.word));
   }
-  write(root, card.relation, [...held, taken]);
   return taken.word;
 }
 

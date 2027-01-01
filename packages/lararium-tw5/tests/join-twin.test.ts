@@ -10,6 +10,7 @@ import type { LarDoc } from "@lararium/mesh/base-doc";
 import { beginLayer, joinLayer } from "@lararium/mesh/begin-layer";
 import { getHeads, hasHeads } from "@lararium/mesh/automerge";
 import { layerFeeds } from "@lararium/mesh/layer-feed";
+import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { gatheredThing, joinByWord, oneSpaceOf } from "@lararium/mesh/gather-twins";
 import { retiredCanonEntry } from "../src/canon-home.js";
@@ -19,7 +20,7 @@ import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
 import { linksOf, nameThing, renameThing, walk, type PageToSave } from "@lararium/mesh/place-book";
 import { mintCircle, mintThing } from "@lararium/mesh/thing-id";
 import { wikiLayers } from "@lararium/mesh/layer-address";
-import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
+import { landRecords, movedFields, storedLarRecord } from "@lararium/mesh/stored-record";
 import { ownEntry, plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
@@ -190,4 +191,18 @@ test("RED: a camp the house gathered before it heard of the guest joins by the s
 test("RED: a word one camp wears has nothing to join, and neither has a word nobody wears", async () => {
   const { bookOf, both, home } = await camps(...TWO), own = (circle: string) => circle === home; await both();
   expect([joinByWord(bookOf(0), "camp", own), joinByWord(bookOf(0), "orchard", own)]).toEqual([{ refusal: "already-one" }, { refusal: "no-such-name" }]);
+});
+for (const where of ["its own older camp", "the gathered camp"] as const) test(`a page edited in ${where} while the other device deletes it: the words come back as a draft on both devices`, async () => {
+  const { at, ids, home, met, tend, both } = await camps(...TWO), third = gatheredThing(ids, home).id, page = "phone working", words = "written on the train"; await both();
+  const gathered = wikiLayers(name(), third).working, doc = await at[0]!.open(where === "the gathered camp" ? gathered : wikiLayers(name(), ids[0]!).working);
+  const was = ownEntry(doc.doc()!.tiddlers, page) as never;
+  await landRecords(await at[1]!.open(gathered), {}, [page]);
+  await landRecords(doc, {}, [], { [page]: movedFields(was, storedLarRecord(page, { text: words }, "test") as never) });
+  await met(); await tend(0); await tend(1); await met();
+  expect(at.map((one) => titles(one, third).includes(page)), "the delete stands").toEqual([false, false]);
+  for (const one of at) {
+    const store = new AutomergeDocStore(await one.open(gathered), "bag"), raised: string[] = [];
+    store.onParallelDrafts(({ drafts }) => { raised.push(...drafts.map(({ tiddler }) => String(tiddler["text"]))); }); store.surfaceLost();
+    expect(raised).toEqual([words]); store.dispose();
+  }
 });

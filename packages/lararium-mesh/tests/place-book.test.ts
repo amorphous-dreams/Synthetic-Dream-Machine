@@ -177,6 +177,17 @@ describe("two devices make one word apart", () => {
     const r = await root(); await make(r, "camp"); await make(r, "camp", { circle: bens }); expect(await settle(r)).toEqual([]); expect(ids(r, "camp")).toHaveLength(2);
   });
 });
+describe("one word, however a keyboard writes its accents", () => {
+  const composed = "k\u012bn\u0101", apart = composed.normalize("NFD");
+  test("either writing finds the one wiki, and CONTROL: the bare letters find none", async () => {
+    const r = await root(), id = await make(r, composed); expect(composed).not.toBe(apart);
+    for (const typed of [composed, apart, ` ${apart.toUpperCase()} `]) expect(ids(r, typed)).toEqual([id]);
+    expect(ids(r, "kina")).toEqual([]);
+  });
+  test("two devices that made it in the two writings gather them as one", async () => {
+    const r = await root(); await make(r, composed); await make(r, apart); expect(await settle(r)).toHaveLength(1); expect(ids(r, composed)).toHaveLength(1);
+  });
+});
 describe("one walk reads every book", () => {
   /** My book names a realm, the realm's book names a wiki; `held` says which books rest here, by the last id of a route. */
   const world = async () => {
