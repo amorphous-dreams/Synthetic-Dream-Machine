@@ -398,19 +398,27 @@ test("a device that begins a document before it hears of its circle carries its 
   expect([...laptop.faults, ...phone.faults]).toEqual([]);
 });
 
-/** One document of five changes rested over one vessel, then one byte of one resting piece altered and the vessel stood again. */
+/**
+ * A document of five changes, each resting as its own small piece, and the store that holds them. Repo folds older changes
+ * into one more piece at a change whose hash begins with a zero byte (one in 256), and a spoiled small piece then costs no
+ * word, so a document that met one gives way to the next.
+ */
+async function fiveSmallPieces(at: Vessel): Promise<{ made: DocHandle<Note>; store: string; pieces: Map<string, Uint8Array> }> {
+  for (;;) {
+    const made = await at.repo.create<Note>({ words: {} });
+    await at.repo.flush();
+    for (const key of ["a", "b", "c", "d"]) await write(at, made, key, key);
+    if (getAllChanges(made.doc()!).some((change) => decodeChange(change).hash.startsWith("00"))) continue;
+    const [store, pieces] = [...at.pieces].at(-1)!;
+    expect(pieces.size, "control: each change rests as its own piece").toBe(5);
+    return { made, store, pieces };
+  }
+}
+
+/** One document of five small pieces over one vessel, then one byte of one resting piece altered and the vessel stood again. */
 async function damaged(at: number): Promise<{ laptop: Vessel; url: AutomergeUrl; store: string; name: string; before: Map<string, Uint8Array> }> {
   const laptop = await new Vessel(95).stand();
-  const made = await laptop.repo.create<Note>({ words: {} });
-  await laptop.repo.flush();
-  for (const key of ["a", "b", "c", "d"]) await write(laptop, made, key, key);
-  // Repo folds older changes into one more piece at a change whose hash begins with a zero byte (one in 256); this asks for small pieces alone.
-  if (getAllChanges(made.doc()!).some((change) => decodeChange(change).hash.startsWith("00"))) {
-    await laptop.repo.shutdown(); await laptop.backend.close(); await laptop.hive.close();
-    return damaged(at);
-  }
-  const [[lock, pieces]] = [...laptop.pieces] as [[string, Map<string, Uint8Array>]];
-  expect(pieces.size, "control: each change rests as its own piece").toBe(5);
+  const { made, store: lock, pieces } = await fiveSmallPieces(laptop);
   await laptop.repo.shutdown(); await laptop.backend.close(); await laptop.hive.close();
   const [name, piece] = [...pieces][at]!, torn = Uint8Array.from(piece);
   torn[torn.length >> 1]! ^= 1;
@@ -434,11 +442,10 @@ test("one altered byte in a later piece spoils that piece alone: the document op
 
 test("a spoiled piece comes back whole from another device, and the words behind it enter with it", async () => {
   const { laptop, phone } = await household();
-  const made = await laptop.repo.create<Note>({ words: {} }), url = made.url;
-  for (const key of ["a", "b", "c", "d"]) await write(laptop, made, key, key);
+  const { made, store, pieces } = await fiveSmallPieces(laptop), url = made.url;
   const first = wire(laptop, phone); await first.open(); await first.settle();
   await reads(await phone.repo.find<Note>(url), { a: "a", b: "b", c: "c", d: "d" }); first.cut();
-  const [[store, pieces]] = [...laptop.pieces] as [[string, Map<string, Uint8Array>]], [name, whole] = [...pieces][3]!, torn = Uint8Array.from(whole);
+  const [name, whole] = [...pieces][3]!, torn = Uint8Array.from(whole);
   torn[torn.length >> 1]! ^= 1; pieces.set(name, torn);
   await laptop.stand();
   const doc = await laptop.repo.find<Note>(url);
