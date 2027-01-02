@@ -10,6 +10,7 @@
  */
 import { faceWho } from "@lararium/mesh/face-who";
 import { CROSS_FACE_READ_VERBS, CROSS_FACE_TARGET_VERBS } from "@lararium/mesh/cross-face-reach";
+import { isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { DAEMON_HAND_ONLY_CODES, LEAVE_FOR_FACE, VerbTable, type VerbFence } from "@lararium/tw5";
 import { bareId } from "./bare-id.js";
@@ -114,6 +115,13 @@ export function verbGate(house: GatedHouse): VerbFence {
         && (verb === "call" || verb === "wiki-carriers" || verb === "wiki-visited" || verb === LEAVE_FOR_FACE || FACE_LANE_VERBS.has(verb))
         && (key === mine
           || (siblings.has(key) && (context.invocation as { face?: unknown } | undefined)?.face !== undefined))) return;
+      // WHERE NO FACE STANDS MOUNTED, every verb of this table runs for the face that asks, so its bound session reaches them all. The
+      // place's own key reads a wiki the place holds, and nothing else.
+      if (worn === null && context.local === true && key !== undefined) {
+        if (siblings.has(key) && (context.invocation as { face?: unknown } | undefined)?.face !== undefined) return;
+        const at = (context.invocation.args as Record<string, unknown> | undefined)?.["recipe"];
+        if (CROSS_FACE_READ_VERBS.has(verb) && typeof at === "string" && isPlaceWiki(at)) return;
+      }
       // A LIT SIBLING WORDS AND READS ITS OWN VOTA: main's entries that issue and show a votum run as the session's face, over
       // that face's own proven plane and under its own atom. Where the fence reads the entry (a routed entry that addresses a
       // wiki or rides off the local channel), it clears for a sibling whose door stands (its planes mounted); an entry the fence

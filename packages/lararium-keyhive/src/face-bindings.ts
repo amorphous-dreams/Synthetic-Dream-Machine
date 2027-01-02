@@ -181,11 +181,12 @@ export function faceBindings(ports: FaceBindingPorts) {
     return !hiveDoor || !atom ? {} : canonHomeAt(ctx, atom.key, () => daemonAuth.faceAddressSecret);
   };
   /** Stand the worn face's meeting with its other devices (`wiki-meeting`); null where this island wears no face or its name rests elsewhere. */
-  const wornMeeting = async (ctx: BindingContext, catalog: DocHandle<LarDoc>, fault: (error: unknown) => void): Promise<(() => void) | null> => {
-    const { atom, personaGroupId: circle } = daemonAuth, { book } = wornCanonHome(ctx);
-    if (!atom || !circle || !book || !daemonAuth.faceAddressSecret) return null;
+  const meetingOf = async (ctx: BindingContext, who: DaemonAuth | JoinedFaceAuth, catalog: DocHandle<LarDoc>, fault: (error: unknown) => void): Promise<(() => void) | null> => {
+    const { atom, personaGroupId: circle, faceAddressSecret: secret } = who;
+    const book = who === daemonAuth ? wornCanonHome(ctx).book : atom ? canonHomeAt(ctx, atom.key, () => secret).book : undefined;
+    if (!atom || !circle || !book || !secret) return null;
     const door = await doorOf(atom.key);
-    const meeting = await standWikiMeeting({ catalog, book, home: homeOf(ctx, atom.key), door, circle, privateName: privateNameOf(() => daemonAuth.faceAddressSecret), fault });
+    const meeting = await standWikiMeeting({ catalog, book, home: homeOf(ctx, atom.key), door, circle, privateName: privateNameOf(() => secret), fault });
     void meeting.tend().catch(fault);
     return meeting.stop;
   };
@@ -688,7 +689,7 @@ export function faceBindings(ports: FaceBindingPorts) {
     for (const wikiId of [...boundTraces.keys()]) if (hatOfWikiId(wikiId) === hearthName(key)) wikiLeft(wikiId);
   };
   return {
-    mintedByHex, callingFace, wikisOfFace, bookOfLit, wordsOfFaces, slugAtFace, joinedOf, canonHomeAt, wornCanonHome, wornMeeting, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace, beginsCatalog,
+    mintedByHex, callingFace, wikisOfFace, bookOfLit, wordsOfFaces, slugAtFace, joinedOf, canonHomeAt, wornCanonHome, meetingOf, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace, beginsCatalog,
     announced, floorOf, slotDocsOf, ownSlotsOf, hatSlotsOf, seatWatchOf, standSeat, seatOver, resolveBinding, seatBinding, userIdsOf, signsAs, wikiLeft, faceLeft,
     /** An event that may have moved a seat, under one wiki or any. */
     seatsMoved: (slug?: string): void => { seatWatch?.moved(slug); },

@@ -39,7 +39,7 @@ import {
 } from "@lararium/tw5";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { offerBoardOver, standHouseReads, standJournalRead } from "./house-reads.js";
-import { lightAFace, movesASeat, standHouseVerbs, type AnsweredHouse } from "./house-verbs.js";
+import { lightAFace, movesASeat, standHouseVerbs, type AnsweredHouse, type HouseFaces } from "./house-verbs.js";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
 import { DAEMON_WIKI_SLUG, defaultWritableSlot, daemonFaceCanonBag, hatWikiId, isPlaceWiki, wikiBagUri, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { ACTION_VERBS } from "@lararium/mesh/residency-actions";
@@ -246,6 +246,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const lightRefused = new Map<string, string>();
   /** What ends with this island's stands: each watch a seat or a door opened. */
   const stops: Array<() => void> = [];
+  /** Hears each face that lights and leaves once the house's verbs stand. */
+  let houseFaces: HouseFaces | null = null;
   /** Every composed face's light has ended, lit or refused. */
   const facesSettled = async (): Promise<void> => { while (lighting.size > 0) await Promise.all([...lighting.values()]); };
   /** The light a composed face still runs, named by its handle index; undefined once it ended or where the composition names none. */
@@ -292,6 +294,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     litInputs.set(key, faceInputsDigest(face));
     // THE LIT SET: the sibling joins the faces a face-named wave may name, under its own handle index and relation.
     litSiblings.set(key, face);
+    houseFaces?.faceLit(face);
   };
   // THE BAGS A FACE COMES TO OWN AFTER THIS ISLAND STANDS: the ones its catalog names, and its own layers of each wiki bound here. The
   // worn face's join its own set (the place's, where no face sits), a hat's its own.
@@ -1205,7 +1208,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           await namedWikiEngines?.dropAll().catch((error: unknown) => console.warn(`[${verb}] a named wiki's engine closed with a fault: ${error instanceof Error ? error.message : String(error)}`));
         }
       };
-      standHouseVerbs(registry, {
+      houseFaces = standHouseVerbs(registry, {
         ctx, auth: daemonAuth, bindings, siblings: () => litSiblings, stands: (key) => litLives.has(key), facesSettled,
         kahuReach, slotNotices, bagTier, post: ctx.post, answered,
         left: (wikiId) => { bindings.wikiLeft(wikiId); },
@@ -1278,6 +1281,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             litSiblings.delete(key);
             hatBags.delete(key);
             bindings.faceLeft(key);
+            houseFaces?.faceLeft(key);
             if (dropped?.personaGroupId) vota.left(dropped.personaGroupId);
             // Its cross-face view closes with it: a shut face receives no visit, cached or fresh.
             if (typeof dropped?.handleIndex === "number") await dropVisitedWikis((held) => held.face === dropped.handleIndex).catch(() => {});
