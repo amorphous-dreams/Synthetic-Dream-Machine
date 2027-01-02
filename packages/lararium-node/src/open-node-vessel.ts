@@ -6185,6 +6185,11 @@ async function prepareNodeBootOn(
   // each hat keeps the drafts it holds. An act only the seated hat carries brings the seat to the pointer first (`seatWorn`).
   /** The face the pointer names where it stands beside the seat; null where the seated face wears. */
   let wornBesideAt: number | null = wornAtOpening?.handleIndex ?? null;
+  /** The face at `ordinal` as it stands lit here: its hat and the public key of its atom; null while it stands dark. */
+  const litHere = (ordinal: number): { readonly hat: LitHat; readonly key: string } | null => {
+    const at = faceLife.state(ordinal), hat = hats.all().find((one) => one.ordinal === ordinal);
+    return at.kind === "lit" && at.atomKey !== null && hat !== undefined ? { hat, key: bareFaceKey(at.atomKey) } : null;
+  };
   const wornOrdinal = (): number | null => wornBesideAt ?? mountFace;
   /** The atom key of a sibling whose actor reads lit and whose own place session stands. */
   const besideKey = (ordinal: number): string | null => {
@@ -6333,17 +6338,17 @@ async function prepareNodeBootOn(
     floorStanding: () => checkoutFloorStanding,
     get floorKey() { return floorKeyGrant; },
     backupDoor: {
-      mountFace: () => mountFace,
-      ownEdgeShadowed: async () => {
-        const fleetRoot = fleetRootOf(hats.worn());
-        if (!fleetRoot) return false;
+      lit: (face) => litHere(face) !== null,
+      ownEdgeShadowed: async (face) => {
+        const lit = litHere(face), fleetRoot = fleetRootOf(lit?.hat ?? null);
+        if (lit === null || !fleetRoot) return false;
         for (let tries = 0; tries < 3 && !shadowRing.fold(); tries++) {
           try { await shadowRing.refold(); } catch { return true; }
         }
-        const standing = shadowRing.deviceStanding(fleetRoot, wornAtomKey());
+        const standing = shadowRing.deviceStanding(fleetRoot, lit.key);
         return standing === "aside" || standing === "unknown";
       },
-      circle: async () => mountFace === null ? { lacks: "a worn face" } : faceCircleHere(repo, mountFace, wornAtomKey()),
+      circle: async (face) => { const lit = litHere(face); return lit === null ? { lacks: "a lit face" } : faceCircleHere(repo, face, lit.key); },
       kel: (prefix) => readLocalPersonaKelChain(repo, prefix),
     },
     residency, carriageRelay, nexusDial, bulb, emit, orchestration,

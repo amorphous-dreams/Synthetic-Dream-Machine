@@ -16,9 +16,9 @@
  * sets equal. No hand picks a record.
  *
  * ── WHAT A CUT REFUSES ──
- * The cut reads its vessel's own edge shadow ONCE, at its entry, and refuses under it before any record opens
+ * The cut reads its vessel's own edge in the face's fleet ONCE, at its entry, and refuses under a shadow before any record opens
  * (`own-edge-shadowed`). The cut then refuses, by name: a face this vessel holds no root for (`face-not-held`); a face the
- * standing vessel does not wear, since the hive of the worn face alone stands open (`face-not-worn`); a board
+ * standing vessel holds dark, since a dark face's hive stands shut (`face-dark`); a board
  * that holds no whole key history for the face (`key-history-unread`); a face whose address secret stands nowhere
  * here (`no-address-secret`), since its restore could derive no face catalog document; and a
  * vessel that lacks a part of the face's circle (`circle-unread`). A cut that refuses seals nothing and answers nothing but the name.
@@ -38,7 +38,7 @@ import { verifyPersonaKelFull, type PersonaKelEvent } from "@lararium/mesh/perso
 import type { FaceCircleRead } from "./face-circle-part.js";
 
 /** The names a cut refuses under (custody#/the-cut). */
-export const CUT_REFUSALS = ["face-not-held", "face-not-worn", "own-edge-shadowed", "key-history-unread", "circle-unread", "no-address-secret"] as const;
+export const CUT_REFUSALS = ["face-not-held", "face-dark", "own-edge-shadowed", "key-history-unread", "circle-unread", "no-address-secret"] as const;
 export type CutRefusal = (typeof CUT_REFUSALS)[number];
 
 /** A cut that refuses: nothing sealed, nothing answered but the name. */
@@ -47,14 +47,14 @@ export class BackupRefused extends Error {
   constructor(readonly reason: CutRefusal, message: string) { super(message); }
 }
 
-/** What the standing composition lends a bundle's cut. */
+/** What the standing composition lends a bundle's cut. Each question names its face: every lit face keeps its own keys, its own circle and its own list of devices. */
 export interface BackupDoor {
-  /** The face this composition wears, by handle-index: the one its island counts keys for. Null where no face stands lit. */
-  readonly mountFace: () => number | null;
-  /** This vessel's own reading of its edge on the mounted face's fleet: true under its own shadow. */
-  readonly ownEdgeShadowed: () => Promise<boolean>;
-  /** The worn face's circle for the backup (`face-circle-part`), or the name of the part this vessel lacks. */
-  readonly circle: () => Promise<FaceCircleRead | { readonly lacks: string }>;
+  /** Whether the face stands lit here, so its own hive stands open. */
+  readonly lit: (face: number) => boolean;
+  /** This vessel's own reading of its edge on the face's fleet: true under its own shadow there. */
+  readonly ownEdgeShadowed: (face: number) => Promise<boolean>;
+  /** The face's circle for the backup (`face-circle-part`), or the name of the part this vessel lacks. */
+  readonly circle: (face: number) => Promise<FaceCircleRead | { readonly lacks: string }>;
   /** The face's key event log as this vessel's board holds it, inception first; empty where the board holds none. */
   readonly kel: (prefix: string) => Promise<readonly PersonaKelEvent[]>;
 }
@@ -105,7 +105,7 @@ const EXTRACTORS: Readonly<Record<string, Extractor>> = {
   "anchors": async (line, parts, shore) => {
     const anchors = await shore.anchors(line.handleIndex);
     if (!anchors?.signerDid || !anchors.personaKelPrefix) {
-      throw new BackupRefused("face-not-worn", `the face at h${line.handleIndex} holds no anchors on this vessel: it never stood lit here, so nothing wears it`);
+      throw new BackupRefused("face-dark", `the face at h${line.handleIndex} holds no anchors on this vessel: it never stood lit here, so nothing wears it`);
     }
     parts.anchors = { signerDid: anchors.signerDid, personaKelPrefix: anchors.personaKelPrefix };
   },
@@ -169,18 +169,15 @@ export async function cutFaceBundle(args: { readonly face: number; readonly bund
  */
 export async function cutFaceBundleBody(args: { readonly face: number; readonly door: BackupDoor | null; readonly shore: CutShore }): Promise<FaceBundleBodyCut> {
   const { face, door, shore } = args;
-  // THE SHADOW, READ ONCE, AT THE ENTRY, and judged before any record opens: a vessel under its own shadow performs
-  // no key act, whatever face the cut names. A raise this vessel counts while the cut runs binds its next act.
-  const shadowed = door !== null && door.mountFace() !== null ? await door.ownEdgeShadowed() : false;
-  if (shadowed) throw new BackupRefused("own-edge-shadowed", "this vessel reads a shadow over its own edge: a cut hands keys beyond the holder, and a vessel under its own shadow performs no key act");
+  // THE SHADOW, READ ONCE, AT THE ENTRY, and judged before any record opens: a vessel under its own shadow in this face's fleet
+  // performs no key act for this face (kapae#/keys). A raise this vessel counts while the cut runs binds its next act.
+  const shadowed = door !== null && door.lit(face) ? await door.ownEdgeShadowed(face) : false;
+  if (shadowed) throw new BackupRefused("own-edge-shadowed", `the face at h${face} set this device aside: a cut hands keys beyond the holder, and a device under that shadow performs no key act for the face`);
 
   const line = await shore.line(face);
-  if (!line) throw new BackupRefused("face-not-held", `this vessel holds no root at h${face}: a bundle carries a face's root, and only a vessel that holds it cuts one`);
-  const worn = door?.mountFace() ?? null;
-  if (door === null || worn !== face) {
-    throw new BackupRefused("face-not-worn", worn === null
-      ? `this vessel's composition mounts no face, so no island counts keys for h${face}: mount it (\`lares wear ${face}\`) on a standing vessel, and cut`
-      : `this vessel's composition mounts h${worn}, so its island counts no key for h${face}: mount it (\`lares wear ${face}\`) on a standing vessel, and cut`);
+  if (!line) throw new BackupRefused("face-not-held", `this vessel reads no root at h${face}: either the face stands locked (\`lares wear ${face}\` opens it), or its root rests elsewhere, and only a vessel that holds it cuts one`);
+  if (door === null || !door.lit(face)) {
+    throw new BackupRefused("face-dark", `the face at h${face} stands dark on this vessel, so its keys and its circle stay shut: open it (\`lares wear ${face}\`), and cut`);
   }
 
   const parts: Parts = { names: {} };
@@ -198,7 +195,7 @@ export async function cutFaceBundleBody(args: { readonly face: number; readonly 
   }
 
   // THE CIRCLE rides whole or the cut refuses: a file without it could bring the root back and never the words.
-  const read = await door.circle();
+  const read = await door.circle(face);
   if ("lacks" in read) throw new BackupRefused("circle-unread", `this vessel holds no ${read.lacks} for h${face}, and a restore could not rejoin the face's circle without it. No backup got cut.`);
 
   const { circle, people } = read;

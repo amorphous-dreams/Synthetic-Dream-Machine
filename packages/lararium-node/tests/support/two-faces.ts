@@ -119,7 +119,7 @@ export async function standTwoFaces(): Promise<TwoFaces> {
       if (!wornOnce) return;
       // The second face gets worn once, as a founding by the runbook wears each one.
       await wear(1);
-      await vi.waitFor(() => { expect(vessel.composedOrdinals()).toEqual([0]); }, { timeout: 60_000 });
+      await vi.waitFor(() => { expect(vessel.composedOrdinals()).toContain(0); }, { timeout: 60_000 });
     };
     release = (await holdLarRoot(ROOT, () => foundIt())).release;
     const refound = async (order?: readonly string[], { wornOnce = true }: { readonly wornOnce?: boolean } = {}): Promise<void> => {
