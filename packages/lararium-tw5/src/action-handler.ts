@@ -467,6 +467,20 @@ export function makeBagAccess(opts: ActionHandlerOptions): BagAccess {
       const hit = cache.get(bag);
       if (hit !== undefined) return hit;
       let store: LarTiddlerStore | null = opts.composite.writableStoreForBag(bag);
+      // A wiki's instance slot (`wikis/<slug>/<kind>`) names one document per face: the one its island
+      // mounts answers ahead of any registry entry, which would name the same address for everybody.
+      if (!store && reach.slotDocUrl) {
+        const m = /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\/(draft|working|personal)$/.exec(bag);
+        if (m) {
+          const reason = (err: unknown): null => {
+            causes.set(bag, [...(causes.get(bag) ?? []), `slot: ${err instanceof Error ? err.message : String(err)}`]);
+            return null;
+          };
+          const url = await reach.slotDocUrl(m[1]!, m[2] as WikiSlotKind, { mint: false }).catch(reason);
+          const handle = url ? await findOrThrow(reach.repo, url, bag).catch(reason) : null;
+          store = handle ? new AutomergeDocStore(handle, bag) : null;
+        }
+      }
       // HOUSE CANON'S ONE DOCUMENT: its live document rests in the Kahu realm, named by the realm's bag entry. Where the vessel
       // names one, THAT document answers ahead of every registry plane (the document the keel mounts, the mirror projects, the
       // retire and the floor cut read), so a registry entry that names another document for the bag never takes a canon write.
@@ -498,20 +512,6 @@ export function makeBagAccess(opts: ActionHandlerOptions): BagAccess {
           store = handle ? new AutomergeDocStore(handle, bag) : null;
         } else if (answer) {
           store = answer.entry;
-        }
-      }
-      // A wiki's instance slot (`wikis/<slug>/<kind>`) — the doc THE ONE resolver names, the same
-      // doc its island mounts; reached by access, never mounted here.
-      if (!store && reach.slotDocUrl) {
-        const m = /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\/(draft|working|personal)$/.exec(bag);
-        if (m) {
-          const reason = (err: unknown): null => {
-            causes.set(bag, [...(causes.get(bag) ?? []), `slot: ${err instanceof Error ? err.message : String(err)}`]);
-            return null;
-          };
-          const url = await reach.slotDocUrl(m[1]!, m[2] as WikiSlotKind, { mint: false }).catch(reason);
-          const handle = url ? await findOrThrow(reach.repo, url, bag).catch(reason) : null;
-          store = handle ? new AutomergeDocStore(handle, bag) : null;
         }
       }
       cache.set(bag, store);

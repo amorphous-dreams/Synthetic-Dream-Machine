@@ -40,7 +40,7 @@ const manifest = (face: boolean) => ({
   daemonAuth: {
     placeVerifyingKey: "a".repeat(64),
     registerBags: [],
-    ...(face ? { personaGroupId: "ab".repeat(16) } : {}),
+    ...(face ? { personaGroupId: "ab".repeat(16), atom: { key: "b".repeat(64) }, handleIndex: 0 } : {}),
   },
 }) as never;
 
@@ -116,6 +116,14 @@ describe("the faceless floor refuses content verbs by name", () => {
     expect(registry.get("open-wiki"), "open-wiki burned").toBeUndefined();
   });
 
+  test("offer reads answer without a seated face", async () => {
+    const registry = wire(false);
+    for (const verb of ["offer-list", "offer-show"]) {
+      const answer = await registry.get(verb)!({}, verbCtx() as never);
+      expect(answer).toMatchObject({ ok: false, refusal: "offer-no-nexus" });
+    }
+  });
+
   test("a public `where` read runs at the floor without asking Keyhive", async () => {
     const registry = new VerbTable();
     const ctx = {
@@ -136,9 +144,10 @@ describe("the faceless floor refuses content verbs by name", () => {
 
   test("control — with a face, CREATE is the real reactor, not the floor's refusal", async () => {
     const registry = wire(true);
-    const err = await registry.get("CREATE")!({}, verbCtx()).catch((e: Error) => e);
+    const faced = { ...verbCtx(), local: true, presenter: "b".repeat(64) };
+    const err = await registry.get("CREATE")!({}, faced).catch((e: Error) => e);
     expect(String(err)).toMatch(/malformed args/);
     expect(String(err)).not.toMatch(FLOOR);
-    await expect(registry.get("init-wiki")!({}, verbCtx())).rejects.not.toThrow(FLOOR);
+    await expect(registry.get("init-wiki")!({}, faced)).rejects.not.toThrow(FLOOR);
   });
 });

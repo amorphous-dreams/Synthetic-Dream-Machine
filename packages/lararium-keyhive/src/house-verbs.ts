@@ -11,6 +11,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/house-verbs
  */
+import { faceAsks } from "./face-ask.js";
 import { idOfWord, sharesById, type MakerWords } from "./share-words.js";
 import {
   VERB_SURFACE, joinCanonChains, makeAddBagReactor, makeBagCensusReactor, makeCabalRealmReactors, makeCatalogAccessor,
@@ -151,16 +152,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): Hou
       return answer;
     }, HOUSE_VERBS[verb]);
   };
-  /** THE FACE THAT ASKS, never the worn one in its place: a key that names no face lit here refuses. A label of the vessel's own reads as the seat. */
-  const askerOf = (vctx: VerbContext): DaemonAuth | JoinedFaceAuth => {
-    const lit = callingFace(vctx), key = bareKey(vctx.presenter ?? "");
-    if (lit === null && /^[0-9a-f]{64}$/.test(key) && key !== bareKey(auth.placeVerifyingKey)) throw shut(vctx);
-    return lit ?? auth;
-  };
-  const shut = (vctx: VerbContext): VerbRefusal => new VerbRefusal("face-not-open", `face-not-open: ${vctx.invocation.action}: the face that asks stands shut here; nothing ran.`);
-  /** An act that needs a face runs for the one that asks; an ask that names none meets `atFloor`. */
-  const forAFace = (verb: HouseVerb, run: VerbReactor, atFloor: VerbReactor = lightAFace(verb)): VerbReactor =>
-    async (args, vctx) => (askerOf(vctx).atom ? run : atFloor)(args, vctx);
+  const { askerOf, forAFace, shut } = faceAsks(auth, callingFace, lightAFace);
   /** What keeps one lit face's catalog true, from its light until it leaves. */
   const tended = new Map<string, Array<() => void>>();
   ports.onStop(() => { for (const key of [...tended.keys()]) faceLeft(key); });
