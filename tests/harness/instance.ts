@@ -349,6 +349,11 @@ export function daemonWikiDir(root: string): string {
   return join(stagedFaceRoot(root), FACE_PLANES.wiki);
 }
 
+/** Where persona zero's own words in a house wiki project on disk, beside its daemon wiki: `<root>/faces/<pet name>/wikis/<slug>`. */
+export function faceWikiDir(root: string, slug: string): string {
+  return join(daemonWikiDir(root), "..", slug);
+}
+
 /**
  * Where a staged vessel's working layer of a wiki projects on disk when its canon stands under no canon source: the ONE
  * folder `<root>/realms/<realm pet name>/wikis/<slug>`, whichever seated writer wears (cabal-realm#/the-working-layer).
