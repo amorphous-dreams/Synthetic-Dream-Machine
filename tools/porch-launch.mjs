@@ -102,6 +102,16 @@ export async function lostRooms(house, { host = hostname(), probe } = {}) {
   return lost;
 }
 
+/** The rooms somebody lives in: the kernel holds the body or its witness. A room from another host reads as lived in, since nobody here can ask. */
+export async function livingRooms(house, { host = hostname(), probe } = {}) {
+  const parent=join(house,'realms','herm','lanai'), living=[];
+  for (const name of (await readdir(parent).catch(()=>[])).sort()) {
+    const at=await readFile(join(parent,name,ROOM_FILE),'utf8').then(JSON.parse).catch(()=>null);
+    if (Array.isArray(at?.owners) && at.owners.some(raw=>['lives','foreign'].includes(ownerStanding(String(raw),host,probe).state))) living.push(name);
+  }
+  return living;
+}
+
 /** Land one lost room's end on its stream, then burn it. `hands(room)` answers its `put`, `ah`, `standing` and `steps`. */
 export async function closeLostRoom(room, { put, ah = async () => {}, standing, steps, fs = ROOM_FS, keep }) {
   // A room whose end landed stands for its conversation alone: its stream keeps the end it has.
