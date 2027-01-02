@@ -16,7 +16,7 @@ uri-path  = "face.fleet.lands"
 
 ! face.fleet.lands ~ the face lands on the joining vessel
 
-`lares fleet join land <answer-file>` runs on the joining place with no vessel standing: it reads the answer under the root key its kept offer named, opens the sealed address secret, founds the face's device edge and lands the face. A record or secret this vessel holds otherwise refuses.
+`lares fleet join land <answer-file>` runs inside the joining vessel, standing and unlocked: it reads the answer under the root key its kept offer named, opens the sealed address secret, founds the face's device edge and lands the face. A record or secret this vessel holds otherwise refuses.
 
 <<~/ahu>>
 
@@ -47,7 +47,7 @@ uri-path  = "face.fleet.lands"
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`local` params=`who/hand ~ runs in this process on the joining vessel, no vessel standing; its keys mint and stay here`>>
+<<has entity=`gate` name=`local` params=`who/hand ~ runs inside the joining vessel, standing and unlocked; its keys mint and stay there`>>
 ```
 
 <<~/ahu>>
@@ -106,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NTQFnCDKWNPVM6HaktV7AouoDw0UxzN4mF_Z1s1MOjM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5r9bsXp7g3klbhl_U87I2WXcfS0tqL9YMkXbrp61vSg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -16,7 +16,7 @@ uri-path  = "face.fleet.requests"
 
 ! face.fleet.requests ~ the joining place mints its keys and asks
 
-`lares fleet join request <offer-file>` runs on the joining place with no vessel standing: its face-scoped keys mint here and stay here, and the join stands pending until its answer lands. It writes the request (`out=`) or prints it for the courier to carry back. Another pending join for the face refuses.
+`lares fleet join request <offer-file>` runs inside the joining vessel, standing and unlocked: its face-scoped keys mint here and stay here, and the join stands pending until its answer lands. It writes the request (`out=`) or prints it for the courier to carry back. Another pending join for the face refuses.
 
 <<~/ahu>>
 
@@ -48,7 +48,7 @@ uri-path  = "face.fleet.requests"
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`local` params=`who/hand ~ runs in this process on the joining vessel, no vessel standing; its keys mint and stay here`>>
+<<has entity=`gate` name=`local` params=`who/hand ~ runs inside the joining vessel, standing and unlocked; its keys mint and stay there`>>
 ```
 
 <<~/ahu>>
@@ -102,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3Fk0mAh11DdsNm_TslA4662rSbd701x7wEdad9yQuhc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GDde9tXyMDGta85BunhljEfm1V_6M7PFhNXx5r2bD3I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

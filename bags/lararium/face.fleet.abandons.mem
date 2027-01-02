@@ -43,7 +43,7 @@ uri-path  = "face.fleet.abandons"
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`local` params=`who/hand ~ runs in this process on the joining vessel, no vessel standing; its keys mint and stay here`>>
+<<has entity=`gate` name=`local` params=`who/hand ~ runs inside the joining vessel, standing and unlocked; its keys mint and stay there`>>
 ```
 
 <<~/ahu>>
@@ -95,6 +95,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;X-B6B7BOdMMqipMqGt6zrMTljTqXih4xzvEVoWFTb14`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PglG3QQmO98AmQ0yQS1u2ngYNmrxVBpYasakhAMoqOQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
