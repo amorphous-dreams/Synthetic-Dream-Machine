@@ -11,7 +11,7 @@ import { dirname, join, resolve } from "node:path";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { keyedShareEntry, parseShareFile, shareEntryOwnedBy, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
 import { daemonBagsDir, liveLay, mirrorFiles, TEMP_LAYER_DIR, type MirrorLaid, type MirrorWave } from "@lararium/node";
-import { liveFaces, mountFaceOf, type VesselFace } from "./vessel-faces.js";
+import { liveFaces, wornFaceOf, type VesselFace } from "./vessel-faces.js";
 import { LIVE_SHARE_DOORS, sharedWord } from "./share-doors.js";
 import { runVerb } from "./verb-call.js";
 import { submitIngest } from "./ingest-core.js";
@@ -69,7 +69,7 @@ export async function readHouseLag(doors: LagDoors = LIVE_LAG_DOORS): Promise<Ho
   const shareEntries = doors.shareEntries();
   let worn: { readonly lit: boolean; readonly key: string | null } | null = null, faces: ShareFace[] = [];
   try {
-    const held = await doors.faces(), m = mountFaceOf(held);
+    const held = await doors.faces(), m = wornFaceOf(held);
     faces = held.map((f) => ({ handleIndex: f.handleIndex, petname: f.petname, key: f.relation }));
     worn = { lit: m !== null, key: m?.relation ?? null };
   } catch { worn = null; }
