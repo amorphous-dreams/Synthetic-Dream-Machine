@@ -14,7 +14,7 @@ import { selvesRecordOf } from "@lararium/mesh/persona-selves";
 import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
 import { realmDocUrl } from "@lararium/mesh/realm-bag";
 import { hearthName } from "@lararium/mesh/hearth-roster";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { createConnection } from "node:net";
 import { Worker } from "node:worker_threads";
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
