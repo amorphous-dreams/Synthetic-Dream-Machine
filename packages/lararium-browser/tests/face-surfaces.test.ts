@@ -7,6 +7,7 @@
  *   FS3 one face's switch moves no other face's page.
  *   FS4 a port's grant reads the face whose page opened it: on another face's island it finds none.
  *   FS5 a vessel that wears no face serves its faceless session alone.
+ *   FS6 a press reaches the face it names, and the worn face where it names none; a face this tab lights not refuses by name.
  */
 import { describe, expect, test } from "vitest";
 import { hatOfMount, litHats } from "@lararium/mesh/lit-hat";
@@ -18,13 +19,26 @@ const hat = (group: string, ordinal: number, key: string) => ({
   atom: { key, sign: (() => { throw new Error("signs nothing here"); }) as never },
 });
 const A = "group-a", B = "group-b", B_KEY = `0x${"b7".repeat(32)}`, B_ISLAND = `${"b7".repeat(6)}@daemon`, B_NOTES = `${"b7".repeat(6)}@notes`;
+const PLACE = "ee".repeat(32);
 const two = () => {
   const hats = litHats();
   hats.stand(hat(A, 0, "a1".repeat(32))); hats.wear(A); hats.stand(hat(B, 1, B_KEY));
-  return { hats, islands: faceIslands({ hats, daemon: DAEMON }) };
+  return { hats, islands: faceIslands({ hats, daemon: DAEMON, place: PLACE }) };
 };
 
 describe("each lit face's page reaches its own island", () => {
+  test("FS6 a press reaches the face it names, and the worn one where it names none; a face this tab lights not refuses", () => {
+    const { hats, islands } = two();
+    expect([islands.pressedBy(B_KEY), islands.pressedBy("b7".repeat(32)), islands.pressedBy(`0x${"a1".repeat(32)}`)], "a named face").toEqual([B, B, A]);
+    for (const houseWord of [undefined, "", "vessel", "glass", PLACE, `0x${PLACE}`]) expect(islands.pressedBy(houseWord), String(houseWord)).toBe(A);
+    const stranger = "c5".repeat(32);
+    expect(() => islands.pressedBy(stranger)).toThrow(/^face-dark/);
+    hats.leave(B);
+    expect(() => islands.pressedBy(B_KEY), "a face that closed since").toThrow(/^face-dark/);
+    expect(() => faceIslands({ hats: litHats(), daemon: DAEMON, place: PLACE }).pressedBy(stranger), "nobody lit").toThrow(/^face-dark/);
+    expect(faceIslands({ hats: litHats(), daemon: DAEMON, place: PLACE }).pressedBy(undefined), "CONTROL: a faceless vessel's own press").toBeNull();
+  });
+
   test("FS1 `daemon` and a named wiki name each face's own, both ways — CONTROL: a wiki the place holds reads one way", () => {
     const { islands } = two();
     expect([islands.islandOf(A, DAEMON), islands.islandOf(B, DAEMON)]).toEqual([DAEMON, B_ISLAND]);
@@ -62,7 +76,7 @@ describe("each lit face's page reaches its own island", () => {
   });
 
   test("FS5 a vessel that wears no face serves its faceless session alone", () => {
-    const islands = faceIslands({ hats: litHats(), daemon: DAEMON });
+    const islands = faceIslands({ hats: litHats(), daemon: DAEMON, place: PLACE });
     expect([islands.stands(null), islands.stands(A), islands.islandOf(null, "herm"), islands.ownerOf(DAEMON)]).toEqual([true, false, "herm", null]);
   });
 });
