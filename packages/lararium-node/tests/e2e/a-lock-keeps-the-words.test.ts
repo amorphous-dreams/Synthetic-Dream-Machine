@@ -100,8 +100,8 @@ describe.skipIf(outside)(REAL_DISK ? "a lock on a really full tmpfs" : "a lock o
     expect(await put("lar://garden/#Last", "last words")).toMatchObject({ rested: false });
     const { whole, waits } = await two.vessel.closeFaces("a whole lock closes every face", { strict: true });
     expect(whole).toBe(true);
-    for (const word of ["garden", '"Last"', "ENOSPC"]) expect(waits).toContain(word);
-    expect(waits, "what Ana saved on the full disk landed by itself once the disk had room").not.toContain("Beside");
+    // "Beside" got refused while her face stood open, and she saved nothing in the orchard since: the lock names it beside "Last".
+    for (const word of ["garden", '"Last"', '"Beside"', "ENOSPC"]) expect(waits).toContain(word);
     await two.dropKey();
     await two.vessel.teardown();
     expect(hiveWaits().length).toBeGreaterThan(0);

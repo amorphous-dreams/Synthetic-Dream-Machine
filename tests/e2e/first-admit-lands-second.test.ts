@@ -92,14 +92,12 @@ describe("e2e/first-admit-lands-second", () => {
   });
 
   test("L2 RED: lock --face 1 never slides onto the pending h0, and a second unlock --all wears h1 again", async () => {
-    // THE OPERATOR'S OWN LOCK, through the CLI: it composes the vessel again, down to the floor, and where its line closes with the
-    // sovereign composition it leaves, it confirms by a fresh census and exits 0 (`lock-receipt`).
+    // THE OPERATOR'S OWN LOCK, through the CLI: it closes the one face, confirms by a fresh census and exits 0 (`lock-receipt`).
     const cliB = cliFor({ LAR_ROOT: joinee.rootB, LAR_PORT: String(joinee.portB) });
     const locked = await cliB(["vault", "lock", "face=1", "json=true"]);
     expect(locked.code, `${locked.stdout.slice(-800)}\n${locked.stderr.slice(-800)}`).toBe(0);
     expect(JSON.stringify(locked.json)).toContain('"locked":true');
-    // BETWEEN THE LOCK AND THE REOPEN: no composition stands for h1 (its key dropped), and no default mount stands on the pending h0;
-    // the vessel reads the floor.
+    // BETWEEN THE LOCK AND THE REOPEN: h1 stands dark (its key dropped), nobody is worn, and the pending h0 takes no place.
     let between: Record<string, unknown> | null = null;
     for (let look = 0; look < 120 && (between === null || between["standing"] === "recomposing"); look++) {
       between = await send({ op: "census" });
@@ -108,7 +106,7 @@ describe("e2e/first-admit-lands-second", () => {
     expect(between, B!.bootLog().slice(-2000)).not.toBeNull();
     expect(between?.["worn"], `h1's composition outlived its key: ${JSON.stringify(between)}`).toBeUndefined();
     expect(between?.["facesLit"] ?? [], JSON.stringify(between)).not.toContain(1);
-    expect(between?.["standing"], "the vessel composed again, off h1's sovereign standing").not.toBe(unlocked?.["standing"]);
+    expect(between?.["standing"], "h1 closes alone, and the house stands on with nobody lit").toBe("hearth");
     const again = await send({ op: "unlock", credentials: route, all: true });
     expect(again, JSON.stringify(again)).toMatchObject({ op: "unlock", held: true, wears: 1 });
     expect(again?.["refused"], `the composition refused: ${B!.bootLog().slice(-2000)}`).toBeUndefined();
