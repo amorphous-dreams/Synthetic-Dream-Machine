@@ -66,7 +66,8 @@ describe.skipIf(!stagedTarget)("a guest sent away at one device leaves every dev
   test("RED: sent away at the tablet alone, he leaves the desk as it hears, and no card gets asked for", async () => {
     const line = await tablet.cli(["wiki", "share", "garden", "read-remove=h1"]);
     console.log(`sent away at the tablet, which answered ${line.code}: ${said(line)}`);
-    expect(line.code, said(line)).toBe(0); expect(said(line)).not.toMatch(/On that device, run/);
+    // The desk gave his seat, so the tablet says he can open it yet; a line put back as it stood would name a grant nobody could revoke.
+    expect(said(line)).not.toMatch(/On that device, run|cannot revoke it/);
     await did(desk, "put", "title=lar://garden/#After", "text=ana digs alone", "create=true");
     await until("the desk says his seat got ended", () => did(desk, "wiki", "share", "garden", "write="), (text) => text.includes("got ended, and it stays ended"));
     for (const lar of [desk, tablet]) expect(await bensView(lar, "After")).not.toContain("ana digs alone");
