@@ -9,6 +9,7 @@
  *   P3  both make the wiki `garden` apart in one realm they share, a page each: one garden holds both pages, and P2 reads alike there
  *   P4  a person closes a draft on the page: it stays closed on both after the page loads again
  *   P5  a person claims a public name from the page, takes the claim down and puts it back, typing the face's card at each press
+ *   P6  the page stays open while the house locks and opens, and while it rests and wakes: words written meanwhile cross, and no page loads again
  *
  * ONE STEP NO PERSON CAN TAKE ON A PAGE YET: the join pane seats on no page, so the test calls the vessel port's own `joinOffer`
  * and `joinAnswer`, and the answer turns the tab.
@@ -23,6 +24,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "playwrig
 import { wikiTitle } from "../../../lararium-mesh/src/wiki-title.js";
 import { foundStagedHearth, openStaged, stageDir, stagedTarget, type CliResult, type LarInstance } from "../../../../tests/harness/instance.js";
 import { mintStagedNexusKey } from "../../../../tests/harness/vessel-key.js";
+import { unlockTestCustody } from "../../../../tests/harness/test-door.js";
 import { armTestCustody, blankPaper } from "../../../lararium-node/dist/probes/browser-test-custody.js";
 // @ts-expect-error — a plain module with no types of its own
 import { houseCardSeed } from "../../../../tools/test-ward-route.mjs";
@@ -31,6 +33,7 @@ import { pageRested } from "./page-rest.js";
 import { LIMIT, reportsWaits, until as seen } from "./walk-waits.js";
 
 const REPO = resolve(import.meta.dirname, "../../../.."), SLUG = "garden", REALM = "play";
+const SERVES_ITS_PAGE = { LAR_PRONAOS_WEB_ROOT: join(REPO, "packages/lararium-web/dist"), LAR_PRONAOS_ARTIFACT_RECORD: join(REPO, ".pronaos-build/pronaos-artifact.json") };
 type Tw = { $tw: any; lares: any };
 interface Layer { readonly layer: string; readonly word: "daemon" | typeof SLUG; readonly wiki: string; readonly at: (word: string) => string }
 const PRIVATE: Layer = { layer: "the private daemon layer", word: "daemon", wiki: "lar:///", at: (word) => `lar:///${word}` };
@@ -66,7 +69,7 @@ class Wire {
 
 describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apart, then meet", () => {
   const wire = new Wire(), lines: string[] = [], paper = blankPaper();
-  let node: LarInstance | undefined, browser: Browser | undefined, context: BrowserContext, page: Page, scratch = "", origin = "";
+  let node: LarInstance | undefined, first: LarInstance | undefined, woken: LarInstance | undefined, browser: Browser | undefined, context: BrowserContext, page: Page, scratch = "", origin = "";
 
   const until = <T,>(what: string, read: () => Promise<T>, settled: (it: T) => boolean): Promise<T> => seen(what, read, settled, lines);
 
@@ -143,8 +146,8 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
   beforeAll(async () => {
     scratch = mkdtempSync(join(stageDir(), "node-and-page-"));
     node = await openStaged({ tag: "node-and-page", found: async (cli, root) => { await foundStagedHearth(cli, root, "hearth"); await mintStagedNexusKey(root); },
-      daemonEnv: { LAR_PRONAOS_WEB_ROOT: join(REPO, "packages/lararium-web/dist"), LAR_PRONAOS_ARTIFACT_RECORD: join(REPO, ".pronaos-build/pronaos-artifact.json") } });
-    wire.to = node.port;
+      daemonEnv: SERVES_ITS_PAGE });
+    first = node; wire.to = node.port;
     origin = `localhost:${await wire.stand()}`;
     browser = await chromium.launch({ headless: true });
     context = reportsWaits(await browser.newContext({ viewport: { width: 1500, height: 1000 } }));
@@ -166,7 +169,7 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
   beforeEach(() => { wire.mend(); });
   afterAll(async () => {
     if (process.env["LAR_WALK_LOG"]) writeFileSync(process.env["LAR_WALK_LOG"], `${lines.join("\n")}\n=== node\n${node?.bootLog() ?? ""}`);
-    await browser?.close(); await wire.close(); await node?.stop();
+    await browser?.close(); await wire.close(); await woken?.stopDaemonOnly(); await first?.stop();
     if (scratch) rmSync(scratch, { recursive: true, force: true });
   });
 
@@ -267,5 +270,25 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
       expect((await meet(layer, `t.walk.word/after/${run}-page`, (at) => at.page !== null)).node.page).toBe("the page again");
       for (const which of ["page-deletes", "node-deletes"]) expect.soft({ node: await nodeReads(layer, `t.walk.word/${run}/${which}`), page: await pageReads(layer, `t.walk.word/${run}/${which}`) }, `${run}/${which} after the load`).toEqual({ node: closed, page: closed });
     }
+  });
+
+  test("P6: an open page outlives the house's lock and its rest, and words written meanwhile cross", async () => {
+    const loads = (): Promise<unknown> => page.evaluate(() => (window as unknown as { kept?: unknown }).kept);
+    await page.evaluate(() => { (window as unknown as { kept?: unknown }).kept = "since before the lock"; });
+    /** The page writes while the house answers nothing; the house opens, and each then hears the other. */
+    const overAn = async (away: string, leaves: () => Promise<void>, returns: () => Promise<void>): Promise<void> => {
+      await leaves();
+      await pageWrites("daemon", `lar:///t.walk.word/${away}/meanwhile`, "the page went on");
+      await returns();
+      expect((await meet(PRIVATE, `t.walk.word/${away}/meanwhile`, (at) => at.page !== null)).node.page, `${away}: the house hears the page`).toBe("the page went on");
+      await nodeWrites(PRIVATE.at(`t.walk.word/${away}/after`), "the house again", true);
+      expect((await meet(PRIVATE, `t.walk.word/${away}/after`, (at) => at.page !== null)).page.page, `${away}: the page hears the house`).toBe("the house again");
+    };
+    for (const turn of ["lock-one", "lock-two"]) {
+      const custody = async (act: "lock" | "unlock"): Promise<void> => { expect(unlockTestCustody(node!.root, act).code, act).toBe(0); };
+      await overAn(turn, () => custody("lock"), () => custody("unlock"));
+    }
+    await overAn("rest", () => node!.stopDaemonOnly(), async () => { node = woken = await openStaged({ tag: "node-and-page-wakes", root: first!.root, port: first!.port, found: async () => {}, daemonEnv: SERVES_ITS_PAGE }); });
+    expect(await loads(), "no page loaded again").toBe("since before the lock");
   });
 });
