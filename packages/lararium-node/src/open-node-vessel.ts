@@ -4445,8 +4445,8 @@ async function prepareNodeBootOn(
   // all bags there and writes-then-syncs, never reaching into a mounted wiki. Main
   // keeps only what rests on main itself: acts placed in a wiki's island, and residency
   // stats (a read of the main-resident manager).
-  /** Every standing wiki whose recipe grants a disk mirror. */
-  const mirroredWikis = (): string[] => (vmManager?.inspect() ?? []).map(({ wikiId }) => wikiId).filter((wikiId) => (vmManager.mirrorBagsOf(wikiId) ?? []).length > 0);
+  /** Every standing wiki whose recipe grants a disk mirror. One that rests answers nothing, so it stays out: opened again, it writes what it owes. One that failed stays named, since nobody heard its last words. */
+  const mirroredWikis = (): string[] => (vmManager?.inspect() ?? []).filter(({ temperature, failed }) => temperature === "wela" || failed !== undefined).map(({ wikiId }) => wikiId).filter((wikiId) => (vmManager.mirrorBagsOf(wikiId) ?? []).length > 0);
   const wireVerbs: VesselOrchestration<VesselIslandPool>["wireVerbs"] = (registry, assembly) => {
     seedVesselDefaults(registry);
     // THE SHORE'S ROSTER: every island that mounts a disk shore, so a count over the shore asks them all. The daemon island
@@ -5189,7 +5189,9 @@ async function prepareNodeBootOn(
     }
     for (const wikiId of mirroredWikis().filter((id) => only?.(id) ?? true)) {
       const wikiShore = (args: Record<string, unknown>) => vmManager.placeWikiVerb(wikiId, { verb: "shore", args, requestedBy });
-      asks.push({ island: `wiki:${wikiId}`, heads: () => wikiShore({ op: "heads" }), ask: (holds) => wikiShore({ op: "flush", holds, leaving: leaving === "all" || (leaving === "hat" && hatOfWikiId(wikiId) === null && !isHermWiki(wikiId)) }) });
+      asks.push({ island: `wiki:${wikiId}`, heads: () => wikiShore({ op: "heads" }), ask: (holds) => wikiShore({ op: "flush", holds, leaving: leaving === "all" || (leaving === "hat" && hatOfWikiId(wikiId) === null && !isHermWiki(wikiId)) })
+        // A wiki that went to rest while the flush asked stays out, as one that rested before it does.
+        .catch(async (cause: unknown) => { if (await vmManager.rests(wikiId)) return { ok: false, refusal: "wiki-rests", why: "it rests; a read opens it" }; throw cause; }) });
     }
     return flushEveryShore(asks);
   };

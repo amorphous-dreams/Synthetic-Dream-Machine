@@ -336,7 +336,7 @@ export const settledIn = (reading: ShoreFlushReading): readonly SettledMark[] =>
 
 /**
  * ASK EVERY ISLAND THAT MOUNTS A DISK SHORE TO FLUSH, each on its own road, side by side. An island that mounts no projection
- * (`no-disk-shore`) drops out of the reading; one that refuses, throws or answers a shape this reader cannot read reads
+ * (`no-disk-shore`), or that went to rest meanwhile (`wiki-rests`), drops out of the reading; one that refuses, throws or answers a shape this reader cannot read reads
  * `answered: false`, by name, and never as written. NO CLOCK DECIDES ABSENCE: each island's part ends on its own answer or on
  * the refusal its ask road names (its exit, fault, teardown or a fallen engine); an island still working keeps the flush
  * waiting. Nothing here throws.
@@ -356,7 +356,7 @@ export async function flushEveryShore(asks: readonly ShoreIslandAsk[], say: (lin
       const answer = await ask(holds);
       const o = (answer ?? {}) as Record<string, unknown>;
       if (o["ok"] === false) {
-        if (o["refusal"] === "no-disk-shore") return null;
+        if (o["refusal"] === "no-disk-shore" || o["refusal"] === "wiki-rests") return null;
         return { island, answered: false, why: typeof o["why"] === "string" ? o["why"] : "refused, naming no reason", ...(typeof o["refusal"] === "string" ? { refusal: o["refusal"] } : {}) };
       }
       if (!Array.isArray(o["written"]) || !Array.isArray(o["unwritten"]) || typeof o["fileWrites"] !== "number") {

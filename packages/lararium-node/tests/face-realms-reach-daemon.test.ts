@@ -82,11 +82,13 @@ describe("a copy between two shared books leaves every pet name of this house be
   test("the worn face's name and a shut face's drop, an author's credit travels, and a rename reads true at the next copy", async () => {
     writeFaceLabel({ relation: WORN, petname: "mara", handleIndex: 0 }, root);
     writeFaceLabel({ relation: DARK, petname: "quiet", handleIndex: 2 }, root);
-    const a = await standFoundedIsland(teardown), { composite } = a.ctx as { composite: CompositeStore };
+    const a = await standFoundedIsland(teardown), { composite, repo: islandRepo, catalogUrl } = a.ctx as { composite: CompositeStore; repo: typeof a.vesselRepo; catalogUrl: string };
     const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, handleIndex: 0, faceRelation: WORN } } as never, { faceRealms: houseFaceRealms, dyadReading: () => "clear", hivePort: await foundedHivePort() } as never);
     await opts.verifierFactory!(a.ctx);
     for (const bagId of [FROM, TO]) {
-      const store = new AutomergeDocStore(await a.vesselRepo.create<LarDoc>(emptyLarDoc()), bagId);
+      const doc = await a.vesselRepo.create<LarDoc>(emptyLarDoc()), store = new AutomergeDocStore(await islandRepo.find<LarDoc>(doc.url), bagId);
+      // An act reaches a bag by the list its island holds, whatever stands mounted.
+      (await islandRepo.find<LarDoc>(catalogUrl as never)).change((list) => { (list.tiddlers as Record<string, unknown>)[bagId] = { tiddler: { title: bagId, text: doc.url } }; });
       composite.addLayer({ bagId, store, writable: true }); store.markSyncComplete();
     }
     const registry = new VerbTable();

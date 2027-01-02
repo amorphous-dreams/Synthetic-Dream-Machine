@@ -30,6 +30,7 @@ export const heavy = [
   "tests/a-face-leaves-a-silent-house.test.ts",
   "tests/face-labels-kept.test.ts", // stands a nested island
   "tests/nexus-home.test.ts", // binds a listener
+  "tests/a-refused-call-hangs-up.test.ts", // binds a listener
   "tests/a-forged-register-entry.test.ts", // binds a listener
   "tests/one-gate-two-faces.test.ts", // binds a listener
   // stands a nested island to read its heap from the main thread (the engine meter's per-island reading)

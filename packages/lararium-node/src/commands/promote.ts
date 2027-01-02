@@ -29,12 +29,13 @@ export async function runPromoteVerb(opts: {
   /** The face's ward route for this act: a herm commit and a kāpae-lower sign under it alone (seat-harness#/the-ward). */
   ward?: WardCredential;
 }): Promise<Record<string, unknown>> {
+  const said = promoteWikiOf(opts.args);   // a word this act never takes refuses before anything reads
   // The fold alone: the co-sign gate loads the intents plane at the act, and a one-device face lowers without one.
   let loaded: FaceFold;
   try { loaded = await loadFaceFold(opts.repo, opts.catalogUrl, { index: opts.face }); }
   catch (e) { if (e instanceof IntentRefused) throw new PromoteRefused("face-log-unreadable", e.message); throw e; }
   const { group, index, face, personaPlane, signer } = loaded;
-  const said = promoteWikiOf(opts.args), wiki = await opts.wikiNamed?.(said, index) ?? said;
+  const wiki = await opts.wikiNamed?.(said, index) ?? said;
   if (!personaPlane) throw new PromoteRefused("face-log-unreadable", "the catalog names no persona plane for the face");
   const projection = face.project(faceRecordsOf([personaPlane.doc()], group), group);
   if (!projection.founded || projection.fork) throw new PromoteRefused("face-log-unreadable", "the face's signed log does not fold");

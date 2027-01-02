@@ -220,7 +220,7 @@ describe("the herm stands, each face runs in its own place, and no act takes one
       }
       return held;
     };
-    const turns = await walk("by-turns", [0, 1, 0, 1, 0, 1]), runs = await walk("in-a-row", [1, 1, 1, 0, 0, 0]);
+    const turns = await walk("by-turns", [0, 1, 0, 1, 0, 1]), runs = await walk("one-after-one", [1, 1, 1, 0, 0, 0]);
     expect(turns).toEqual(runs);
     expect(turns.every((one) => one.endsWith("true")), turns.join(" ")).toBe(true);
   });

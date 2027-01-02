@@ -210,6 +210,8 @@ const grantDocsOf = (grants: Partial<IslandGrants>, named = false): string[] =>
 
 interface ColdSlot {
   temperature: "anu";
+  /** Why this wiki ended before it answered its own close. Absent, it rests: its close answered, and the house holds its words. A file it still owed gets written once it opens again. */
+  failed?: string;
   wikiId:      string;
 }
 
@@ -911,7 +913,7 @@ export class VesselIslandPoolCore {
    */
   private _placeable(key: string, session: PlacingSession | undefined): IslandSlot | string {
     const slot = this._slots.get(key);
-    if (!slot || slot.temperature === "anu") return "no live island";
+    if (!slot || slot.temperature === "anu") return slot?.failed === undefined ? "no live island" : `no live island (it ended before its close answered: ${slot.failed})`;
     if (slot.closing) return "the island tears down";
     const parts = slot.surface?.parts ?? null;
     if (parts === null) return session === undefined ? slot : "no session holds this island";
@@ -1331,7 +1333,7 @@ export class VesselIslandPoolCore {
     workerSlot.worker.terminate();
     // A session's island never cools for a later reference to wake: its lease drops with it.
     if (workerSlot.surface) this._slots.delete(wikiId);
-    else this._slots.set(wikiId, { temperature: "anu", wikiId });
+    else this._slots.set(wikiId, { temperature: "anu", wikiId, ...(acked ? {} : { failed: "its close went unanswered" }) });
     // Every call still parked on this island rejects by name: no caller waits out a lease that dropped.
     for (const [requestId, pending] of [...this._pendingWikiVerbs]) {
       if (pending.key !== wikiId) continue;
@@ -1561,12 +1563,19 @@ export class VesselIslandPoolCore {
   /** The islands OUTSIDE any session, for the residency collector and a status read. A session's island
    *  never appears: a list of surface keys would name which sessions, and which faces, one vessel wears
    *  together, and the owner keeps no such roster. `stats()` counts them and names none. */
-  inspect(): Array<{ wikiId: string; temperature: ResidencyTemperature; pinned: boolean }> {
+  inspect(): Array<{ wikiId: string; temperature: ResidencyTemperature; pinned: boolean; failed?: string }> {
     return [...this._slots.values()].filter((s) => s.temperature === "anu" || !s.surface).map((s) =>
       s.temperature === "wela"
         ? { wikiId: s.wikiId, temperature: s.temperature, pinned: s.pinned }
-        : { wikiId: s.wikiId, temperature: s.temperature, pinned: false },
+        : { wikiId: s.wikiId, temperature: s.temperature, pinned: false, ...(s.failed === undefined ? {} : { failed: s.failed }) },
     );
+  }
+
+  /** Whether the wiki rests: it went down and answered its close, so the house holds its words. A close under way answers once it ends. */
+  async rests(wikiId: string): Promise<boolean> {
+    await this._ending.get(wikiId);
+    const slot = this._slots.get(wikiId);
+    return slot?.temperature === "anu" && slot.failed === undefined;
   }
 
   get size(): number { return this._slots.size; }
@@ -1776,7 +1785,7 @@ export class VesselIslandPoolCore {
       this._releasePorts(wikiId);
       this._tellPortsGone(wikiId, "island-failed");
       // A dead island answers nothing, so the wiki reads cold and its next reference mounts it.
-      if (!surface && !this._activating.has(wikiId)) this._slots.set(wikiId, { temperature: "anu", wikiId });
+      if (!surface && !this._activating.has(wikiId)) this._slots.set(wikiId, { temperature: "anu", wikiId, failed: why });
     });
     worker.onError((err) => {
       if (serves()) {

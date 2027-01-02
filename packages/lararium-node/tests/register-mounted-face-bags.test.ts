@@ -34,13 +34,15 @@ import { testFaceCard } from "./support/test-face-card.js";
 const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 const capture = vi.hoisted(() => ({
   registerBags: [] as string[][],
+  faces: [] as Array<ReadonlyArray<{ readonly personaGroupId: string; readonly registerBags: readonly string[] }>>,
 }));
 
 vi.mock("../src/open-daemon-vm.js", () => ({
-  openDaemonVm: async (opts: { daemonAuth?: { registerBags?: string[] } }) => {
+  openDaemonVm: async (opts: { daemonAuth?: { registerBags?: string[]; joinedFaces?: Array<{ personaGroupId: string; registerBags: string[] }> } }) => {
     const bags = opts.daemonAuth?.registerBags;
     if (!bags) throw new Error("capture-register-bags: daemonAuth.registerBags missing");
     capture.registerBags.push([...bags]);
+    capture.faces.push(opts.daemonAuth?.joinedFaces ?? []);
     throw new Error("capture-register-bags");
   },
 }));
@@ -135,11 +137,16 @@ function facePlaneBags(personaGroupId: string): string[] {
   return [plane.persona, plane.identities, plane.sessions];
 }
 
-function assertOneFaceShape(registerBags: readonly string[], groupA: string): void {
-  const set = new Set(registerBags);
-  const faceA = facePlaneBags(groupA);
-  for (const bag of [...GROUND, ...faceA]) {
-    expect(set.has(bag), `expected registerBags to include ${bag}`).toBe(true);
+/** The house's own set names its ground alone, and no bag of any face. Each face that stands open brings its own bags, and nobody else's. */
+function assertHouseGroundAlone(registerBags: readonly string[], ...groups: readonly string[]): void {
+  expect(registerBags).toEqual(expect.arrayContaining([...GROUND]));
+  for (const bag of groups.flatMap(facePlaneBags)) expect(registerBags, `the open names ${bag}, a face's own`).not.toContain(bag);
+  const open = capture.faces.at(-1)!;
+  expect(open.length, "a face stands open, so its own set gets read").toBeGreaterThan(0);
+  for (const face of open) {
+    const own = personaScopedBagIds(face.personaGroupId);
+    expect(face.registerBags).toEqual(expect.arrayContaining([own.persona, own.intents]));
+    for (const bag of groups.filter((group) => group !== face.personaGroupId).flatMap(facePlaneBags)) expect(face.registerBags).not.toContain(bag);
   }
 }
 
@@ -147,8 +154,8 @@ afterAll(() => {
   for (const root of roots) rmSync(root, { recursive: true, force: true });
 });
 
-describe("registerBags at node open names only the mounted face", () => {
-  test("CONTROL: one-face vessel registers vessel ground + mounted face bags (plus wiki bags)", async () => {
+describe("registerBags at node open names the house's own ground, and no face's", () => {
+  test("a house of one face opens on its ground alone", async () => {
     const { root, genesisDir } = scratchRoot();
     await withScratchRoot(root, async () => {
       await foundDirect({ storageDir: larDataDir(), genesisDir });
@@ -156,11 +163,11 @@ describe("registerBags at node open names only the mounted face", () => {
       const faceA = await foundFace({ storageDir: larDataDir(), genesisDir });
 
       const bags = await captureRegisterBags(root);
-      assertOneFaceShape(bags, faceA.personaGroupId);
+      assertHouseGroundAlone(bags, faceA.personaGroupId);
     });
   });
 
-  test("RED: two-face vessel still registers B's bags even when A is mounted", async () => {
+  test("a house of two faces names neither's bags, whichever one a person chose", async () => {
     const { root, genesisDir } = scratchRoot();
     await withScratchRoot(root, async () => {
       await foundDirect({ storageDir: larDataDir(), genesisDir });
@@ -182,11 +189,7 @@ describe("registerBags at node open names only the mounted face", () => {
 
       setMountedFace(0);                         // the unlock names the face the composition mounts: A
       const bags = await captureRegisterBags(root);
-      assertOneFaceShape(bags, faceA.personaGroupId);
-      const set = new Set(bags);
-      for (const bag of facePlaneBags(founderB.groupB)) {
-        expect(set.has(bag), `RED witness: current source still includes non-mounted face bag ${bag}`).toBe(false);
-      }
+      assertHouseGroundAlone(bags, faceA.personaGroupId, founderB.groupB);
     });
   });
 });

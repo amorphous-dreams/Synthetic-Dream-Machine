@@ -247,6 +247,28 @@ describe("a spec that moves reaches the wiki", () => {
     expect([await again, w.islands[1]!.grants["personalUrl"]]).toEqual(["remounted", "automerge:personal"]);
   });
 
+  test("a wiki at rest and one that failed read apart: the first answered its close, the second names why nobody heard it", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const v = stand();
+    await v.pool.mountWiki(WIKI, OLD);
+    expect(await v.pool.rests(WIKI), "it stands").toBe(false);
+    v.held.add("teardown");
+    const closes = v.pool.unmountWiki(WIKI);
+    await turns();
+    const rests = v.pool.rests(WIKI);
+    v.islands[0]!.answer("teardown");
+    await closes;
+    expect(await rests, "a close under way answers once it ends").toBe(true);
+    expect(v.pool.inspect()).toEqual([{ wikiId: WIKI, temperature: "anu", pinned: false }]);
+
+    const w = stand();
+    await w.pool.mountWiki(WIKI, OLD);
+    w.islands[0]!.exit();
+    expect(await w.pool.rests(WIKI)).toBe(false);
+    expect(w.pool.inspect()).toEqual([{ wikiId: WIKI, temperature: "anu", pinned: false, failed: expect.any(String) }]);
+    await expect(w.pool.placeWikiVerb(WIKI, VERB)).rejects.toThrow(/it ended before its close answered/);
+  });
+
   test("a call lost with its island says whether anything may stand changed, a write unless it named itself a read, and the next one wakes a new island", async () => {
     const v = stand({ held: ["wiki:place-verb"] });
     await v.pool.mountWiki(WIKI, OLD);

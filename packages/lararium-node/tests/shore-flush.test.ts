@@ -128,6 +128,7 @@ describe("the shore's flush", () => {
     const reading = await flushEveryShore([
       { island: "daemon", ask: async () => answered },
       { island: "wiki:home", ask: async () => ({ ok: false, refusal: "no-disk-shore", why: "this island mounts no disk projection" }) },
+      { island: "wiki:resting", ask: async () => ({ ok: false, refusal: "wiki-rests", why: "it rests; a read opens it" }) },
       { island: "wiki:notes", ask: async () => ({ ok: false, refusal: "engine-terminated", why: "the engine stopped" }) },
       { island: "wiki:thrown", ask: async () => { throw Object.assign(new Error("the island went away"), { reason: "island-gone" }); } },
     ]);

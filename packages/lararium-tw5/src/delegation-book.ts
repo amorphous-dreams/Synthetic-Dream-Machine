@@ -35,10 +35,12 @@ export function makeDelegationBook(post: Post): DelegationBook {
         if (signal?.aborted) { reject(new Error(`delegation abandoned before it posted: ${invocation.action}`)); return; }
         // One id holds one resolver: a second ask beside a standing one would leave the first waiting on nothing.
         if (pending.has(id)) { reject(new VerbRefusal("delegation-standing", `delegation-standing: ${invocation.action} asks the house while another ask of this same call (${id}) still waits; ask them one after the other`)); return; }
-        pending.set(id, { resolve, reject });
-        signal?.addEventListener("abort", () => {
-          if (pending.delete(id)) reject(new Error(`delegation abandoned: ${invocation.action} (${id})`));
-        }, { once: true });
+        // One call may ask under its one id again once its first ask answered, as a watch does when its wiki moves. So each ask takes
+        // its own leaving with it: a leaving that outlived its answer would drop the next ask's entry, and nobody could end that one.
+        const leave = (): void => { if (pending.delete(id)) reject(new Error(`delegation abandoned: ${invocation.action} (${id})`)); };
+        const settles = <T>(then: (value: T) => void) => (value: T): void => { signal?.removeEventListener("abort", leave); then(value); };
+        pending.set(id, { resolve: settles(resolve), reject: settles(reject) });
+        signal?.addEventListener("abort", leave, { once: true });
         try { post(mkDaemonDelegateVerb({
           requestId:   id,
           verb:        invocation.action,
@@ -47,7 +49,7 @@ export function makeDelegationBook(post: Post): DelegationBook {
           ...(invocation.targets?.length ? { targets: [...invocation.targets] } : {}),
           ...(invocation.batchMode       ? { batchMode: String(invocation.batchMode) } : {}),
           ...beside,
-        })); } catch (error) { pending.delete(id); reject(error instanceof Error ? error : new Error(String(error))); }   // a post that throws leaves no entry
+        })); } catch (error) { pending.delete(id); settles(reject)(error instanceof Error ? error : new Error(String(error))); }   // a post that throws leaves no entry
       });
     },
     answer(requestId, answer) {
