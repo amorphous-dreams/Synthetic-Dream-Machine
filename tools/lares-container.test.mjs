@@ -104,6 +104,8 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       `case " $* " in *" stop "*) took=''; for a in "$@"; do if [ -n "$took" ]; then [ "$a" != "\${FAKE_STOP_FAILS:-}" ] || exit 1; : > "$CALL_LOG.stopped.$a"; fi; [ "$a" != stop ] || took=1; done;; esac\n` +
       // A same-image restart marks the run: a census after it answers FAKE_CENSUS_AFTER_RESTART where a test names one (a hung vessel that answers again).
       `case " $* " in *" restart lares"*) : > "$CALL_LOG.restarted";; esac\n` +
+      // A VESSEL THAT LEAVES BETWEEN TWO LOOKS: the services named it, and the ask for its id finds it gone.
+      `case " $* " in *" ps -q --status running lares "*) [ -z "\${FAKE_LEAVES_BETWEEN:-}" ] || { : > "$CALL_LOG.stopped.lares"; exit 0; };; esac\n` +
       `case " $* " in *" ps -q --status running lares "*) printf '%s' "\${FAKE_RUNNING_ID:-}"; exit "\${FAKE_PS_RC:-0}";; esac\n` +
       `case " $* " in *" ps -q --status paused lares "*) printf '%s' "\${FAKE_PAUSED_ID:-}"; exit "\${FAKE_PS_RC:-0}";; esac\n` +
       `case " $* " in *" ps -q --status restarting lares "*) printf '%s' "\${FAKE_RESTARTING_ID:-}"; exit "\${FAKE_PS_RC:-0}";; esac\n` +
@@ -3840,5 +3842,12 @@ for (const shard of PS1_SHARDS) {
     assert.equal(paused.status, 1, paused.stderr);
     assert.match(paused.stderr, /the vessel still stands: it reads paused or restarting[^\n]*unpause lares/);
     assert.deepEqual(stops(paused.calls), [], paused.calls);
+  });
+
+  test("sh: a vessel that leaves between two looks counts as gone, and rite down goes on to rest the house", async () => {
+    const r = await rest(UP, { FAKE_LEAVES_BETWEEN: "1" });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stderr, RESTS);
+    assert.ok(r.calls.includes("stop pulama"), r.calls);
   });
 }
