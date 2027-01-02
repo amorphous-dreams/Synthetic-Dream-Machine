@@ -95,7 +95,6 @@ import {
   LARARIUM_DOC_URI,
   CROSSROADS_DOC_URI,
   DAEMON_BAG_ID,
-  BAG_IDS,
   islandEventPlaced,
   noiAsk,
   NOI_LISTENABLES,
@@ -131,7 +130,6 @@ import {
   faceCatalogUrlOf,
 } from "@lararium/mesh/catalog-view";
 import { expectWornCatalog, type WornCatalog } from "@lararium/mesh/worn-catalog";
-import { personaSiblingBagIds } from "@lararium/mesh/persona-scope";
 import { coupleMesh } from "@lararium/mesh/mesh-couple";
 import { crystallize } from "@lararium/mesh/crystallization";
 import { nexusIdentity, nexusScopeOrThrow, nexusIslandsBelow, type NexusIdentityAt } from "@lararium/mesh/nexus-identity";
@@ -357,7 +355,7 @@ import { readFaceMount } from "./worn-mount.js";
 import { openDaemonVm }                    from "./open-daemon-vm.js";
 import { standDaemonIsland }               from "./daemon-island-reopen.js";
 import { repoPersonaSelvesPlane }          from "./persona-selves-plane.js";
-import { makeSeatSettler, type SeatDutiesAnswer } from "./seat-settle.js";
+import { makeSeatSettler, type SeatDutiesAnswer, type SeatSettler } from "./seat-settle.js";
 import { islandAsk } from "./daemon-island-ask.js";
 import { askHeldWords, wordsLeftWaiting, type ClosingIsland } from "@lararium/tw5";
 import { endHold, hiveWaits, holdHive } from "@lararium/keyhive/hive-waits";
@@ -372,7 +370,7 @@ import { canonDrawnOver, type SettledMark } from "./settled-mark.js";
 import { SHORE_VERB, flushEveryShore, shoreFlushStandDown, type ShoreFlushReading, type ShoreIslandAsk } from "./shore-verb.js";
 import type { BackupDoor }                from "@lararium/keyhive/face-bundle-cut";
 import { readLocalPersonaKelChain }       from "./local-persona-kel.js";
-import { runEdgeSeatFacts, runEdgeSeatMarks, fleetRaisesOf, EdgeSeatError, type WornFleet } from "./commands/edge-seats.js";
+import { runEdgeSeatFacts, runEdgeSeatMarks, fleetRaisesOf, type WornFleet } from "./commands/edge-seats.js";
 import type { PersonaSelvesPlane, SealedActContext } from "./sealed-acts.js";
 
 /** The hearth dial a custody act reads: `SealedActContext.walk`, lent by the standing composition. */
@@ -1142,17 +1140,11 @@ async function prepareNodeBootOn(
   /** THE FACE THAT ASKS for an act of this vessel, off the presenter its door booked: the one it names, its session's own, or the worn one. */
   const askerKey = (ctx: { readonly worn?: { readonly presenter?: string } }): string | null => ctx.worn?.presenter === undefined ? null : bareFaceKey(ctx.worn.presenter);
   /** The worn hat's atom key, or the empty key, which carries no face authority. */
-  const wornAtomKey = (): string => hats.worn()?.atom?.key ?? "";
-  /** The worn hat's atom, or the refusal a vessel gives where none stands open. */
-  const wornAtom = (): HatAtom => {
-    const atom = hats.worn()?.atom;
-    if (!atom) throw new Error("this face holds no atom; re-found or re-admit it");
-    return atom;
-  };
   /** The worn hat where it stands lit and proved; null through every earlier stage of its opening. */
   const wornLit = (): LitHat | null => { const hat = hats.worn(); return hat?.session ? hat : null; };
   /** The worn hat's folder under `faces/`, which the face-rooted grants (personal layers, temp) ask for at each mount. */
-  const wornFolder = (): string | null => hats.worn()?.folder ?? null;
+  /** The place's own hand fills no face's folder; each face's island names its own (`hatMirrorsOf`). */
+  const noFolder = (): string | null => null;
   // THE ROSTER READS WHOLE BEFORE ANYTHING STANDS ON IT. Every reading of what this vessel carries by persona (a
   // seated chair, a kept consent, the worn leaf) answers off the persona roster, and those readings answer empty
   // when they cannot read. So a sovereign composition reads the roster here, once, with no catch: a roster that
@@ -1274,7 +1266,7 @@ async function prepareNodeBootOn(
    *  island hears of the face, and the pool's wiring marks whichever face lit before it. */
   const markHat = (entry: JoinedFaceAuth): void => {
     const ordinal = entry.handleIndex;
-    if (typeof ordinal !== "number" || ordinal === mountFace || !wikiActivation) return;
+    if (typeof ordinal !== "number" || !wikiActivation) return;
     const keyId = hearthName(entry.atom.key);
     hatKeyIds.set(ordinal, keyId);
     wikiActivation.hats.stand(keyId);
@@ -1288,7 +1280,7 @@ async function prepareNodeBootOn(
    *  wear never waits on it, and the wake rests on the daemon island holding that face lit (`hat-wake`). */
   const holdHat = (ordinal: number): void => {
     const entry = faceEntries.get(ordinal), keyId = hatKeyIds.get(ordinal);
-    if (entry === undefined || keyId === undefined || ordinal === mountFace || !wikiActivation) return;
+    if (entry === undefined || keyId === undefined || !wikiActivation) return;
     const hats = wikiActivation.hats;
     // A face the island's open composed with waits on its own lit word; any other lit by its own ask, which answered.
     const faceStands = faceStandsAfter(islandAnswers, composedFaceWords, entry.atom.key);
@@ -1528,10 +1520,9 @@ async function prepareNodeBootOn(
   if (sovereign) try {
     for (const home of await takeOlderHomes(repo, bootWard)) {
       for (const line of homeTakenWords(home)) console.log(`[faces] ${line}`);
-      if (home.stuck.length > 0 || hats.worn()?.mount?.handleIndex !== home.older) continue;
+      if (home.stuck.length > 0 || wornBesideAt !== home.older) continue;
       setMountedFace(home.newer);
-      const mount = await sovereign.faceMount(storageDir);
-      if (mount) { hats.stand(hatOfMount(mount)); hats.wear(mount.personaGroupId); }
+      wornBesideAt = home.newer;
     }
   } catch (e) { console.warn(`[faces] a face stands here in two homes, and the joined one took nothing over yet: ${e instanceof Error ? e.message : String(e)}`); }
   /** A face's documents read only once its home stands, so whoever reads one of its planes lights the home first; null where this vessel holds no atom for it. */
@@ -1588,7 +1579,7 @@ async function prepareNodeBootOn(
   const carriedGroups = (): string[] =>
     readPersonaPlanes(Object.entries(readBootTiddlers(bootstrapPath) ?? {}).map(([title, t]) => ({ title, text: t?.text ?? null }))).map((plane) => plane.personaGroupId);
   /** EACH LIT HAT'S OWN APPROVALS (`hat-readers`): the seated hat's for the shared wikis and its own, each other hat's for the islands under its key-id. */
-  const promotes = hatPromotes(() => wornGroup());
+  const promotes = hatPromotes();
   const promotedFor = (wiki: string): Promise<readonly string[]> => promotes.promotedFor(wiki);
   // Forward-declared: the holder stands once the vessel's island is known, below, and replays `peerBindings`.
   let nexusMembershipHolder: NexusMembershipHolder | null = null;
@@ -1937,13 +1928,12 @@ async function prepareNodeBootOn(
   /** The face this composition mounts LIT (a sovereign composition presenting that face's signed edge), by handle-index; null where none stands. */
   let mountFace: number | null = null;
   const builtRing = makeEdgeShadowRing({
-    // The ring folds once before the mounted face loads. An empty key carries no face
-    // authority; the mounted atom triggers a fresh fold after custody opens.
-    repo, vesselKey: wornAtomKey, sealHome,
+    // EACH FLEET READS UNDER THE FACE THIS VESSEL HOLDS IN IT, and each light folds the ring again. An empty key carries no face authority.
+    repo, sealHome,
+    vesselKey: (fleetRoot) => (fleetRoot === undefined ? null : faceOfFleet(fleetRoot)?.atom.key) ?? houseFace()?.key ?? "",
+    realmKeys: () => [...faceEntries.values()].map((entry) => entry.atom.key),
     fleetRoots: async () => {
       const roots = new Set<string>();
-      const wornFleetRoot = fleetRootOf(hats.worn());
-      if (wornFleetRoot) roots.add(wornFleetRoot);
       // A FACE THAT JOINED BRINGS ITS FLEET: no root of it rests here, so its own edge names the board its light answers to.
       for (const { deviceEdge } of faceEntries.values()) roots.add(deviceEdge.personaRootDid.trim().toLowerCase().replace(/^0x/, ""));
       for (const index of sovereign ? await sovereign.personaRoots() : []) {
@@ -1963,63 +1953,60 @@ async function prepareNodeBootOn(
     realmNymOfPeer:  () => null,
     onRefold:        () => {
       void gateSweepOwner.refold().catch((err: unknown) => console.warn(`[lar-gate] the gate sweep did not run: ${err instanceof Error ? err.message : String(err)}`));
-      if (seatSettler) void (islandAnswering ?? Promise.reject(new Error("no daemon island stands yet"))).then(() => seatSettler.onFold(), () => undefined);
+      void (islandAnswering ?? Promise.reject(new Error("no daemon island stands yet"))).then(settleFolds, () => undefined);
     },
   });
   // THE SETTLE ON EVERY FOLD (kapae#/keys). A counted raise owes one key roll, and the fold itself sets the answer
   // off: no person types a verb and no timer runs. The settler reads the fold, hands the facts to the daemon
   // island's `seat-duties` verb (where the face's group keys live) and awaits its answer on the daemon's
-  // document, then keeps the signed rolls in this vessel's own ledger. It stands with a SOVEREIGN composition
-  // alone: the facts read the sealed roster, and a floor's island holds no veil. A vessel that holds no root of
-  // the fleet its device edge names reads no facts for it, exactly as `lares edge settle` refuses there, and says
-  // so once.
-  let rootlessSaid = false;
-  // THE FLEET THIS VESSEL WEARS (road `T34`): its device edge's root and its own atom, the pair every edge-seats door reads
-  // its own fleet by, so a joinee (which holds no root) settles its own foundings on a counted removal. None at the floor.
-  const wornFleetOf = (): { worn?: WornFleet } => {
-    const hat = hats.worn();
-    const fleetRoot = fleetRootOf(hat);
-    return fleetRoot !== null && hat?.atom ? { worn: { fleetRoot, atomKey: hat.atom.key } } : {};
-  };
-  // THE ONE ASKER OF `seat-duties`: this main thread, signing each ask as the vessel. The fold's settle below and
-  // the store door's entry for `lares edge settle` share it; no other road reaches the verb with a proof.
-  const askSeatDutiesAsVessel = (facts: { readonly fleetRoot: string; readonly acts: readonly unknown[]; readonly rolled: readonly string[] }): IslandAsk => {
+  // document, then keeps the signed rolls in this vessel's own ledger.
+  const rootOf = (entry: JoinedFaceAuth): string => bareFaceKey(entry.deviceEdge.personaRootDid);
+  /** A face's fleet as its own device edge names it: that root, and the key it holds here. A joinee, which holds no root, reads its fleet by it. */
+  const fleetOf = (entry: JoinedFaceAuth): WornFleet => ({ fleetRoot: rootOf(entry), atomKey: entry.atom.key });
+  const faceOfFleet = (fleetRoot: string): JoinedFaceAuth | null => [...faceEntries.values()].find((entry) => rootOf(entry) === bareFaceKey(fleetRoot)) ?? null;
+  // THE ONE ASKER OF `seat-duties`: the face whose fleet the facts name signs each ask by its own key. The fold's settle below and the store
+  // door's entry for `lares edge settle` share it; no other road reaches the verb with a proof.
+  const askSeatDuty = (facts: { readonly fleetRoot: string; readonly acts: readonly unknown[]; readonly rolled: readonly string[] }): IslandAsk => {
     if (!daemonVm) throw new Error("the daemon island does not stand yet");
+    const entry = faceOfFleet(facts.fleetRoot);
+    if (entry === null || typeof entry.handleIndex !== "number") throw new Error("face-not-open: no face open here belongs to that fleet; unlock it, then settle");
+    const group = entry.personaGroupId;
     return islandAsk(daemonHolder)((ports) => askSeatDuties({
-      ...ports, facts,
-      vesselKey: wornAtomKey(), sign: (image, by) => wornAtom().sign(image, by),
-      // THE SEATED SESSION ANSWERS THE ROLL'S SIGNER: a vessel that dials no Nexus still wears its face at its place, so a roll
-      // the verb leaves owed settles under that session inside the act, never waiting on a face-sealed save to come by.
+      ...ports, facts, vesselKey: entry.atom.key, face: `lit:h${entry.handleIndex}`,
+      sign: async (image, by) => {
+        const atom = await lightHomeOf(group);
+        if (atom === null) throw new Error("this face holds no atom; re-found or re-admit it");
+        return atom.sign(image, by);
+      },
+      // THE FACE'S OWN SESSION ANSWERS THE ROLL'S SIGNER, so a roll the verb leaves owed settles inside the act, never waiting on a sealed
+      // save to come by.
       hold: (requestId, verb) => {
-        const book = mountCells.book;
-        const seated = book?.seated()[0] ?? null;
+        const book = mountCells.book, seated = siblings.get(group)?.session?.cell.session() ?? null;
         return book && seated ? book.hold(requestId, verb, seated) : () => {};
       },
     }));
   };
-  const seatSettler = sovereign ? makeSeatSettler({
-    wornFleetRoot: () => fleetRootOf(hats.worn()),
-    fold:          () => builtRing.fold(),
-    facts: async (fleetRoot) => {
-      try { return (await runEdgeSeatFacts({ repo, fleetRoot, ...wornFleetOf() })).fleets[0] ?? null; }
-      catch (err) {
-        if (!(err instanceof EdgeSeatError)) throw err;
-        if (!rootlessSaid) { rootlessSaid = true; console.log(`[edge-seats] no settle runs here for this vessel's own fleet: ${err.message}`); }
-        return null;
-      }
-    },
-    answer: (facts) => {
-      if (!daemonVm) throw new Error("the daemon island does not stand yet");
-      const ask = askSeatDutiesAsVessel(facts);
-      return { answer: ask.answer as Promise<unknown> as Promise<SeatDutiesAnswer>, abandon: () => ask.abandon() };
-    },
-    mark:       (fleetRoot, rolls) => runEdgeSeatMarks({ repo, fleetRoot, rolls, ...wornFleetOf() }),
-    // The marks moved the ledger and no board: the ring folds again so every gate reads the roll, and the Repo
-    // re-reads its verdicts. This fold sets off no further settle.
-    afterMarks: async () => { await builtRing.refold(); },
-    onLog:      (line) => console.log(`[edge-seats] ${line}`),
-  }) : null;
-  if (seatSettler) stood.push({ what: "the seat settler", down: () => seatSettler.dispose() });
+  /** EACH OPEN FACE SETTLES ITS OWN DEVICES, from its light until it closes. */
+  const settlerOf = (entry: JoinedFaceAuth): SeatSettler => {
+    const worn = fleetOf(entry);
+    return makeSeatSettler({
+      wornFleetRoot: () => worn.fleetRoot,
+      fold:          () => builtRing.fold(),
+      facts:         async (fleetRoot) => (await runEdgeSeatFacts({ repo, fleetRoot, worn })).fleets[0] ?? null,
+      answer: (facts) => {
+        const ask = askSeatDuty(facts);
+        return { answer: ask.answer as Promise<unknown> as Promise<SeatDutiesAnswer>, abandon: () => ask.abandon() };
+      },
+      mark:       (fleetRoot, rolls) => runEdgeSeatMarks({ repo, fleetRoot, rolls, worn }),
+      // The marks moved the ledger and no board: the ring folds again so every gate reads the roll, and the Repo
+      // re-reads its verdicts. This fold sets off no further settle.
+      afterMarks: async () => { await builtRing.refold(); },
+      onLog:      (line) => console.log(`[edge-seats] ${faceWho(entry.handleIndex ?? 0)}: ${line}`),
+    });
+  };
+  const settlers = new Map<string, SeatSettler>();
+  const settleFolds = (): void => { for (const settler of settlers.values()) settler.onFold(); };
+  if (sovereign) stood.push({ what: "the seat settlers", down: () => { for (const settler of settlers.values()) settler.dispose(); settlers.clear(); } });
   // AT THE FLOOR EVERY FLEET LANE STAYS SHUT (`floor-fleet-lanes`): the sorter reads each device as set aside, and
   // the share verdict's own consult sets a proven sibling aside too. A peer on neither lane keeps the public shelf.
   const shadowRing: EdgeShadowRing = sovereign ? builtRing : floorShadowRing(builtRing, () => false);
@@ -2285,7 +2272,7 @@ async function prepareNodeBootOn(
       layStatement: async (url, statement, kel) => { await layStatementOn(await materializeSharedLarDoc(repo, url, "board:carriage-contracts"), statement, kel); },
     } : {
       facePresentation: async (pin) => {
-        const composed = await composeDialPresentation({ sealHome, pin, personaGroup: mountGateFace()?.personaGroup ?? null, ...carriageSessions });
+        const composed = await composeDialPresentation({ sealHome, pin, personaGroup: houseFace()?.group ?? null, ...carriageSessions });
         return "presentation" in composed && composed.presentation ? composed.presentation : null;
       },
     }),
@@ -2416,7 +2403,8 @@ async function prepareNodeBootOn(
     return null;
   };
   /** EACH HAT ITS OWN CHAIN: the worn face's chain (null), or a lit sibling's own at its place; a shut face names none. */
-  const chainOfFace = (face: string | null): SessionOwnChain | null => {
+  const chainOfFace = (named: string | null): SessionOwnChain | null => {
+    const face = named ?? houseFace()?.key ?? null;
     if (face === null) return ownChain();
     const scope = siblingOfFace(face)?.held.cell.scope() ?? null;
     return scope ? { place: scope } : null;
@@ -2450,9 +2438,9 @@ async function prepareNodeBootOn(
     return {
       book,
       // EACH HAT ITS OWN FOLD: a sibling's raises read off its own fleet board, under its own atom.
-      door: book.door(chainOfFace, async (face) => {
-        const hat = hats.worn();
-        if (face === null) return fleetRaisesOf({ repo, worn: hat ? { fleetRoot: fleetRootOf(hat), atomKey: hat.atom?.key ?? null } : null });
+      door: book.door(chainOfFace, async (named) => {
+        const face = named ?? houseFace()?.key ?? null;
+        if (face === null) return fleetRaisesOf({ repo, worn: null });
         const sibling = siblingOfFace(face);
         if (sibling === null) throw new Error(`face-not-open: face ${face.slice(0, 12)}… stands shut`);
         return fleetRaisesOf({ repo, worn: { fleetRoot: sibling.held.fleetRoot, atomKey: face } });
@@ -2512,7 +2500,7 @@ async function prepareNodeBootOn(
   // The store door's own verbs (commit, drop) run INSIDE the act that asks for the reload, so the daemon reload follows that act's completion.
   // `face` names whose act it ran as: a face lit beside the seat reloads its own island of that wiki, and a dark one reloads nothing.
   const reloadWikiAfterVerb = async (wiki: string, face?: number) => {
-    if (face !== undefined && face !== mountFace && !isPlaceWiki(wiki)) { const keyId = hatKeyIds.get(face); if (keyId !== undefined) await restartWikiIsland(hatWikiId(keyId, wiki)); return; }
+    if (face !== undefined && !isPlaceWiki(wiki)) { const keyId = hatKeyIds.get(face); if (keyId !== undefined) await restartWikiIsland(hatWikiId(keyId, wiki)); return; }
     if (wiki !== "daemon") { await restartWikiIsland(wiki); return; }
     if (!promoteActs.after(["promote-commit", "promote-drop", "promote-orphan"], restartDaemonDeferred)) restartDaemonDeferred();
   };
@@ -2530,7 +2518,9 @@ async function prepareNodeBootOn(
     arrivals.get(group)?.();
     arrivals.delete(group);
     promotes.leave(group);
-    if (wornGroup() !== group) hats.leave(group);
+    hats.leave(group);
+    settlers.get(group)?.dispose();
+    settlers.delete(group);
     if (gatesArmed) void refoldGates().catch(() => {});   // its devices' sessions end with it
     if (!keepPlanes) dropSiblingPlanes(group);
     // THE VISIT'S READ LEAVES WITH THE FACE: its daemon layers and its catalog half drop from this Repo's cache with its light.
@@ -2540,7 +2530,7 @@ async function prepareNodeBootOn(
   /** A CLOSED FACE'S LIT LIFE ENDS: its holds free at the hold budget and the grains it held become cooling candidates.
    *  The holder derives from the face's own group, so a close never frees another face's holds. */
   const endLitLife = (ordinal: number): void => {
-    const group = faceEntries.get(ordinal)?.personaGroupId ?? (ordinal === mountFace ? wornLit()?.group ?? null : null);
+    const group = faceEntries.get(ordinal)?.personaGroupId;
     if (!group) return;
     const holder = `face-${group}`;
     if (wikiActivation) wikiActivation.releaseAll(holder);
@@ -2584,7 +2574,7 @@ async function prepareNodeBootOn(
   const sealForLock = async (ordinal: number | null): Promise<string | null> => {
     const standing = lockHolds.get(ordinal);
     if (standing) return standing.said;
-    const whole = ordinal === null || ordinal === mountFace, group = whole ? undefined : faceEntries.get(ordinal)?.personaGroupId;
+    const whole = ordinal === null, group = whole ? undefined : faceEntries.get(ordinal)?.personaGroupId;
     const dirs = [placeHome.key, ...(whole || group !== undefined ? homeKeys(group) : [])].map((key) => hiveDir(storageDir, key));
     const islands = closingIslands((hat) => whole || hat !== null && hat === hatKeyIds.get(ordinal)), warn = (line: string): void => console.warn(line);
     const before = await askHeldWords(islands, warn);
@@ -2599,7 +2589,7 @@ async function prepareNodeBootOn(
   const endLockHold = (ordinal: number | null): void => { for (const dir of lockHolds.get(ordinal)?.dirs ?? []) endHold(dir); lockHolds.delete(ordinal); };
   /** Every island a closing would end, by the hat it wears (null: the worn face's), and the vessel's own Repo. */
   const closingIslands = (closes: (hat: string | null) => boolean): readonly ClosingIsland[] => {
-    const requestedBy = `0x${wornAtomKey()}`, args = {};
+    const requestedBy = `0x${vesselAsker()}`, args = {};
     const wikis = (vmManager?.inspect() ?? []).filter(({ wikiId, temperature }) => temperature === "wela" && closes(hatOfWikiId(wikiId)));
     return [
       ...(daemonHolder ? [{ island: "daemon", ask: () => islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: WORDS_OWED_VERB, args, requestedBy, requestId: newRequestId() })).answer }] : []),
@@ -2662,7 +2652,7 @@ async function prepareNodeBootOn(
         return faces;
       }, {
         // A record opens where its face's hive stands lit, and stays shut until then.
-        restOf: (documentId) => [wornLit()?.group, ...siblings.keys()].some((group) => group !== undefined && documentIdOfUrl(selvesRecordOf(group).url) === documentId) ? "sealed" : "shut",
+        restOf: (documentId) => [...siblings.keys()].some((group) => documentIdOfUrl(selvesRecordOf(group).url) === documentId) ? "sealed" : "shut",
         opened: (record) => { selvesCatalogEntry?.(record); },
       })
     : null);
@@ -2678,7 +2668,6 @@ async function prepareNodeBootOn(
     const plane = selvesPlane(), id = documentIdOfUrl(selvesRecordOf(group).url)!;
     if (!plane || await plane.restOf(handleIndex) !== "sealed") return;
     await plane.write(handleIndex, "petname", petname, { fill: true });
-    if (group === hats.worn()?.group) return;   // the worn face's record leaves with its hat
     if (personaSelves === plane) personaSelves = null;
     await leaveDocuments([id]);
   };
@@ -2762,11 +2751,11 @@ async function prepareNodeBootOn(
   // afresh through the daemon island's one tiddler-get door (recipe `herm`), so a change re-grants with no restart.
   // WHO ASKS, NAMED PER ASK: the worn face, or, with none worn, the place in its own name. The two never stand for each other: the
   // place's key signs no face relation, and the herm's door answers the place under the place's own grant (`placeHeldVerifier`).
-  const hermAsker = (): string => { const atom = hats.worn()?.atom; return atom ? atom.key : vesselIdentity.verifyingKey; };
+  const vesselAsker = (): string => houseFace()?.key ?? vesselIdentity.verifyingKey;
   const askAs = (asker: () => string) => (verb: string, args: Record<string, unknown>): Promise<unknown> => islandAsk(daemonHolder)((ports) => askIslandVerb({
     ...ports, verb, args, ...askedFor(asker()), requestId: newRequestId(),
   })).answer;
-  const hermAsk = askAs(hermAsker);
+  const hermAsk = askAs(vesselAsker);
   const holdBudgetCell = makeHoldBudgetCell(hermAsk);
   // THE HERM'S LANDING DOORS (herm-landings.ts): the restand proposal, the lei board and the load bill each put through the
   // daemon island's `tiddler-put` with `recipe: "herm"`.
@@ -2823,6 +2812,13 @@ async function prepareNodeBootOn(
     if (title === undefined || title === CARRIAGE_RADIUS_TITLE) radiusLive?.wake();
     if (title === undefined || title === SIBLING_HERMS_TITLE) siblingHermsLive?.wake();
   };
+  /** The folder of the face whose engine runs this wiki, which its light names before the island hears of it; null where the id names no face. */
+  const makersFolder = (id: string): string | null => {
+    const keyId = hatOfWikiId(id);
+    if (keyId === null) return null;
+    const maker = [...faceEntries].find(([, entry]) => hearthName(entry.atom.key) === keyId)?.[0];
+    return maker === undefined ? null : hatFolderOf(maker)?.folder ?? null;
+  };
   const residencyWiring: VesselResidency = makeVesselResidency(
     () => vmManager,
     { wikiActivationCap: NODE_WIKI_ACTIVATION_CAP, wikiHoldBudget: () => holdBudgetCell.now().budget, clock: realmPaceCell.read,
@@ -2841,18 +2837,16 @@ async function prepareNodeBootOn(
         catch (err) { console.warn(`[realms] ${calledOf(handed)}: a handed wiki took no place on disk (${err instanceof Error ? err.message : String(err)})`); }
       } },
     {
-      onWikiStands: (id, realm, home) => {
+      onWikiStands: (ran, realm, home) => {
         // A face whose pet name has not reached this device holds no folder mark, and a wiki handed to it moves by its id all the same.
-        const folder = hats.worn()?.folder ?? "";
+        const id = hatSlugOf(ran) ?? ran, folder = makersFolder(ran) ?? "";
         try { const from = followPage(larHouseRoot(), id, { realm, folder, home }); if (from !== null) console.log(`[realms] ${folderWordOf(larHouseRoot(), id)}: its page names the realm ${realm}, so its folder leaves ${from} at the next lock or re-stand`); }
         catch (err) { console.warn(`[realms] ${id}: its folder stays where it rests, though its page names the realm ${realm} (${err instanceof Error ? err.message : String(err)})`); }
       },
       // THE LABEL NAMES THE FOUNDER, so the folder this wiki leaves on disk founds no second one under the next face worn. A word another
       // founder holds takes a folder of this face's own, laid here before any island mounts the wiki.
       onWikiFounded: (id, word, realm) => {
-        const slug = hatSlugOf(id) ?? id, keyId = hatOfWikiId(id);
-        const beside = keyId === null ? undefined : [...hatKeyIds].find(([, one]) => one === keyId)?.[0];
-        const folder = keyId === null ? hats.worn()?.folder ?? null : beside === undefined ? null : hatFolderOf(beside)?.folder ?? null;
+        const slug = hatSlugOf(id) ?? id, folder = makersFolder(id);
         if (folder === null) return;
         try {
           if (word !== undefined) markFolder(larHouseRoot(), { folder }, { id: slug, word });
@@ -3198,7 +3192,7 @@ async function prepareNodeBootOn(
       // family, the pin and every face plane read off the bootstrap alone.
       // THE PLANES FOLLOW THE FACE CUSTODY SELECTED (the worn mount, else the founding handle's own anchors), never a bootstrap pin a
       // sibling's landing left naming another face: selection and mount resolution agree on one face.
-      const planes = bootFacePlanes(bootstrapTiddlers, wornGroup());
+      const planes = bootFacePlanes(bootstrapTiddlers, null);
       const { personaPlanes } = planes;
       // ── THE PLACE STANDS ALONE; THE FACE RIDES OPTIONAL ────────────────────────────────────────
       // Only the daemon doc reads required — a founding stands a PLACE first (`lares found`) and a FACE
@@ -3218,18 +3212,9 @@ async function prepareNodeBootOn(
     // THE KAHU REALM'S LIVE CANON: the documents the cabal's registrations name, held only where the board carries a
     // counted admission for this vessel's group. A vessel outside the cabal names none and reads the floor.
     systemCanon: async () => {
-      // Core assembly asks before the daemon mount loads. The sealed custody
-      // selection already names the face; open that atom before any face board read.
-      const named = hats.worn();
-      if (named && !named.atom) {
-        const atom = await lightHomeOf(named.group);
-        if (!atom) throw new Error("face-not-named: system canon needs the selected face atom");
-        hats.dress(named.group, { atom });
-        classDeviceLedgers(vesselPrivate, [atom.key]);
-      }
       kahuCanon = await standKahuCanon({
-        repo, sealHome, vesselKey: wornAtomKey(),
-        personaGroupId: wornGroup(),   // sealed custody names the face; the composition tears down whole if its proof later refuses
+        repo, sealHome, vesselKey: vesselIdentity.verifyingKey,
+        personaGroupId: null,   // no face stands open yet; each light reads its own seat
         carried: carriedGroups(),
       });
       return kahuCanon;
@@ -3938,7 +3923,7 @@ async function prepareNodeBootOn(
         ward: async () => cosignPortWitness(await loadNodeWardCosignPort(repo, catalogHandle.url, { group })),
         stores: nodePromoteStores(group), cas: nodePromoteCas(heldHomes, atom.key, group), atom,
         epoch: () => readFace(chain, entry.faceAnchor)?.lineage.at(-1)?.epoch ?? 0,
-        wikiItems: promoteWikiItems({ read: (url) => docAtRest(repo, url), catalog: async () => (catalogDoc === null ? null : await docAtRest(repo, `automerge:${catalogDoc}`)), place: async () => null, addressSecret: () => readFaceAddressSecret(group) }),
+        wikiItems: promoteWikiItems({ read: (url) => docAtRest(repo, url), catalog: async () => (catalogDoc === null ? null : await docAtRest(repo, `automerge:${catalogDoc}`)), place: async () => (await readDaemonDoc()).doc(), addressSecret: () => readFaceAddressSecret(group) }),
         restart: restartWikiIsland,
       }));
       promotes.watch(group);
@@ -3994,6 +3979,9 @@ async function prepareNodeBootOn(
       catch (error) { if (current()) removeSibling(group, mine); throw error; }
       if (!current()) return;
       hats.dress(group, { session: { place: face } });
+      settlers.get(group)?.dispose();
+      settlers.set(group, settlerOf(entry));
+      void shadowRing.refold().catch((e: unknown) => console.warn(`[edge-seats] the devices of ${faceWho(mine.ordinal)} did not read: ${e instanceof Error ? e.message : String(e)}`));
       void callBeside(entry);
       if (entry.handleIndex === wornBesideAt) houseFaceStands();
       void heedArrival(entry, current).catch((e: unknown) => console.warn(`[lit-set] nothing hears ${faceWho(mine.ordinal)}'s arrivals: ${e instanceof Error ? e.message : String(e)}`));
@@ -4297,12 +4285,8 @@ async function prepareNodeBootOn(
         },
         // ONE READING WITH THE VESSEL'S STANDING: the daemon VM reads the floor key again once its standing read.
         floorKey: () => floorKeyGrant,
-        // A SESSION'S ORDINAL TO ITS FACE: the mounted face's group, or a lit sibling's; a tool-door write names it on its origin.
-        wornGroupOf: (ordinal: number) => {
-          const mount = mountGateFace();
-          if (mount && mount.face === ordinal) return mount.personaGroup;
-          return siblingAt(ordinal);
-        },
+        // A SESSION'S ORDINAL TO ITS FACE'S GROUP: a tool-door write names it on its origin.
+        wornGroupOf: siblingAt,
         daemonAuth: daemonAuthNow(joinedFaces),
         // THE ISLAND'S OPEN REFUSED A FACE ITS MANIFEST CARRIED: the face read lit here before the island opened, so its actor
         // hears the refusal for the life that stood at THIS open (`composeRefusalHearing`; the door reads it).
@@ -4333,7 +4317,7 @@ async function prepareNodeBootOn(
       if (e.listenable === undefined) return;
       // A fold ask fired where the daemon island mounts the herm reaches the same fold hand.
       if (e.listenable === OFFERING_FOLD_EVENT) { answerFold(typeof e.args["realm"] === "string" ? foldRealmOf(`${OFFERING_FOLD}${e.args["realm"]}`) : null); return; }
-      const ask = noiAsk({ verb: e.verb, args: e.args, requestedBy: e.listenable, listenable: e.listenable, ...(e.fromUri !== undefined ? { fromUri: e.fromUri } : {}), origin: e.origin }, wornAtomKey() ? `0x${wornAtomKey()}` : "");
+      const ask = noiAsk({ verb: e.verb, args: e.args, requestedBy: e.listenable, listenable: e.listenable, ...(e.fromUri !== undefined ? { fromUri: e.fromUri } : {}), origin: e.origin }, houseFace() ? `0x${houseFace()!.key}` : "");
       // A CROSSING THAT MISSES THE SHAPE SAYS SO: an ask reading no noi shape logs its drop, so an origin never reads `fired`
       // over a drop no line names.
       if (!ask) { if (NOI_LISTENABLES.has(e.listenable)) console.warn(`[daemon] a ${e.listenable} ask from the daemon island reads no noi shape and drops: ${String(e.args["title"] ?? e.fromUri ?? "")} fields ${Object.keys((e.args["fields"] as Record<string, unknown> | undefined) ?? {}).join(",")}`); return; }
@@ -4355,7 +4339,7 @@ async function prepareNodeBootOn(
       if (out.act === "reverted") console.warn(`[floor] the staged floor ${out.settlement.floor.slice(0, 12)}… reverts to ${out.settlement.stands.slice(0, 12)}…: ${out.settlement.par}`);
       if (out.act === "held") console.info(`[floor] the staged floor waits for a later boot: ${out.why}`);
     })().catch((e: unknown) => console.warn(`[floor] the boot's settle faulted and moved nothing: ${e instanceof Error ? e.message : String(e)}`));
-    daemonHolder.onRestarted(() => { if (seatSettler) void daemonVm.workerEa.then(() => seatSettler.onFold(), () => undefined); });
+    daemonHolder.onRestarted(() => { void daemonVm.workerEa.then(settleFolds, () => undefined); });
     // THE ISLAND SUPERVISOR: a refused drop composes the island again from the actors' states, and every open (that one, or any
     // restart) releases each closing face the composition left out.
     restartForFaces = async (reason) => { await daemonHolder.restart(reason); };
@@ -4974,11 +4958,11 @@ async function prepareNodeBootOn(
       },
       // The key side of a removal answers a SOVEREIGN vessel alone: the facts read the sealed roster, and a
       // floor's island holds no veil.
-      ...(sovereign ? { seatDuties: (facts) => askSeatDutiesAsVessel(facts).answer } : {}),
+      ...(sovereign ? { seatDuties: (facts) => askSeatDuty(facts).answer } : {}),
       // The operator's road reads the fleet this vessel wears, as the fold's settle does (road `T34`).
-      wornFleet: () => wornFleetOf().worn,
+      wornFleet: () => { const worn = houseFace(), entry = worn && faceEntries.get(worn.ordinal); return entry ? fleetOf(entry) : undefined; },
       // The face this composition wears (lit and proved): a stage read answers `worn` off it.
-      mountFace: () => mountFace,
+      wornFace: () => wornOrdinal(),
       // The relation each lit face stands proved under (the worn face's and every lit sibling's): a stage read names it, so a
       // lit face whose stage will not read here still names the relation its root carries.
       // It reads the composed set's own test (`composedOrdinals`): the actor reads lit, and a sibling's own place session stands.
@@ -4991,7 +4975,7 @@ async function prepareNodeBootOn(
       // The floor cut and the offer's retire read canon as the daemon island mounts it.
       canon: (args) => {
         if (!daemonVm) throw new Error("the daemon island does not stand yet");
-        return islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: "canon-layer", args: { ...args }, ...askedFor(wornAtomKey()), requestId: newRequestId() })).answer as unknown as Promise<CanonLayerAnswer>;
+        return islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: "canon-layer", args: { ...args }, ...askedFor(vesselAsker()), requestId: newRequestId() })).answer as unknown as Promise<CanonLayerAnswer>;
       },
       // A feed asks the island's `realm-feed` as the face, from this thread, over the host channel.
       askIsland: (verb, args, requestedBy, requestId) => {
@@ -5044,13 +5028,13 @@ async function prepareNodeBootOn(
 
     // nexus-rekey — the resource's own charter quorum signs its lease advance under its verified seal
     // lineage. The vessel's atom signs nothing here; each held seat signs only through its custody door.
-    registry.register("nexus-rekey", async (args) => {
+    registry.register("nexus-rekey", async (args, ctx) => {
       const resource = typeof args["resource"] === "string" ? (args["resource"] as string) : "";
       if (!resource) throw new Error("nexus-rekey: `resource` required (the lease resource id to roll)");
       const named = typeof args["nexus"] === "string" ? args["nexus"] as string : undefined;
-      const atom = hats.worn()?.atom;
-      if (!atom) throw new Error("face-not-named: nexus-rekey needs a selected face atom");
-      const charter = await leaseCharterOf({ repo, vesselKey: atom.key, sealHome, resource,
+      const vesselKey = askerKey(ctx) ?? houseFace()?.key;
+      if (!vesselKey) throw new Error("face-not-named: nexus-rekey needs an open face: name one (`face=`), or wear one");
+      const charter = await leaseCharterOf({ repo, vesselKey, sealHome, resource,
         ...(named ? { named } : {}) });
       const held = await selectHeldQuorumSigners(charter.roster, (count, threshold) =>
         new Error(`nexus-rekey: seats-not-held: ${count} of ${threshold} charter seats held`));
@@ -5062,7 +5046,7 @@ async function prepareNodeBootOn(
     // THE ISLAND'S DOOR TO ITS SEALED VALUES: the `cad/` tier rests beneath the island's rest grant, its one owner, so the
     // vessel reads a sealed value or the held set by asking the island (`sealed-value`, `sealed-held`), never the tier's files.
     const askSealedTier = (verb: "sealed-value" | "sealed-held", args: Record<string, unknown>): Promise<Record<string, unknown>> =>
-      islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb, args, ...askedFor(wornAtomKey()), requestId: newRequestId() })).answer;
+      islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb, args, ...askedFor(vesselAsker()), requestId: newRequestId() })).answer;
 
     // nexus-reshare — the immune keel's RE-SHARE tooth: the sealed bodies this hearth HOLDS (the island's cad tier, named
     // through its door). The vessel holds no carriage channel to announce `cas-have` over: the herm relay
@@ -5091,7 +5075,7 @@ async function prepareNodeBootOn(
       // Each sweep takes it, so a `held=true` pin reads against the life that stands, never a re-read of disk.
       const life = storeClaim.life;
       // THE REALM'S CLOCK RIDES THE DAEMON DOCUMENT (its board): each change of that document wakes one read of the pace.
-      const sweep = installCasSweep({ registry, casDir: cidDir, paceCell: realmPaceCell, onRealmChange: (wake) => { let off = (): void => {}; let left = false; void readDaemonDoc().then((h) => { if (left) return; h.on("change", wake); off = () => { h.off("change", wake); }; wake(); }, () => {}); return () => { left = true; off(); }; }, references: () => assembly.composite.entries(), protect: (() => { for (const cid of genesisProtect) sweepProtect.add(cid); return sweepProtect; })(), pins: () => readCasPins(cidDir), currentLife: () => life, realmClock: async () => { const doc = (await readDaemonDoc()).doc(); const realm = hats.worn()?.mount.meshCabalDocIdHex ?? null; return realm && doc ? realmMaintenanceFromBoard(doc, realm) : null; }, log: (line) => console.log(line),
+      const sweep = installCasSweep({ registry, casDir: cidDir, paceCell: realmPaceCell, onRealmChange: (wake) => { let off = (): void => {}; let left = false; void readDaemonDoc().then((h) => { if (left) return; h.on("change", wake); off = () => { h.off("change", wake); }; wake(); }, () => {}); return () => { left = true; off(); }; }, references: () => assembly.composite.entries(), protect: (() => { for (const cid of genesisProtect) sweepProtect.add(cid); return sweepProtect; })(), pins: () => readCasPins(cidDir), currentLife: () => life, realmClock: async () => { const doc = (await readDaemonDoc()).doc(); const worn = houseFace(), realm = (worn && faceEntries.get(worn.ordinal)?.meshCabalDocIdHex) || null; return realm && doc ? realmMaintenanceFromBoard(doc, realm) : null; }, log: (line) => console.log(line),
         // THE STAND PACES ONE SHED (kīnā cas-sweep-never-paced), after the census's held-refs ingest above: a blob that rested
         // before this life leaves the replica cache only where git re-derives it (the census's own homes ~ held refs, the shipped
         // genesis, the checkout's genesis history ~ then offerings and the library's heads) and no live record, genesis cid or pin
@@ -5186,22 +5170,8 @@ async function prepareNodeBootOn(
     pendingVerbContribution(registry);
   };
 
-  const holdHatWarm = (): void => {
-    // THE LIT SET HOLDS WHAT IT NEEDS WARM: the system bags and the lit face's own planes stay warm because a face stands
-    // lit, and the hold ends with that face's close (`endLitLife`). The anon floor stands no face, so it holds none.
-    const lit = wornLit();
-    if (lit) {
-      const pinFace = bootstrap.personaBagId ? personaSiblingBagIds(bootstrap.personaBagId) : null;
-      void residency.holdLit(`face-${lit.group}`, [
-        BAG_IDS.catalog, BAG_IDS.floor, BAG_IDS.lararium,
-        ...(pinFace ? [pinFace.identities, pinFace.sessions, pinFace.intents] : []),
-        DAEMON_BAG_ID,
-      ]);
-    }
-  };
-  // After the daemon VM lives: the lit face's holds + sweeper, arm the inbound gate, refresh oracles.
+  // After the daemon VM lives: the sweeper, arm the inbound gate, refresh oracles.
   const afterDaemon: VesselOrchestration<VesselIslandPool>["afterDaemon"] = (_daemon, assembly) => {
-    holdHatWarm();
     assembly.composite.attachResidency(residency);
 
     // THE SYNC GATES stand once the island answers: one sovereign gate per Nexus, under the custody root, each
@@ -5235,7 +5205,7 @@ async function prepareNodeBootOn(
     // A raise this vessel counted before it last stopped still owes its roll: once the island answers verbs, the
     // settler reads the fold that landed at boot.
     const answering = islandAnswers();
-    if (seatSettler) void answering.then(() => seatSettler.onFold(), () => undefined);
+    void answering.then(settleFolds, () => undefined);
     // THE LIVE SETTINGS FOLLOW THE WIKI FROM HERE: once the island answers verbs each reads its record once, and every later
     // change of its title in the composition wakes one more read. The change only wakes; the door's bagstack answers.
     const offLiveSettings = assembly.composite.subscribe((change) => { if (change.title === CARRIAGE_RADIUS_TITLE || change.title === SIBLING_HERMS_TITLE) wakeLiveSettings(change.title); });
@@ -5259,7 +5229,7 @@ async function prepareNodeBootOn(
         if (listenable === BAG_PROJECTED_LISTENABLE) { const path = projectedFolderOf(payload); if (path !== null) { laidFolders.add(resolvePath(path)); for (const held of foldersOf.values()) held.look(); } }
         // NOI PRESENTS AS THE WORN FACE: a crossing's one `tiddler-put` from a pool island's kilo pass carries the house that
         // hosts it (`noiAsk`); every other event rides as the island named it.
-        const ask = islandEventPlaced(listenable, payload, hats.worn()?.atom?.key ?? null);
+        const ask = islandEventPlaced(listenable, payload, houseFace()?.key ?? null);
         if (ask) {
           try { daemonVm.placeVerb(ask); } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; console.log("[daemon] a worker event dropped: the island restarts"); }
         }
@@ -5278,7 +5248,7 @@ async function prepareNodeBootOn(
       (wikiId, v) => vmManager.placeWikiVerb(wikiId, v),
       (line) => console.log(line),
       // The worn face's wikis run under bare words, so a waiting note names its face as an unworn face's wiki always does.
-      (wikiId) => { const key = wornAtomKey(); return key === "" || isPlaceWiki(wikiId) || hatOfWikiId(wikiId) !== null ? wikiId : hatWikiId(hearthName(key), wikiId); },
+      (wikiId) => { const key = houseFace()?.key ?? ""; return key === "" || isPlaceWiki(wikiId) || hatOfWikiId(wikiId) !== null ? wikiId : hatWikiId(hearthName(key), wikiId); },
     );
     eventBus = new LarEventBusImpl();
     for (const ring of DEFAULT_RINGS) eventBus.registerRing(ring);
@@ -5332,10 +5302,10 @@ async function prepareNodeBootOn(
     // label now if it holds none, so an existing house lays its folders at once with no step.
     const sourced = projection.sourcedWikis();
     const standingRealms = new Set([CROSSROADS_WIKI_SLUG, ...shareEntries.filter((r) => r.kind === "wiki").map((r) => folderWordOf(projectionRoot, r.slug)).filter((word) => !spellsId(word))]);
-    for (const slug of [...standingRealms].sort()) if (!sourced.includes(slug) && slug !== "daemon" && wikiHomeOf(projectionRoot, slug, wornFolder())?.holder !== "face") ensureRealm(slug);
+    for (const slug of [...standingRealms].sort()) if (!sourced.includes(slug) && slug !== "daemon" && wikiHomeOf(projectionRoot, slug, null)?.holder !== "face") ensureRealm(slug);
     // The realm folder a face's private layers rest under: the wiki's realm, its default label minted on first read; `daemon` where
     // the wiki rests beside its canon source and no realm holds it.
-    const faceRealm = (slug: string, face: string | null = wornFolder()): string => {
+    const faceRealm = (slug: string, face: string | null = null): string => {
       if (!sourced.includes(slug) && slug !== "daemon" && wikiHomeOf(projectionRoot, slug, face)?.holder !== "face") ensureRealm(slug);
       return faceRealmOf(projectionRoot, slug, face) ?? "daemon";
     };
@@ -5363,7 +5333,7 @@ async function prepareNodeBootOn(
     const poolsLaid = new Set<string>();
     // A WIKI THE DISK DECLARES UNDER A FACE (`faces/<pet>/wikis/<slug>/`) roots its mirrors in that face's own shelves, the
     // folder that declared it, whichever face wears; every other wiki lays under the realm its label names.
-    const realmBaseOf = (plane: "wikis" | "bags", hand: () => string | null = wornFolder) => (slug: string): string | null => {
+    const realmBaseOf = (plane: "wikis" | "bags", hand: () => string | null = noFolder) => (slug: string): string | null => {
       const held = wikiHomeOf(projectionRoot, slug, hand());
       if (held?.holder === "face") return held.shelf(plane);
       if (!ensureRealm(slug)) return null;
@@ -5418,7 +5388,7 @@ async function prepareNodeBootOn(
       // above, so resolveDiskMirrors skips this for them — no double-project.
       { bagId: "self",          mirrorRoot: join(projectionRoot, REALMS_PROJECTION_DIR), scope: "self",    perWikiSlug: true, selfCanon: true, sourcedRoots: projection.sourcedRoots("bags"), realmBase: realmBaseOf("bags", hand), folderOf: folderOf(hand) },
     ];
-    const diskMirrorGrant = grantsOf(wornFolder);
+    const diskMirrorGrant = grantsOf(noFolder);
     // A FACE'S ISLAND WRITES THE FOLDERS ITS OWN HAND FILLS (`fillsFolder`), a workspace bound to its wiki among them, and its private layers
     // always. ITS WORDS IN A HOUSE WIKI rest in its own root (`faces/<pet>/wikis/<word>`), since the folder beside a canon source holds
     // the house's text and no face's; a layer another face shared rests in its maker's folder.
@@ -5453,7 +5423,7 @@ async function prepareNodeBootOn(
       docsOf:      (wikiId) => docsOfWiki(wikiId),
       docBooks,
       // D4 lends the actor grant; this vessel opens a read-only port until then.
-      portPolicy: opts.portPolicy ?? ((binding, islandKey) => ({ faceId: mountGateFace()?.personaGroup ?? islandKey, actor: binding, edits: false, bags: [], admin: false })),
+      portPolicy: opts.portPolicy ?? ((binding, islandKey) => ({ faceId: islandKey, actor: binding, edits: false, bags: [], admin: false })),
       ...(opts.onPortMessage ? { onPortMessage: opts.onPortMessage } : {}),
       storageRoot: storageDir,
       cidDir:      cidDir,
@@ -5467,7 +5437,7 @@ async function prepareNodeBootOn(
       imageSeedBlobs: () => readGenesisSeed(genesisDir)?.blobs ?? null,
       resolvePluginCids: (recipe, island) => recipePlugins(recipe, island),
       diskMirrorGrant,
-      hearth: () => { const atom = hats.worn()?.atom; return atom ? hearthName(atom.key) : null; },
+      hearth: () => { const worn = houseFace(); return worn ? hearthName(worn.key) : null; },
       onWorkerEvent: (wikiId, msg) => {
         if (msg.type !== "event") return;   // a camera's frame or answer from an island outside any session has no ring to ride on this vessel
         eventBus.enqueueToRing("vm-ring", "worker.event", { wikiId, listenable: msg.listenable, payload: msg.payload });
@@ -5510,7 +5480,7 @@ async function prepareNodeBootOn(
   /** `leaving`: which islands go down behind this flush, so each drops the looks its next start makes again (`shedLooks`). `hat`: the
    *  worn hat's alone; an unworn hat's own island and the herm stand on and keep their looks. */
   const flushShores = (leaving: "none" | "hat" | "all" = "none"): Promise<ShoreFlushReading> => {
-    const requestedBy = `0x${wornAtomKey()}`;
+    const requestedBy = `0x${vesselAsker()}`;
     const asks: ShoreIslandAsk[] = [];
     // EACH ISLAND NAMES THE HEADS IT HOLDS FIRST (`heads`), and each flush waits until its view landed every writer's: a put
     // lands through the daemon island's engine and reaches a wiki island's projector only by sync.
@@ -5613,9 +5583,6 @@ async function prepareNodeBootOn(
   const liveHat = (): void => {
     // THE HATS THAT LIT WITH THE COMPOSITION take their own islands here, behind the open door.
     for (const ordinal of faceLife.lit()) { const entry = faceEntries.get(ordinal); if (entry) standHat(entry); }
-    const seated = wornGroup();
-    const stopPromoteWatch = seated === null ? null : promotes.watch(seated);
-    if (stopPromoteWatch) stood.push({ what: "the promote watcher", phase: "producers", down: stopPromoteWatch });
     // The face the pointer names holds its daemon wiki awake, and its home opens.
     if (wornBesideAt !== null) holdHat(wornBesideAt);
   };
@@ -5637,17 +5604,16 @@ async function prepareNodeBootOn(
     const at = faceLife.state(ordinal), hat = hats.all().find((one) => one.ordinal === ordinal);
     return at.kind === "lit" && at.atomKey !== null && hat !== undefined ? { hat, key: bareFaceKey(at.atomKey) } : null;
   };
-  const wornOrdinal = (): number | null => wornBesideAt ?? mountFace;
+  const wornOrdinal = (): number | null => wornBesideAt;
   /** The atom key of a sibling whose actor reads lit and whose own place session stands. */
   const besideKey = (ordinal: number): string | null => {
     const at = faceLife.state(ordinal);
-    if (ordinal === mountFace || at.kind !== "lit" || at.atomKey === null) return null;
+    if (at.kind !== "lit" || at.atomKey === null) return null;
     const beside = siblingAt(ordinal);
     if (beside !== null && siblingSeated(beside)) return bareFaceKey(at.atomKey);
     return null;
   };
   const wearsInPlace = async (ordinal: number): Promise<boolean> => {
-    if (composed !== null && ordinal === mountFace) return true;   // the way back to the seat closes nothing either
     if (composed === null || vmManager === undefined || besideKey(ordinal) === null) return false;
     const keyId = hatKeyIds.get(ordinal);
     if (keyId === undefined) return false;
@@ -5666,9 +5632,9 @@ async function prepareNodeBootOn(
   };
   const pointTo = (ordinal: number): void => {
     const left = wornBesideAt;
-    wornBesideAt = ordinal === mountFace ? null : ordinal;
-    if (left !== null && left !== wornBesideAt) looseHat(left);
-    if (wornBesideAt !== null && left !== wornBesideAt) { holdHat(ordinal); houseFaceMoved(); }
+    wornBesideAt = ordinal;
+    if (left !== null && left !== ordinal) looseHat(left);
+    if (left !== ordinal) { holdHat(ordinal); houseFaceMoved(); }
     foldersOf.get(ordinal)?.look();
     console.log(`[wear] ${faceWho(ordinal)} worn: no wiki closed`);
   };

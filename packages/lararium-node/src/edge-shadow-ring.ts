@@ -45,8 +45,10 @@ const bare = (key: string): string => key.trim().toLowerCase().replace(/^0x/, ""
 
 export interface EdgeShadowRingDeps {
   readonly repo:       Repo;
-  /** This vessel's own verifying key — it keys the ledger, and names this vessel's own device edge. */
-  readonly vesselKey:  () => string;
+  /** The key this vessel acts under in one fleet: it keys that fleet's ledger and names this vessel's own device edge there. With no fleet named, the worn face's. */
+  readonly vesselKey:  (fleetRoot?: string) => string;
+  /** Every face's key that may have noted a realm here; absent, `vesselKey` alone. */
+  readonly realmKeys?: () => readonly string[];
   /** The charter DOC's authority home: the seats a quorum act answers to. */
   readonly sealHome:   string;
   /** The fleet roots this vessel serves: the root of each face it holds. */
@@ -249,10 +251,10 @@ export function makeEdgeShadowRing(deps: EdgeShadowRingDeps): EdgeShadowRing {
       const fleets: FleetFold[] = [];
       const urls: AutomergeUrl[] = [];
       for (const fleetRoot of (await deps.fleetRoots()).map(bare)) {
-        const boardUrl = fleetEdgeBoardDocUrl(fleetRoot);
+        const boardUrl = fleetEdgeBoardDocUrl(fleetRoot), vesselKey = deps.vesselKey(fleetRoot);
         urls.push(boardUrl);
         const read = await readVesselEdgeBoard({
-          repo: deps.repo, scope: fleetRoot, kind: "fleet", boardUrl, label: "board:edge-kapae", vesselKey: deps.vesselKey(),
+          repo: deps.repo, scope: fleetRoot, kind: "fleet", boardUrl, label: "board:edge-kapae", vesselKey,
           authorityFor: fleetEdgeAuthority(fleetRoot),
         });
         follow(boardUrl, read.handle);
@@ -267,26 +269,30 @@ export function makeEdgeShadowRing(deps: EdgeShadowRingDeps): EdgeShadowRing {
         }
         fleets.push({
           fleetRoot, frontier, readings: read.readings,
-          selfAside: read.readings.get(deviceEdgeId(fleetRoot, deps.vesselKey()))?.stands === true,
-          rolled: raisesSeenThrough(read.ledger.doc(), fleetRoot, deps.vesselKey()),
+          selfAside: read.readings.get(deviceEdgeId(fleetRoot, vesselKey))?.stands === true,
+          rolled: raisesSeenThrough(read.ledger.doc(), fleetRoot, vesselKey),
         });
       }
       const realms: RealmFold[] = [];
       const docs = new Map<DocumentId, string>();
-      const ledger = await materializeSharedLarDoc(deps.repo, edgeLedgerDocUrl(deps.vesselKey()), "ledger:edge");
-      const charterRealm = deps.charterRealm?.() ?? null;
-      const named = new Set<string>([...(charterRealm ? [charterRealm.trim().toLowerCase()] : []), ...ledgerRealms(ledger.doc())]);
-      for (const realm of [...named].sort()) {
+      const charterRealm = deps.charterRealm?.()?.trim().toLowerCase() ?? null;
+      const named = new Map<string, { readonly vesselKey: string; readonly nexus: ReturnType<typeof realmNexusIn> }>();
+      for (const vesselKey of new Set([deps.vesselKey(), ...(deps.realmKeys?.() ?? [])])) {
+        const ledger = (await materializeSharedLarDoc(deps.repo, edgeLedgerDocUrl(vesselKey), "ledger:edge")).doc();
+        for (const realm of ledgerRealms(ledger)) if (!named.has(realm)) named.set(realm, { vesselKey, nexus: realmNexusIn(ledger, realm) });
+        if (charterRealm && !named.has(charterRealm)) named.set(charterRealm, { vesselKey, nexus: realmNexusIn(ledger, charterRealm) });
+      }
+      for (const [realm, { vesselKey, nexus }] of [...named].sort(([a], [b]) => a.localeCompare(b))) {
         const vouchUrl = realmVouchBoardDocUrl(realm), edgeUrl = realmEdgeBoardDocUrl(realm);
         docs.set(interpretAsDocumentId(vouchUrl) as DocumentId, realm);
         docs.set(interpretAsDocumentId(edgeUrl) as DocumentId, realm);
         // The vouches read through the vessel's own ledger: a vouch a hand deleted still names its joiner here.
-        const vouches = await readLedgeredVouches({ repo: deps.repo, realm, vesselKey: deps.vesselKey() });
+        const vouches = await readLedgeredVouches({ repo: deps.repo, realm, vesselKey });
         const invites = vouches.invites;
         // The realm's quorum and its lineage roots read off the charter of the Nexus the realm stands under here.
-        const charter = vesselEdgeCharter(realm, deps.sealHome, realmNexusIn(ledger.doc(), realm));
+        const charter = vesselEdgeCharter(realm, deps.sealHome, nexus);
         const read = await readVesselEdgeBoard({
-          repo: deps.repo, scope: realm, kind: "realm", boardUrl: edgeUrl, label: "board:edge-kapae", vesselKey: deps.vesselKey(),
+          repo: deps.repo, scope: realm, kind: "realm", boardUrl: edgeUrl, label: "board:edge-kapae", vesselKey,
           authorityFor: realmEdgeAuthority(invites),
           charter,
         });

@@ -170,9 +170,9 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
 
   test("W5 RED: a lit face asked for a wiki nobody founded stands whole on the herm, its other wikis answering; every stand says so again, and the wiki opens once founded", async () => {
     const at = await stage(true);
-    const requestedBy = await withLarRoot(at.root, async () => `0x${await loadVesselVerifyingKey()}`);
     let asked = 0;
-    const askOf = (vessel: NodeVesselResult) => (verb: string, args: Record<string, unknown>) => askIslandVerb({ answers: vessel.daemon.answers, verb, args, requestedBy, requestId: `w5-${verb}-${++asked}`,
+    // The one lit face asks, as its session's door hands each ask on.
+    const askOf = (vessel: NodeVesselResult) => (verb: string, args: Record<string, unknown>) => askIslandVerb({ answers: vessel.daemon.answers, verb, args, requestedBy: `0x${vessel.faceKey(0)}`, face: "lit:h0", requestId: `w5-${verb}-${++asked}`,
       placeVerb: (o) => vessel.daemon.placeVerb({ ...o, origin: "channel" }) }).answer;
     const page = async (vessel: NodeVesselResult, wiki: string): Promise<void> => {
       const call = (verb: string, params: Record<string, unknown>) => askOf(vessel)("call", { verb, params, surface: "cli" });
@@ -188,7 +188,7 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
     let founded = "";
     for (const stand of [1, 2]) {
       const { vessel, down } = await compose(at, "gardn", false);
-      expect([vessel.activeWikiId, vessel.activeWikiSource, vessel.mountOrdinal()], "the house stands on the herm, its face lit").toEqual([FLOOR_WIKI, "floor", 0]);
+      expect([vessel.activeWikiId, vessel.activeWikiSource, ...vessel.composedOrdinals()], "the house stands on the herm, its face lit").toEqual([FLOOR_WIKI, "floor", 0]);
       const said = warned.mock.calls.map((line) => String(line[0])).filter((line) => line.includes("wiki-not-founded"));
       expect(said, "each stand names the wiki once, with its cure").toHaveLength(stand);
       expect(said.at(-1)).toContain("lares put title=gardn:lar:/// create=true");
@@ -226,7 +226,7 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
     front.attach(makeUdsSeat({
       standing: first.vessel.daemon.standing, answers: first.vessel.daemon.answers,
       placeVerb: (o) => first.vessel.daemon.placeVerb(o), claim: first.vessel.storeClaim, repo: first.vessel.repo,
-      floorVerbs: floorVerbsFor(first.vessel.floorKey === "stands"),
+      floorVerbs: floorVerbsFor(first.vessel.floorKey === "stands"), wornOrdinal: () => first.vessel.wornOrdinal(), faceKey: (ordinal) => first.vessel.faceKey(ordinal), siblingFaceOf: (p) => first.vessel.siblingFaceOf(p),
     }));
     let own = "";
     try {

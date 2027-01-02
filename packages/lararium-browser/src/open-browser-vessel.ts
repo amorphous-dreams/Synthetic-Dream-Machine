@@ -1374,7 +1374,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   /** What an island says to a page's port crosses under the word that page knows it by. */
   const sayPort = opts.onPortMessage && ((binding: string, islandKey: string, msg: PortHolderMsg): void => opts.onPortMessage!(binding, islands.wordOf(islandKey), msg));
   /** EACH FACE'S OWN APPROVALS (`hat-readers`): an island boots with what the face its id names approved, a bare slug with the worn face's. */
-  const promotes = hatPromotes(() => hats.worn()?.group ?? null);
+  const promotes = hatPromotes();
   /** Each lit face's own panel: the verbs its presses run, and its ward answers. A press meets its own face's ledger and board. */
   const promotePanels = new Map<string, Pick<HatApprovals, "verbs" | "refresh"> & { readonly wardAnswer: (args: Record<string, unknown>, page?: string) => Promise<Record<string, unknown>> }>();
   /** Each lit sibling's own catalog, by its address. */

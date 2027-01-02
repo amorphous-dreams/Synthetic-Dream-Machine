@@ -58,7 +58,7 @@ test("RED: a commit in the herm asks this face's root in words, and hands the ho
 });
 
 test("RED: an act another device wrote on a face's board reaches that face's panel alone; CONTROL: a quiet board pushes nothing", async () => {
-  const { ana, ben } = await vessel(), promotes = hatPromotes(() => null);
+  const { ana, ben } = await vessel(), promotes = hatPromotes();
   promotes.stand("ana", "aaa", ana.approvals.wiring); promotes.stand("ben", "bbb", ben.approvals.wiring);
   promotes.watch("ana"); promotes.watch("ben");
   await Promise.all([ana.approvals.wiring.settle(), ben.approvals.wiring.settle()]);

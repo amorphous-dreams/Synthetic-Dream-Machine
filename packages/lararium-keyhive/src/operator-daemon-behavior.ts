@@ -305,6 +305,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     litInputs.set(key, faceInputsDigest(face));
     // THE LIT SET: the sibling joins the faces a face-named wave may name, under its own handle index and relation.
     litSiblings.set(key, face);
+    hearBook(ctx, face, hearthName(key));
     houseFaces?.faceLit(face);
   };
   // THE BAGS A FACE COMES TO OWN AFTER THIS ISLAND STANDS: the ones its catalog names, and its own layers of each wiki bound here. The
@@ -410,16 +411,35 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   });
   /** Whether the face this island mounts asks, by the presenter its door settled. */
   const wearsMount = (at: { readonly presenter?: string }): boolean => callingFace(at) === daemonAuth;
-  /** Settles once the worn face's names book first answers here, or opens for none. */
-  let wornNamed: Promise<void> = Promise.resolve();
-  /** Whether the worn face's book of names still travels here: a device that just joined holds it blank. */
-  let bookWaits = false;
   /**
-   * The face that asks brings its own book and its own catalog's wikis to the address fold, the worn face once its words have arrived: a call that comes right after a wear waits for them, so a name the person gave never reads as unknown.
+   * EACH LIT FACE'S NAMES BOOK, HEARD WHILE IT STANDS, by face key. `named` settles once it first answers here, or opens for none; `waits` says
+   * it still travels to this device, as on one that just joined; `stop` ends the hearing as that face leaves.
+   */
+  const booksHeard = new Map<string, { readonly handleIndex: number | undefined; named: Promise<void>; waits: boolean; stop: () => void }>();
+  /** `hat`: the key-id this face's own wikis run under; none for the face an island boots as its one. */
+  const hearBook = (ctx: IslandContext, face: JoinedFaceAuth | typeof daemonAuth, hat?: string): void => {
+    const key = face.atom ? bareKey(face.atom.key) : null;
+    if (key === null || !hiveDoor || !face.faceAddressSecret) return;
+    booksHeard.get(key)?.stop();
+    let left = false, ends = (): void => {};
+    const heard = { handleIndex: face.handleIndex, named: Promise.resolve(), waits: false, stop: (): void => { left = true; ends(); } };
+    booksHeard.set(key, heard);
+    const inHat = (id: string): string => hat === undefined ? id : hatWikiId(hat, id);
+    heard.named = canonHomeAt(ctx, key, () => face.faceAddressSecret).book.watch((_words, came, stands, homes) => {
+      if (left) return;
+      heard.waits = !came;
+      // THE FOLDER FOLLOWS THE PAGE: an edit of a names page moves its wiki, so the vessel hears each one that stands in a single realm. Two moves made apart wait for a person.
+      const at = foldersFollow(stands, homes), moved = Object.fromEntries(Object.entries(at).map(([id, realm]) => [inHat(id), realm]));
+      if (came && Object.keys(at).length > 0) ctx.post(mkDaemonWikiSeatsMoved([], [], [], {}, moved, homes.filter((id) => at[id] !== undefined).map(inHat)));
+    }).then((stop) => { ends = stop; if (left) stop(); })
+      .catch((error: unknown) => { if (!left) console.warn(`[names] ${faceWho(face.handleIndex ?? 0)}: its names book did not open: ${String(error)}`); });
+  };
+  /**
+   * The face that asks brings its own book and its own catalog's wikis to the address fold, once its words have arrived: a call that comes right after its light waits for them, so a name the person gave never reads as unknown.
    */
   const wikisOfAsker = (ctx: IslandContext) => async (at: { readonly presenter?: string }): Promise<FaceWikis | null> => {
-    const handleIndex = callingFace(at)?.handleIndex;
-    if (typeof handleIndex !== "number" || handleIndex === daemonAuth.handleIndex) await wornNamed;
+    const face = callingFace(at), handleIndex = face?.handleIndex;
+    if (face?.atom) await booksHeard.get(bareKey(face.atom.key))?.named;
     const asks = typeof handleIndex === "number" ? handleIndex : daemonAuth.handleIndex;
     return typeof asks === "number" ? wikisOfFace(ctx, asks).catch(() => null) : null;
   };
@@ -832,14 +852,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // `kh` binds late — booted before dispatch.
       // THE CONTENT VERBS NEED A FACE. Every ACTION verb mints or writes under the face's reach; a floor holds no face, so each refuses by naming the lift
       // BEFORE the cap check, the mint or any registry write. The set derives from the mesh table, never a list.
-      // The worn face's names book gets watched here, so a call right after a wear waits for it, and a moved wiki's folder follows.
-      wornNamed = (wornCanonHome(ctx).book?.watch((_words, came, stands, homes) => {
-        bookWaits = !came;
-        // THE FOLDER FOLLOWS THE PAGE: an edit of a names page moves its wiki, so the vessel hears each one that stands in a single realm. Two moves made apart wait for a person.
-        const at = foldersFollow(stands, homes);
-        if (came && Object.keys(at).length > 0) ctx.post(mkDaemonWikiSeatsMoved([], [], [], {}, at, homes.filter((id) => at[id] !== undefined)));
-      }).then((stop) => { stops.push(stop); }) ?? Promise.resolve())
-        .catch((error: unknown) => { console.warn(`[names] the face's names book did not open: ${String(error)}`); });
+      hearBook(ctx, daemonAuth);
+      stops.push(() => { for (const book of booksHeard.values()) book.stop(); });
       const readReach = {
         repo: ctx.repo, catalogUrl: ctx.catalogUrl, faceCatalogUrl: ctx.faceCatalogUrl ?? null, floorUrl: ctx.floorUrl,
         slotDocUrl: async (slug: string, kind: Parameters<ReturnType<typeof slotDocsOf>["slotDoc"]>[1], opts?: Parameters<ReturnType<typeof slotDocsOf>["slotDoc"]>[2]) => (await slotDocsOf(ctx).slotDoc(slug, kind, opts))?.url ?? null,
@@ -865,11 +879,21 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         composite: new CompositeStore(), reach: reachOfFace(face, begins), tw5: makeTw5Deserializer(ctx.tw5),
         kahuReach, ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}),
       });
-      for (const verb of ACTION_VERBS) registry.register(verb, faceAction(verb, asks, (face, args) => ({
-        ...contentOfFace(face, args["dry-run"] !== true), ...(ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {}),
-        ...(bagTier ? { bagTier } : {}), faceTarget: litFaceTargetOf(ctx),
-        ...(faceRealms ? { namesOwnFace: (word: string) => faceNamesOf({ auth: daemonAuth, siblings: () => handed, faceRealms, callingFace })!.ownFace(word) } : {}),
-      })));
+      // A PAGE LOADED FOR A FACE'S DAEMON WIKI LANDS IN THAT WIKI'S OWN ENGINE, so "done" says the face reads it: a write beside the engine
+      // reaches the store first and the face later.
+      const loadsWhereItShows = (byStore: VerbReactor): VerbReactor => async (args, vctx) => {
+        const face = callingFace(vctx), bag = args["to-bag"], slot = typeof bag === "string" ? wikiSlotKindOf(DAEMON_WIKI_SLUG, bag) : null;
+        if (house === undefined || daemonAuth.wikisAtHome !== true || !face?.atom || face.handleIndex === daemonAuth.handleIndex || (slot !== "working" && slot !== "personal")) return byStore(args, vctx);
+        return house("wiki-act", { wiki: hatWikiId(hearthName(face.atom.key), DAEMON_WIKI_SLUG), verb: "LOAD", args }, vctx);
+      };
+      for (const verb of ACTION_VERBS) {
+        const byStore = faceAction(verb, asks, (face, args) => ({
+          ...contentOfFace(face, args["dry-run"] !== true), ...(ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {}),
+          ...(bagTier ? { bagTier } : {}), faceTarget: litFaceTargetOf(ctx),
+          ...(faceRealms ? { namesOwnFace: (word: string) => faceNamesOf({ auth: daemonAuth, siblings: () => handed, faceRealms, callingFace })!.ownFace(word) } : {}),
+        }));
+        registry.register(verb, verb === "LOAD" ? loadsWhereItShows(byStore) : byStore);
+      }
       registry.register("override-bases", faceOverrideBases(asks, (face) => contentOfFace(face)),
         { summary: "Read the asking face's working-layer override bases.", surfaces: [VERB_SURFACE.cli] });
       registry.register("offer-make", faceOffer(asks, (face) => {
@@ -1009,10 +1033,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const bags = wearsMount(vctx) ? await wornCanonHome(ctx).book?.bags().catch(() => null) : null;
         return idsCalled(bags ?? [], word);
       };
-      // The worn face alone reads its names off this engine; a sibling that asks brings its own.
       const visitsNow: NonNullable<typeof faceRealmsNow>["visits"] = (vctx) => {
         const seen = faceRealmsNow!.visits(vctx);
-        return seen && bookWaits && seen.self === daemonAuth.handleIndex ? { ...seen, bookWaits } : seen;
+        return seen && [...booksHeard.values()].some((book) => book.waits && book.handleIndex === seen.self) ? { ...seen, bookWaits: true } : seen;
       };
       const doorOpts = { ...memeOpts, ...casOpts, ...(faceRealmsNow ?? {}), ...(faceRealmsNow ? { visits: visitsNow } : {}), leave: vota.leave(ctx), wikisOf: wikisOfAsker(ctx), wearsBook: wearsMount, ...(realmLabels === undefined ? {} : { realmLabels }), directory, bagStands, bagsCalled };
       /**
@@ -1272,6 +1295,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           litInputs.delete(key);
           const dropped = litSiblings.get(key);
           litSiblings.delete(key);
+          booksHeard.get(key)?.stop(); booksHeard.delete(key);
           hatBags.delete(key);
           bindings.faceLeft(key);
           houseFaces?.faceLeft(key);

@@ -90,7 +90,7 @@ async function askVerb(at: Staged, vessel: NodeVesselResult, verb: string, args:
   front.attach(makeUdsSeat({
     standing: vessel.daemon.standing, answers: vessel.daemon.answers,
     placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo,
-    floorVerbs: floorVerbsFor(vessel.floorKey === "stands"),
+    floorVerbs: floorVerbsFor(vessel.floorKey === "stands"), wornOrdinal: () => vessel.wornOrdinal(), faceKey: (ordinal) => vessel.faceKey(ordinal), siblingFaceOf: (p) => vessel.siblingFaceOf(p),
   }));
   try { return await askOverChannel(vessel.storeClaim.socketPath, { verb, args, requestedBy, requestId: `${verb}-ask-${++asks}` }); }
   finally { await front.close(); }

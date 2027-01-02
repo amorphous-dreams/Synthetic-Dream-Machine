@@ -50,7 +50,7 @@ jobs:
     # The workflow's own `ci/**` push and a dispatch carry no input, and `!inputs.doorstep` reads true there.
     if: ${{ !inputs.doorstep }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 200
     strategy:
       # A red shard must never cancel its siblings — the merge gate needs to see ALL FOUR
       # verdicts to tell "one shard failed" apart from "one shard never got to answer".
@@ -140,7 +140,8 @@ jobs:
           npx vitest run --config "${{ matrix.config }}" "${files[@]}" \
             --reporter=default --reporter=blob --reporter=json \
             --outputFile.json=".vitest/blob/report-shard-${{ matrix.set }}-${{ matrix.shard }}.json"
-        timeout-minutes: 60
+        # A red test waits its whole time, and a slice cut short leaves files nobody heard: the limit ends a hang alone.
+        timeout-minutes: 120
       # The container shim's own suites (`tools/*.test.mjs`) walk once, in ci.yml's `self-tests` witness cell.
       # THE HOST BRIDGE AGAINST REAL DOCKER: the built host `lares` forwards through the real shim into a throwaway
       # compose project (its own name, a busybox image, a stand-in CLI), never the product image. It walks argv, the
@@ -168,7 +169,7 @@ jobs:
           npx vitest run --config vitest.e2e.config.ts "${files[@]}" \
             --reporter=default --reporter=blob --reporter=json \
             --outputFile.json=".vitest/blob/report-shard-${{ matrix.companion }}-1.json"
-        timeout-minutes: 60
+        timeout-minutes: 120
       # THE RED SAYS ITS TESTS. The runner's check-run annotations name no failing test, only "Process completed with exit code 1.";
       # these steps print one `::error` annotation per failing test off the report the shard already wrote, ten at most per step.
       # They change no exit code and no gate: the merge gate reads the same reports.
