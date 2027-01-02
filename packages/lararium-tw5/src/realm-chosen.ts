@@ -24,7 +24,8 @@ export interface RealmBook {
 /** A realm by its id, and by what its holder calls it. */
 export interface RealmChosen { readonly id: string; readonly word: string }
 
-export async function realmChosen(book: RealmBook, args: Record<string, unknown>): Promise<RealmChosen | null> {
+/** `marked`: the wiki a folder's mark names. A realm gets founded around a wiki this book names or makes, so no word leads to an empty place. */
+export async function realmChosen(book: RealmBook, args: Record<string, unknown>, marked = ""): Promise<RealmChosen | null> {
   const word = stringArg(args, "realm"), wiki = stringArg(args, "slug"), home = !wiki || wordKey(wiki) === wordKey(word);
   if (!word) return null;
   // The house's own realms hold what the house puts there. A wiki made in the herm would reach every device of its face, so none gets made there.
@@ -33,7 +34,9 @@ export async function realmChosen(book: RealmBook, args: Record<string, unknown>
   if (held.length === 1) return { id: held[0]!, word: realms.get(held[0]!)! };
   if (held.length > 1) throw new VerbRefusal("several", `several: this face calls ${held.length} realms "${word}", and only their ids tell them apart: ${held.join(", ")}.`);
   if (!home || spellsId(word)) throw new VerbRefusal("realm-unnamed", `realm-unnamed: this face knows no realm "${word}". The ones it knows: ${[...realms.values()].sort().join(", ") || "none yet"}.`);
-  if (idsCalled(await book.words(), word).length > 0) throw new VerbRefusal("realm-word-worn", `realm-word-worn: a wiki of this face already goes by "${word}", and the new realm's home wiki would too. Another word keeps them apart.`);
+  const words = await book.words();
+  if (spellsId(marked) && !words.has(marked)) throw new VerbRefusal("no-such-name", `no-such-name: the folder's mark names a wiki this face's book of names holds no page for, so no realm "${word}" gets founded around it.`);
+  if (idsCalled(words, word).length > 0) throw new VerbRefusal("realm-word-worn", `realm-word-worn: a wiki of this face already goes by "${word}", and the new realm's home wiki would too. Another word keeps them apart.`);
   const made = await book.make(word, "realm");
   if ("shut" in made) throw new VerbRefusal(made.shut, `${made.shut}: this face's book of names cannot make the realm "${word}", so nothing got made.`);
   return { id: made.id, word };
@@ -46,7 +49,7 @@ export async function realmChosen(book: RealmBook, args: Record<string, unknown>
 export async function realmOrNone(book: RealmBook, args: Record<string, unknown>): Promise<{ readonly realm: RealmChosen | null; readonly unmet?: string }> {
   // A realm's folder on disk names the realm by itself, so the pour asks for the realm alone, and one nobody founded yet gets founded.
   const poured = stringArg(args, "realm-or-none") !== "";
-  try { return { realm: await realmChosen(book, poured ? { realm: args["realm"] } : args) }; }
+  try { return { realm: await (poured ? realmChosen(book, { realm: args["realm"] }, stringArg(args, "slug")) : realmChosen(book, args)) }; }
   catch (error) {
     if (!poured || !(error instanceof VerbRefusal)) throw error;
     return { realm: null, unmet: error.message };
