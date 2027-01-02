@@ -97,6 +97,7 @@ async function hands(root, state, boxHome) {
   const work = join(root, "rite-work");
   mkdirSync(work, { recursive: true });
   let vessel = null;
+  const heard = [];
   const env = () => ({ LAR_ROOT: root, LAR_PORT: String(state.port ?? 0) });
   const ctx = {
     root,
@@ -115,7 +116,7 @@ async function hands(root, state, boxHome) {
       if (!vessel) return "no vessel stood";
       const census = await vessel.cli(["vessel", "census", "json=false"]);
       await vessel.stopDaemonOnly();
-      vessel = null; state.up = false;
+      heard.push(vessel.bootLog()); vessel = null; state.up = false;
       return `census exit ${census.code}: ${`${census.stdout}\n${census.stderr}`.trim().split("\n").at(-1) ?? ""}; the daemon exited`;
     },
     async seat(calls) {
@@ -142,7 +143,9 @@ async function hands(root, state, boxHome) {
       for (const entry of existsSync(hearth) ? readdirSync(hearth) : []) rmSync(join(hearth, entry), { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
       return `the walk cleared ${hearth} alone on the scratch root, as the shim's reset does`;
     },
-    async close() { if (vessel) { await vessel.stopDaemonOnly(); vessel = null; } },
+    async close() { if (vessel) { await vessel.stopDaemonOnly(); heard.push(vessel.bootLog()); vessel = null; } },
+    /** What each scratch house said, in the order they stood. */
+    heard,
   };
   return ctx;
 }
@@ -224,6 +227,8 @@ export async function riteWalk(opts, say = console.log) {
     `pass ${report.tally.pass} · fail ${report.tally.fail} · unreached ${report.tally.unreached}${report.tally.firstFail ? ` · first fail ${report.tally.firstFail}` : ""} · outcomes ${report.outcomes}`,
   ];
   writeFileSync(join(opts.out, "rite-report.txt"), `${lines.join("\n")}\n`);
+  // A RED KEEPS THE HOUSE'S OWN WORDS, since the scratch root leaves with them.
+  if (report.tally.fail > 0) writeFileSync(join(opts.out, "house.log"), ctx.heard.join("\n=== the next house ===\n"));
   say(lines.at(-1));
   say(`receipt: ${join(opts.out, "rite-report.json")}${opts.keep ? ` · root kept: ${minted}` : ""}`);
   return { code: report.tally.fail > 0 ? 1 : 0, report };
