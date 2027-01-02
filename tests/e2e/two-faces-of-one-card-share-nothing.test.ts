@@ -4,6 +4,8 @@
  * Mara keeps a book. Kai's vessel wears two faces grown from one card. Each face accepts her Nexus, takes her admit, asks for the pen
  * and writes in her book. A guest from another house does the same beside them: what all three hold in common belongs to the Nexus.
  *
+ *   · his own house: the face she has not admitted reads nothing of the book the other one holds open, and each later word goes out under
+ *     the face that wears then
  *   · her gate: what each face proves and asks there, past each seal it opens, shares no value with the other's
  *   · its first call: how much each says it holds already. This still joins them, and the test stands as a known failure
  *   · her people: every document of the Nexus, as whoever reads there holds it, shares no value and no writer between the two
@@ -82,11 +84,23 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("two faces of one card at 
     const said = await door.unlockTestCustody(lar.root, "unlock", face);
     if (said?.["held"] === false || said?.["switchRefused"] !== undefined) throw new Error(`h${face} did not stand: ${JSON.stringify(said)}`);
   };
+  /** What one guest's own wiki answers of a page another guest wrote in Mara's book. */
+  const reads = (lar: LarInstance, who: string, of: Guest): Promise<CliResult> => lar.cli(["get", `title=${wikiTitle(`${who}-shore`, `lar:///t.guest.writes/${of.who}`)}`, `bag=${BAG}`, "json=true"]);
+  /** A guest writes a page in Mara's book, and she reads it. */
+  const writes = async ({ who, lar }: Guest, name: string, words: string): Promise<void> => {
+    await until(`${who} writes ${name}`, () => lar.cli(["put", `title=${wikiTitle(`${who}-shore`, `lar:///t.guest.writes/${name}`)}`, `bag=${BAG}`, "because=realm-book", "create=true", `text=${words}`, "json=true"]), ok);
+    await until(`Mara reads ${name}`, () => mara.cli(["get", `title=${wikiTitle("ford-shore", `lar:///t.guest.writes/${name}`)}`, "json=true"]), (r) => said(r).includes(words));
+  };
+  /** What the second face's wiki answered of the first one's page, before Mara admitted it. */
+  let beforeAdmit = "";
   /** One face's whole way: accept, admit, the pen, a page in Mara's book. */
   const goes = async (guest: Guest): Promise<void> => {
     const { who, face, words } = guest;
     const lar = guest.lar;
     if (face > 0) await wears(lar, face);
+    await did(lar, ["put", `title=${who}-shore:lar:///`, "create=true"]); await did(lar, ["wiki", "add-bag", `${who}-shore`, BAG]);
+    // The other face wrote in this book a moment ago, and the house's engine still holds it open. This one stands outside her Nexus.
+    if (face > 0) beforeAdmit = said(await reads(lar, who, guests[0]!));
     const accepted = await did(lar, ["nexus", "accept-carriage", `index=${face}`, `nexus=${nexus}`]);
     guest.nym = String(accepted["nym"]).toLowerCase();
     const contract = await did(mara, ["nexus", "contract", guest.nym, `sig=${String(accepted["contractSig"])}`, `sync-url=ws://127.0.0.1:${mara.port}/ws`]);
@@ -104,9 +118,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("two faces of one card at 
     }
     if (lar === kaiHouse) await wears(lar, face);
     step(`${who} holds the pen`);
-    await did(lar, ["put", `title=${who}-shore:lar:///`, "create=true"]); await did(lar, ["wiki", "add-bag", `${who}-shore`, BAG]);
-    await until(`${who} writes`, () => lar.cli(["put", `title=${wikiTitle(`${who}-shore`, `lar:///t.guest.writes/${who}`)}`, `bag=${BAG}`, "because=realm-book", "create=true", `text=${words}`, "json=true"]), ok);
-    await until(`Mara reads ${who}`, () => mara.cli(["get", `title=${wikiTitle("ford-shore", `lar:///t.guest.writes/${who}`)}`, "json=true"]), (r) => said(r).includes(words)); step(`Mara reads ${who}`);
+    await writes(guest, who, words); step(`Mara reads ${who}`);
   };
 
   beforeAll(async () => {
@@ -127,6 +139,21 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("two faces of one card at 
     for (const guest of guests) await goes(guest);
   });
   afterAll(async () => { for (const lar of stood.reverse()) await lar.stop(); });
+
+  test("the book one face holds open shows nothing to the other until Mara admits it, and everything after", async () => {
+    const [steward, engineer] = guests as [Guest, Guest, Guest];
+    expect(beforeAdmit, "the second face asked").not.toBe("");
+    expect(beforeAdmit).not.toContain(steward.words);
+    await wears(kaiHouse, engineer.face);
+    await until("the engineer reads the steward's page", () => reads(kaiHouse, engineer.who, steward), (r) => ok(r) && said(r).includes(steward.words));
+  });
+
+  test("the wear turns twice with the book open, and each word reaches Mara", async () => {
+    const [steward, engineer] = guests as [Guest, Guest, Guest];
+    await wears(kaiHouse, steward.face); await writes(steward, "steward-again", "oats from the steward");
+    await wears(kaiHouse, engineer.face); await writes(engineer, "engineer-again", "nails from the engineer");
+    await until("the engineer reads the steward's later word", () => kaiHouse.cli(["get", `title=${wikiTitle("engineer-shore", "lar:///t.guest.writes/steward-again")}`, `bag=${BAG}`, "json=true"]), (r) => said(r).includes("oats from the steward"));
+  });
 
   /** What the gate heard of each guest, by kind, in the order it came. */
   const heardOf = (): Map<string, Uint8Array[]>[] => {
