@@ -44,11 +44,12 @@ async function open() {
     if (!ctx.signal) { resolve({ ended: "no-signal" }); return; }
     ctx.signal.addEventListener("abort", () => resolve({ ended: "withdrawn" }), { once: true });
   }));
+  registry.register("who-asks", async (_args, ctx) => ({ worn: ctx.worn?.presenter ?? null, local: ctx.local === true }));
   core.mountMainVerbs(registry);
   const say = (msg: unknown): void => { for (const l of [...listeners]) l(msg); };
-  const delegate = async (requestId: string, requestedBy: string, verb: string, args: Record<string, unknown> = {}): Promise<unknown> => {
+  const delegate = async (requestId: string, requestedBy: string, verb: string, args: Record<string, unknown> = {}, servesFor?: string): Promise<unknown> => {
     const from = crossed.length;
-    say(mkDaemonDelegateVerb({ requestId, verb, args, requestedBy }));
+    say(mkDaemonDelegateVerb({ requestId, verb, args, requestedBy, ...(servesFor ? { servesFor } : {}) }));
     for (let i = 0; i < 50; i++) {
       const r = crossed.slice(from).find((m) => (m as { type?: string; requestId?: string }).type === "daemon:verb-result" && (m as { requestId?: string }).requestId === requestId);
       if (r) return r;
@@ -66,4 +67,18 @@ test("RED: withdrawing a held ask aborts the delegated run main still holds, so 
   core.withdrawAsk("h-1");
   const answer = await held as { result?: { ended?: string } };
   expect(answer.result?.ended).toBe("withdrawn");
+});
+
+/** A card's page asks the house under the house's own name (`lar:///engine.wiki.holds` asks `wiki-hold`), so the act it runs differs from the act its session placed. */
+test("RED: a card that asks the house keeps the face of the session it serves, for each ask, until that session's ask ends", async () => {
+  const { core, delegate } = await open();
+  const ask = async (id: string, servesFor?: string): Promise<unknown> => (await delegate(id, "0xface", "who-asks", { slug: "notes" }, servesFor) as { result?: unknown }).result;
+  core.placeVerb({ origin: "channel", requestId: "c-1", requestedBy: "0xface", ordinal: 2, verb: "lar:///engine.wiki.holds", args: { slug: "notes" } });
+  expect(await ask("c-1", "0xface")).toEqual({ worn: "0xface", local: true });
+  expect(await ask("c-1", "0xface"), "a second ask of the same card").toEqual({ worn: "0xface", local: true });
+  expect(await ask("c-1", "0xother"), "CONTROL: another presenter's name opens nothing").toEqual({ worn: null, local: false });
+  expect(await ask("c-1"), "CONTROL: an ask that serves nobody by name wears no face").toEqual({ worn: null, local: false });
+  expect(await ask("c-9", "0xface"), "CONTROL: no session placed this ask").toEqual({ worn: null, local: false });
+  core.retireAsk("c-1");
+  expect(await ask("c-1", "0xface"), "the session's ask ended").toEqual({ worn: null, local: false });
 });

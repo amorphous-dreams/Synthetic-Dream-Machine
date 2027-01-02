@@ -604,11 +604,15 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const own = await litFaceTargetOf(ctx)(face, bag);
     return own !== null && own.owner === face ? own.store : null;
   };
-  /** A bag the face's own catalog names, one it made or one lent to it: its store alone. That face's own reach still decides each read and write. Null for a wiki's layers. */
+  /** A bag the face's own catalog names, one it made or one lent to it: its store alone. That face's own reach still decides each read and write. Null for a wiki's layers
+   *  and for the bag a wiki publishes as its canon: a page reaches that one by a promotion, never by a save that names it. */
   const madeBagOf = async (ctx: IslandContext, face: number, bag: string): Promise<LarTiddlerStore | null> => {
     if (!ctx.catalogUrl || /\/wikis\//.test(bag)) return null;
     const own = litFaceOf(ctx, face), held = ownEntry((await catalogOfFace(ctx, own))?.doc()?.tiddlers, bag) as StoredLarRecord | undefined;
-    return held === undefined || storedDeleted(held) ? null : await makeCatalogAccessor(ctx.repo, ctx.catalogUrl, own.catalogUrl).storeOf(bag);
+    if (held === undefined || storedDeleted(held)) return null;
+    const word = bag.slice(bag.lastIndexOf("/") + 1);
+    if (bag === wikiBagUri(word) && await recipeAtFace(ctx, face, word) !== null) return null;
+    return await makeCatalogAccessor(ctx.repo, ctx.catalogUrl, own.catalogUrl).storeOf(bag);
   };
   const litFaceTargetOf = (ctx: IslandContext) => {
     return makeLitFaceTarget({
@@ -1121,12 +1125,25 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           (face) => make({ ...storeOpts, ...reachesAt(face) })), make, (args, vctx, named) => foldedDoorArgs(engineOpts, named, args, vctx));
       // A projection's meme names its wiki in its own address, folded as every record door folds a title; a bag beside it picks one layer there.
       const engineGet = engineVerb("tiddler-get", makeTiddlerGetReactor), canonGet = canonFromTheHerm(engineGet);
-      const projects = drawnInTheHerm(visited("meme-project", makeMemeProjectReactor(memeOpts), makeMemeProjectReactor), canonGet, "uri");
+      // A PROJECTION READS AS THE FACE THAT ASKS: its daemon wiki in that wiki's own engine, a named wiki off the stores that face's catalog
+      // names, since the text alone answers there and no engine need wake.
+      const projectsByStore = (face: number): VerbReactor => makeMemeProjectReactor({
+        ...storeOpts, ...reachesAt(face),
+        slotStore: async (slug, kind, bag) => {
+          const url = (await ownSlotsOf(ctx, litFaceOf(ctx, face).key).slotDoc(slug, kind))?.url;
+          return url === undefined ? null : new AutomergeDocStore(await findOrThrow(ctx.repo, url, `${bag} (the ${kind} layer ${faceWho(face)} reads of ${slug})`) as never, bag);
+        },
+      } as MemeVerbOptions);
+      const projects = drawnInTheHerm(visited("meme-project", faceEngineReactor("meme-project", makeMemeProjectReactor(memeOpts),
+        (view) => makeMemeProjectReactor(visitOpts(view)),
+        { ...enginePorts, run: (face, verb, args, vctx, slug) => slug === undefined ? enginePorts.run(face, verb, args, vctx) : Promise.resolve(projectsByStore(face)(args, vctx)) as Promise<Record<string, unknown>> },
+        (faceLane) => makeMemeProjectReactor({ ...memeOpts, faceLane }), undefined, projectsByStore), makeMemeProjectReactor), canonGet, "uri");
       registry.register("meme-project", async (args, vctx) => {
         const { uri, bag, ...rest } = args;
         if (typeof uri !== "string") return projects(args, vctx);
         const { title, ...folded } = await foldedDoorArgs(engineOpts, "meme-project", { ...rest, title: uri }, vctx);
-        return projects({ ...folded, uri: title, ...(bag === undefined ? {} : { bag }) }, vctx);
+        // A blank container names the asking face's own daemon wiki: a read says so aloud, as the sibling's lane asks.
+        return projects({ ...folded, uri: title, ...(bag === undefined ? { recipe: folded["recipe"] ?? "default" } : { bag }) }, vctx);
       }, { summary: "Project a meme root to a target — md · html · tid · json — as { uri, to, text, contentType, meta? }; the anchor renders every target in-VM, a recipe or bag target projects md. The carrier itself reads through tiddler-get (meme: true, aperture: arc).", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       registry.register("wiki-filter", engineVerb("wiki-filter", makeWikiFilterReactor), { summary: "Run a TiddlyWiki filter in the wiki's own engine (`recipe: default` the daemon wiki, `recipe: <slug>` any wiki this face reaches); answers a bounded page of titles (or entries with named fields), `total`, and a `next` cursor to hand back as `after`. `[all[wikis]] :visit[search[boat]]` asks every wiki the lit faces reach and answers each record under its own address, with `visited` naming how many answered, which failed and which faces stand locked. A malformed filter refuses `filter-malformed`.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       registry.register("filter-watch", engineVerb("filter-watch", makeFilterWatchReactor), { summary: "Watch a TiddlyWiki filter over the caller's reader view (`lar:///engine.filter.watches`): the watch stands as a tiddler (`$:/state/lares/watch/<id>`, listed by `[prefix[$:/state/lares/watch/]]`) the wiki's own change event moves, its digest the answering titles plus each record's hash. One call holds: it answers `changed` when the digest moves (at once where `asOf` reads stale), `ended` where `until` answers, `removed` where the watch left, `unchanged` when `hold` (ms) runs out; hand the answer's `id` and `asOf` back to continue. `unask` drops the watch `id` names; a dropped line or a cancel drops it too (`watch-withdrawn`).", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });

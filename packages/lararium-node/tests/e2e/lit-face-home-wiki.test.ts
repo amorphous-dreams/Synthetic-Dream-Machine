@@ -57,3 +57,16 @@ test("each face holds its own wikis, and a face that closes frees them", async (
   await wears(ANA);
   expect(await held(ANA), "her close freed it").toEqual([]);
 });
+
+/** The command's own road: the card runs in a wiki's island and asks the house under the house's name for the act (`wiki-hold`). */
+test("RED: a hold asked by its card answers the face that wears, and a release lets it go", async () => {
+  await wears(ANA);
+  const wiki = String((await asked("init-wiki", { slug: "ana-keeps-by-card" }))["slug"]);
+  const by = (act: string): Promise<string> => two.call({ slug: wiki }, act);
+  const answer = await by("lar:///engine.wiki.holds");
+  expect(answer, answer).not.toContain("hold-floor-refused");
+  expect(await held(ANA), answer).toContain(wiki);
+  expect(await held(BEN), "no other face holds it").toEqual([]);
+  const left = await by("lar:///engine.wiki.releases");
+  expect(await held(ANA), left).not.toContain(wiki);
+});

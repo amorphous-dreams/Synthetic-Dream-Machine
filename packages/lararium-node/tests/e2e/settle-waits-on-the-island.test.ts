@@ -6,7 +6,7 @@
  * layer over the daemon wiki's working document: the island alone holds it.
  *
  *   R3a  the vessel that returns holds no host working layer, the island answers, and the owed settle reports by name
- *        (`[edge-seats] settled on a fold …` or `… stay owed: the key shore did not run (<reason>)`) with its outcome in
+ *        (`[edge-seats] h0: settled on a fold …` or `… stay owed: the key shore did not run (<reason>)`) with its outcome in
  *        the vessel's answer store and in no wiki layer.
  *   R3c  CONTROL: a board that owes no raise asks nothing once the island answers.
  */
@@ -78,7 +78,7 @@ describe("the composer's own asks wait on the daemon island answering verbs", ()
     const { root, vessel } = await compose(true);
     await withLarRoot(root, () => vessel.daemon.workerEa);
     expect(vessel.daemon.composite.hasBag(WORKING), "the main thread mounted the daemon wiki's working document").toBe(false);
-    expect(await report.first).toMatch(/^\[edge-seats\] (settled on a fold: 1 raise\(s\) owed|1 raise\(s\) stay owed: the key shore did not run \(.+\))/);
+    expect(await report.first).toMatch(/^\[edge-seats\] h0: (settled on a fold: 1 raise\(s\) owed|1 raise\(s\) stay owed: the key shore did not run \(.+\))/);
     const [title] = await seatDutiesOutcomes(vessel);
     expect(title, "the settle reported with no seat-duties outcome").toBeDefined();
     // PLACEMENT: the outcome ledger waits in the vessel's answer store (`daemon.answers`), never in a wiki layer.

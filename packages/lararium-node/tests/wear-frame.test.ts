@@ -205,7 +205,8 @@ describe("RED wear's rollback: a key never rests over a floor", () => {
     expect(a).toMatchObject({ op: "wear", face: 1, held: true, switchRefused: "h1 would not stand" });
     expect(v.holder.isUnlocked(), "the node key stays held").toBe(true);
     expect(v.holder.unlockedFaces().length, "every face key stays open").toBe(2);
-    expect(sovereignStands(), "the vessel stands at the floor").toBe(false);
+    expect(mountedFaceOrdinal(), "no face stays worn, and no default steps in").toBeUndefined();
+    expect(sovereignStands(), "two faces still stand open, so the next opening may compose").toBe(true);
   });
 
   test("wear-whose-recompose-throws-restores-the-prior-mount", async () => {

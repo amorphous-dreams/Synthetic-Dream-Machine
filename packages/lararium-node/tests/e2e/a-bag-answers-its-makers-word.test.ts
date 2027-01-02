@@ -32,6 +32,18 @@ test.each([[0, 1], [1, 0]])("h%i writes into the bag it made while h%i wears, by
   expect(await get(other, "pantry", byWord), "the other face's word names its own pantry").not.toContain(`salt of h${face}`);
 });
 
+test("RED: a save that names a wiki's own canon lands nothing there, since a page reaches canon by a promotion", async () => {
+  const made = await two.place("init-wiki", { face: 0, slug: "galley" }), id = /id-[a-z0-9]{20,}/.exec(made)?.[0] ?? "";
+  expect(id, made.slice(0, 400)).not.toBe("");
+  const canon = `lar:///ha.ka.ba/bags/${id}`, title = "lar:///ha.ka.ba/straight-to-canon";
+  for (const bag of [canon, id]) {
+    const said = await put(0, bag, title, "no promotion carried this");
+    expect(said, said.slice(0, 700)).not.toContain('"status":"done"');
+    expect(said).toContain("face-lane-holds-its-own");
+  }
+  expect(await two.place("where", { face: 0, tiddler: title }), "nothing landed").not.toContain(id);
+});
+
 test("a wiki stacks the bag by its maker's word, and holds no address nothing answers", async () => {
   await two.wear(1);
   expect(await two.place("init-wiki", { face: 0, slug: "kitchen" })).toContain("minted");

@@ -377,7 +377,8 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   /** The delegated runs main still holds, by request id: a withdrawn held ask (`withdrawAsk`) aborts its run's signal here too,
    *  since the island's own abort only drops its pending entry and posts nothing to main. */
   const delegateAborts = new Map<string, AbortController>();
-  // A booking names the exact act its session placed: its verb and its args, so no other invocation under the id wears it.
+  // A booking names the exact act its session placed: its verb and its args, so no other invocation under the id wears it. A card's own
+  // ask of the house runs under another name: it names the presenter it serves, and wears the face only while that presenter's ask stands.
   const actOf = (verb: string, args: unknown): string => canonicalJson([verb, JSON.parse(JSON.stringify(args ?? {}))]);
   // Pool eviction mechanism — set via onEvictRequest() after the pool exists.
   let _evictHandler: ((bagId: string) => Promise<void>) | null = null;
@@ -728,8 +729,9 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       // vessel's own channel). Any other delegate keeps the claim it names and reads non-local. Only the delegate of
       // the act booked spends the booking: one naming another verb or other args under that id leaves it standing.
       const booked = sessionAsks.get(msg.requestId);
-      const worn: SessionWorn | undefined = booked && booked.act === actOf(msg.verb, msg.args) ? { ordinal: booked.ordinal, presenter: booked.presenter, ...(booked.group !== undefined ? { group: booked.group } : {}) } : undefined;
-      if (worn) sessionAsks.delete(msg.requestId);
+      const serves = booked !== undefined && msg.servesFor !== undefined && msg.servesFor === booked.presenter;
+      const worn: SessionWorn | undefined = booked && (serves || booked.act === actOf(msg.verb, msg.args)) ? { ordinal: booked.ordinal, presenter: booked.presenter, ...(booked.group !== undefined ? { group: booked.group } : {}) } : undefined;
+      if (worn && !serves) sessionAsks.delete(msg.requestId);   // a card may ask the house again before its session's ask ends
       // Once the door stopped waiting nobody vouches for the hand, so it reads as a seat's, the least one.
       const asker = msg.asker && !handAsks.has(msg.requestId) ? "seat" : msg.asker;
       const { asker: _hand, ...reach } = msg.grant ?? {};

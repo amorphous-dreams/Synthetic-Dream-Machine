@@ -248,7 +248,8 @@ describe("the unlock answers honestly, and a failed switch wears the face it lef
     // NO COMPOSITION STANDS FOR h1 ONCE ITS KEY DROPS: the vessel composed again, and no default mount picks the pending h0, so it
     // stands at the floor (Sol, #408 round 4).
     expect(v.composed.length, "the lock composed again").toBe(composedBefore + 1);
-    expect(sovereignStands(), "no default mount stands on the pending h0").toBe(false);
+    expect(mountedFaceOrdinal(), "no default steps onto the pending h0").toBeUndefined();
+    expect(sovereignStands(), "h0 still stands open, worn by nobody").toBe(true);
     const again = await v.send({ op: "unlock", credentials: cred(FIXTURE_PASSPHRASE), all: true });
     expect(again).toMatchObject({ held: true, wears: 1 });
     expect(mountedFaceOrdinal()).toBe(1);
@@ -269,12 +270,11 @@ describe("the unlock answers honestly, and a failed switch wears the face it lef
     // Lock h1 and then h2 (the slide's landing): no open face holding anchors stays, so NO MOUNT stands at the floor.
     await v.send({ op: "lock", face: 1 });
     await v.send({ op: "lock", face: 2 });
-    expect(sovereignStands(), "the floor a lock left").toBe(false);
+    expect(mountedFaceOrdinal(), "the lock left nobody worn").toBeUndefined();
     // THE WEAR OF THE PENDING h0 refuses to compose; the rollback restores NO MOUNT exactly (the default rule would pick h0 again,
     // refuse again and drop every key), and no key drops.
     const refused = await v.send({ op: "wear", face: 0 });
     expect(refused).toMatchObject({ op: "wear", held: true, switchRefused: "h0 would not stand" });
-    expect(sovereignStands(), "the floor it found").toBe(false);
     expect(mountedFaceOrdinal(), "never the pending h0").toBeUndefined();
     expect(v.holder.isUnlocked(), "the node key stays held").toBe(true);
     expect(v.holder.unlockedFaces().length, "h0's key stays open").toBe(1);

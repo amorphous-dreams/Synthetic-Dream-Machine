@@ -47,6 +47,13 @@ test.each([0, 1])("h%i loads, copies and moves inside a wiki of its own, whoever
   const act = (verb: string, args: Record<string, unknown>) => two.place("wiki-act", { face, wiki: id, verb, args: { "change-id": `${verb}-${face}`, ...args } });
   expect(await act("LOAD", { "source-uri": "soup.txt", "to-bag": working, carriers: [{ title, text: "leek" }] }), "LOAD").toContain('"status":"done"');
   expect(await two.call({ title: title.replace("lar:///", `lar://kitchen-${face}/`) }, "get", face), "its own face reads it").toContain("leek");
+  // A projection reads the same wiki as the same face, its whole stack or one layer of it, and no other face's.
+  const project = (as: number, args: Record<string, unknown>) => two.place("meme-project", { face: as, to: "md", ...args });
+  const inKitchen = { uri: title.replace("lar:///", `lar://kitchen-${face}/`) };
+  const whole = await project(face, inKitchen);
+  expect(whole, whole.slice(0, 900)).toContain("leek");
+  expect(await project(face, { ...inKitchen, bag: working }), "projected from one layer of it").toContain("leek");
+  expect(await project(other, inKitchen), "her kitchen stands in no list of the other face").not.toContain("leek");
   // The wiki knows its own stack: a layer it never took refuses, read and write alike, whoever owns it.
   for (const bag of [wikiSlotUri("daemon", "personal"), wikiSlotUri("library", "working"), "lar:///ha.ka.ba/bags/a-strangers"]) for (const verb of ["get", "put"]) {
     expect(await two.call({ title: title.replace("lar:///", `lar://kitchen-${face}/`), bag, ...(verb === "put" ? { text: "x" } : {}) }, verb, face), `${verb} through ${bag}`).toMatch(/wiki-layer-unstacked|face-lane-holds-its-own/);
@@ -58,6 +65,13 @@ test.each([0, 1])("h%i loads, copies and moves inside a wiki of its own, whoever
   expect(canon, `the canon its daemon wiki stacks, in ${stack.slice(0, 600)}`).toBeDefined();
   expect(await two.place("MOVE", { face, title: daemonPage, "from-bag": wikiSlotUri("daemon", "working"), "to-bag": canon, "change-id": `down-${face}` }), "MOVE to daemon canon").toContain('"status":"done"');
   expect(await two.call({ title: daemonPage }, "get", face)).toContain(`carrier for h${face}`);
+  // A meme of her daemon wiki projects there, in that wiki's own engine; the other face reads none.
+  const bread = `lar:///ha.ka.ba/recipe/bread-${face}`, tick = "`";
+  const meme = [`<<^ code=${tick}&#x0001;${tick} from=${tick}?${tick} to=${tick}${bread}${tick}>>`, `<<^ code=${tick}&#x0002;${tick}>>`, "", "```toml meta", `uri-path = "${bread.slice("lar:///".length)}"`, "```", "", "! Bread", "", `rye for h${face}`, "", `<<^ code=${tick}&#x0003;${tick}>>`, "", `<<^ code=${tick}&#x0004;${tick} to=${tick}?${tick}>>`, ""].join("\n");
+  expect(await two.call({ title: bread, text: meme }, "put", face), "a meme in her daemon wiki").toContain('"status":"done"');
+  const fromHers = await project(face, { uri: bread });
+  expect(fromHers, `projected from her daemon wiki: ${fromHers.slice(0, 900)}`).toContain(`rye for h${face}`);
+  expect(await project(other, { uri: bread }), "the other face's daemon wiki holds none").not.toContain("rye");
   // Up again, out of each bag: her daemon wiki's canon and her kitchen's.
   expect(await two.place("where", { face, tiddler: daemonPage }), "where, in her own canon").toContain(canon);
   expect(await two.place("draft", { face, tiddler: daemonPage }), "draft out of her own canon").toContain('"status":"drafted"');

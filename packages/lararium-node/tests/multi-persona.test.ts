@@ -21,7 +21,7 @@ import * as ed25519 from "@noble/ed25519";
 import {
   loadPersonaGroupRootSeed,
   personaRootExists, listPersonaRoots,
-  setMountedFace, sovereignStands,
+  setMountedFace, sovereignStands, daemonMountOrdinal,
 } from "../src/node-vessel-identity.js";
 import { landTestRoot } from "./support/test-face-root.js";
 import { FaceNotNamed, FaceNotOpen, resolveFace } from "../src/face-selector.js";
@@ -145,11 +145,12 @@ describe("multi-persona-per-vessel (#63)", () => {
     } finally { setMountedFace(undefined); }
   });
 
-  test("custody wall in mask form — a mount naming a face whose root the vessel does not hold stands no composition", async () => {
+  test("custody wall in mask form — a mount naming a face whose root the vessel does not hold mounts nobody", async () => {
     await landTestRoot(0);
     expect(await personaRootExists(7)).toBe(false);
     setMountedFace(7);
-    expect(sovereignStands()).toBe(false);
+    expect(await daemonMountOrdinal(), "no face answers for h7, and none steps in").toBeUndefined();
+    expect(sovereignStands(), "h0 stands open, worn or not").toBe(true);
     // The custody guard reads uniformly — index 0 stands only because its root was just minted (held).
     setMountedFace(0);
     expect(sovereignStands()).toBe(true);

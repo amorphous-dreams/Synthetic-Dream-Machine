@@ -40,7 +40,7 @@ function rig() {
 
 describe("each hat reached by name: the island's per-face lane", () => {
   it("the lane carries the family listing and the tiddler door's engine verbs", () => {
-    expect([...FACE_ENGINE_VERBS].sort()).toEqual(["carrier-act", "msg", "oracle-cast", "tiddler-delete", "tiddler-get", "tiddler-put", "tiddler-rename", "wiki-filter", "wiki-parse", "wiki-render", "wiki-status"]);
+    expect([...FACE_ENGINE_VERBS].sort()).toEqual(["carrier-act", "meme-project", "msg", "oracle-cast", "tiddler-delete", "tiddler-get", "tiddler-put", "tiddler-rename", "wiki-filter", "wiki-parse", "wiki-render", "wiki-status"]);
     // ONE DOOR READS AND WRITES: a lit sibling reads, lands and removes through the tiddler door.
     expect([...FACE_CATALOG_VERBS].sort()).toEqual(["circle-add", "circle-list", "circle-remove", "init-wiki", "leave-wiki", "list-wikis", "place-make", "place-turn", "retire-wiki", "share-apply", "share-list", "share-set"]);
     expect([...FACE_LANE_VERBS].sort()).toEqual(["meme-list", ...FACE_CATALOG_VERBS, ...FACE_ENGINE_VERBS].sort());
@@ -206,7 +206,7 @@ describe("the door reaches a lane: a lit sibling's get, put or delete naming its
   }
 
   it("the record doors ride the lane by bag: one record read, landed or removed there", () => {
-    expect([...FACE_LANE_BAG_VERBS]).toEqual(["tiddler-get", "tiddler-put", "tiddler-delete"]);
+    expect([...FACE_LANE_BAG_VERBS]).toEqual(["tiddler-get", "tiddler-put", "tiddler-delete", "meme-project"]);
   });
 
   it("LIT SIBLING: `tiddler-put --bag <its own lane>` and `tiddler-delete --bag <its own lane>` run over that one document and name its face", async () => {

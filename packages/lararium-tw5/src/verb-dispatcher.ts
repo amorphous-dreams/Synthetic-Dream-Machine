@@ -1038,7 +1038,9 @@ export class VerbDispatcher {
     registry.admitRouted(verb, context);
     refuseSeatCanonRouted(invocation, asker);
     if (verifier && !registry.has(verb)) await gateRoutedVerb(invocation, verifier, context.presenter ?? invocation.requestedBy, context.local === true);
-    return routeFn(invocation, signal, asker ? { asker } : {});
+    // The session asked by the card's name and the house hears its own, so the ask says whose session it serves.
+    const servesFor = context.worn?.presenter;
+    return routeFn(invocation, signal, { ...(asker ? { asker } : {}), ...(servesFor !== undefined ? { servesFor } : {}) });
   }
 
   /**

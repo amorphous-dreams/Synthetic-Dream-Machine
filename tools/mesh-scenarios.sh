@@ -1924,7 +1924,8 @@ run_wikis() {
   local TITLE="lar:///t.wikis.witness/one" REF
   $COMPOSE exec -T lararium-a sh -c "printf 'a wiki-borne carrier\n' > /tmp/wiki-one.mem" 2>/dev/null
   REF=$($COMPOSE exec -T lararium-a $LARES put "title=$TITLE" "bag=$SLUG" because=genesis file=/tmp/wiki-one.mem json=true 2>&1)
-  if grep -qF "holds no writable layer in this island" <<<"$REF"; then ok
+  # A face with a lane of its own hears that the canon bag stands outside it: the same law, by the lane's own word.
+  if grep -qE "holds no writable layer in this island|face-lane-holds-its-own" <<<"$REF"; then ok
   elif grep -q '"ok":true' <<<"$REF"; then
     bad "the CANON bag took the placement — it must not hold the default writable office"
   else

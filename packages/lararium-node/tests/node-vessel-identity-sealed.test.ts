@@ -282,8 +282,9 @@ describe("sealed vessel identity family", () => {
   test("V9 a mount requires a committed persona root", async () => {
     const mounted = async () => (await makeNodeFsPersonaVault()).selector.load();
     await landTestRoot(5);
-    setMountedFace(4);                                 // no root held at h4: the composition does not stand
-    expect(sovereignStands()).toBe(false);
+    setMountedFace(4);                                 // no root held at h4: nobody gets mounted for it
+    expect(await mounted()).toBeUndefined();
+    expect(sovereignStands()).toBe(true);              // h5 stands open, worn or not, so the house stands
     await expect(loadPersonaGroupRootSeed(4)).rejects.toThrow(/no persona-root at h4/);   // a root must be held to sign as it
     expect(await loadPersonaGroupRootSeed(5)).toHaveLength(32);                            // CONTROL: the held root signs
     expect(existsSync(at(".active-persona.json"))).toBe(false);
