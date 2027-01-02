@@ -347,32 +347,30 @@ async function landUnstood(opts: {
 /**
  * The live system documents THIS vessel holds, read at boot: only where the cabal's board carries a counted admission
  * for the group of a face this vessel carries, and the realm doc carries a standing registration for the bag. Everything else reads
- * none, and the keel then mounts no layer for it. `personaGroupId` is the face pin the bootstrap carries (null for a
- * place with no face).
+ * none, and the keel then mounts no layer for it. `personaGroupId` names the face that answers the outside, or null where none does:
+ * a house opens with nobody worn, and every face it carries counts alike. A place that carries no face stands none.
  *
  * A HOUSEHOLD STANDS ITS CANON FOR EVERY FACE IT WEARS (operator ruling 2026-11-28, disk as replica, fork 5: a household's own
- * recipes read live canon), and every face a vessel carries stands as one operator's hat. So the asking face's own admission keeps the
- * steward's acts alone (landing a bag the set gained), never the reading: h1's seat names the realm's standing documents as the
- * steward's does, over a checkout or none, and a wear between the two moves no canon. `carried` names those faces' groups off the
- * vessel's own boot book, which reads whether a face stands lit or locked. ANOTHER PERSON'S VESSEL carries no admitted face, so it
+ * recipes read live canon), and every face a vessel carries stands as one operator's hat. So any carried face the cabal admitted
+ * opens both the reading and the steward's act (landing a bag the set gained), and a wear moves no canon. The steward's own key
+ * still seals each landing: while that face stands locked, the kept registrations answer and nothing lands. `carried` names those
+ * faces' groups off the vessel's own boot book, which reads whether a face stands lit or locked. ANOTHER PERSON'S VESSEL carries no admitted face, so it
  * names none: the hearth withholds those documents from it, and a layer over one would wait on bytes that never come.
  */
 export async function standKahuCanon(opts: {
   readonly repo: Repo; readonly sealHome: string; readonly vesselKey: string; readonly personaGroupId: string | null;
-  /** The groups of every face this vessel carries, the asking one among them; absent, the asking face answers alone. */
+  /** The groups of every face this vessel carries; absent, `personaGroupId` answers alone. */
   readonly carried?: readonly string[];
 }): Promise<KahuCanonDocs> {
-  if (opts.personaGroupId === null) return {};
+  const faces = [opts.personaGroupId, ...opts.carried ?? []].flatMap((face) => { try { return face === null ? [] : [kahuRealmGroup(face)]; } catch { return []; } });
+  if (faces.length === 0) return {};
   let core: Awaited<ReturnType<typeof cabalCore>>;
-  try { core = await cabalCore(opts.repo, opts.sealHome, undefined, opts.vesselKey); }
+  // Nobody worn lends no key, and the vessel's own then answers.
+  try { core = await cabalCore(opts.repo, opts.sealHome, undefined, opts.vesselKey || undefined); }
   catch (err) { if (err instanceof NexusCabalError) return {}; throw err; }
-  let group: string;
-  try { group = kahuRealmGroup(opts.personaGroupId); } catch { return {}; }
   const acts = kahuCabalActsFromBoard(core.handle.doc());
-  const stands = (one: string): boolean => kahuCabalStanding(acts, one, core.roster, core.nexus).standing === "admitted";
-  const admitted = stands(group);
-  const reads = admitted || houseCanonIsHousehold() || (opts.carried ?? []).some((face) => { try { return stands(kahuRealmGroup(face)); } catch { return false; } });
-  if (!reads) return {};
+  const admitted = faces.some((face) => kahuCabalStanding(acts, face, core.roster, core.nexus).standing === "admitted");
+  if (!admitted && !houseCanonIsHousehold()) return {};
   const realm = await materializeSharedLarDoc(opts.repo, realmDocUrl(core.nexus), "realm");
   let line: KahuStewardLine | null;
   try { line = await kahuStewardLine(opts.sealHome, core.nexus, core.handle.doc()); }

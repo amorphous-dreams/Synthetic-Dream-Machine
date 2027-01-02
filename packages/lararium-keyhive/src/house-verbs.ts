@@ -141,7 +141,7 @@ export interface HouseFaces { readonly faceLit: (who: JoinedFaceAuth) => void; r
 /** Register every verb of `HOUSE_VERBS`, and stand the watches that keep a face's catalog true. */
 export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): HouseFaces {
   const { ctx, auth, bindings, slotNotices } = ports;
-  const { callingFace, canonHomeAt, wornCanonHome, meetingOf, litFaceOf, doorOf, ownLayerUrl, restsWith, catalogOfFace, floorOf, slotDocsOf, ownSlotsOf, seatWatchOf } = bindings;
+  const { callingFace, canonHomeAt, canonHomeOf, meetingOf, litFaceOf, doorOf, ownLayerUrl, restsWith, catalogOfFace, floorOf, slotDocsOf, ownSlotsOf, seatWatchOf } = bindings;
   const register = (verb: HouseVerb, run: VerbReactor): void => {
     registry.register(verb, async (args, vctx) => {
       const answer = await run(args, vctx);
@@ -166,10 +166,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): Hou
     // WHO I FOLLOW rests in the names book of the face that asks (`people-verbs`): the seated one, or one lit beside it.
     const standing = (url: AutomergeUrl): LarDoc | null => { const query = ctx.repo.findWithProgress<LarDoc>(url).peek(); return query.state === "ready" ? query.handle.doc() ?? null : null; };
     const people = makePeopleVerbs({
-      bookOf: (vctx) => {
-        const asker = askerOf(vctx);
-        return asker === auth ? wornCanonHome(ctx).book ?? null : canonHomeAt(ctx, (asker as JoinedFaceAuth).atom.key, () => (asker as JoinedFaceAuth).faceAddressSecret).book;
-      },
+      bookOf: (vctx) => canonHomeOf(ctx, askerOf(vctx)).book ?? null,
       boards: async () => {
         const catalog = ctx.catalogUrl ? standing(ctx.catalogUrl as AutomergeUrl) : null, nexus = ctx.nexus ?? (catalog && crossroadsNexus(catalog));
         return nexus ? [standing(whoBoardDocUrl(nexus)), standing(personaKelBoardDocUrl(nexus))] : [];
@@ -265,7 +262,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): Hou
     };
     // A FACE BESIDE THE SEAT FOUNDS IN ITS OWN CATALOG, over its own layers and its own home, and the seat stays. A face's canon document
     // begins in the face's own home, as its layers do: the place's home crosses to no other device of the face.
-    const mintOptsOf = (beside: ReturnType<typeof besideTheSeat>) => ({ ...wikiMintOpts, ...(beside === null ? wornCanonHome(ctx) : { catalog: beside.catalog, ...canonHomeAt(ctx, beside.lit.atom.key, () => beside.lit.faceAddressSecret) }) });
+    const mintOptsOf = (beside: ReturnType<typeof besideTheSeat>) => ({ ...wikiMintOpts, ...(beside === null ? {} : { catalog: beside.catalog }), ...canonHomeOf(ctx, beside?.lit ?? auth) });
     const beginWiki: VerbReactor = async (args, vctx) => {
       const beside = besideTheSeat(vctx);
       const made = await makeInitWikiReactor(mintOptsOf(beside))(args, vctx) as { slug?: unknown; status?: unknown; houseCanon?: unknown; standsIn?: readonly string[] };
@@ -352,7 +349,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): Hou
       const beside = besideTheSeat(vctx);
       const listed = await (beside === null ? listsWikis : makeListWikisReactor(beside.catalog, sysPlane, systemCanonUrl))(args, vctx) as { wikis: ReadonlyArray<ListedWiki & { readonly handed?: boolean }> };
       // `called`: what the face's own book of names calls a wiki that runs under an id. `realms`: every realm it knows, and `standsIn` the ones a wiki stands in.
-      const book = (beside === null ? wornCanonHome(ctx) : canonHomeAt(ctx, beside.lit.atom.key, () => beside.lit.faceAddressSecret)).book;
+      const { book } = canonHomeOf(ctx, beside?.lit ?? auth);
       const words = await book?.words().catch(() => null) ?? new Map<string, string>();
       const realms = await book?.realms().catch(() => null) ?? new Map<string, string>(), standing = await book?.standing().catch(() => null) ?? new Map<string, readonly string[]>();
       const standsIn = (slug: string): readonly string[] => (realms.has(slug) ? [slug] : standing.get(slug) ?? []).map((id) => realms.get(id) ?? id);
@@ -384,7 +381,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): Hou
       ports.onStop(() => { handle.off("change", join); });
       join();
     }).catch((error: unknown) => { console.warn(`[canon] the catalog opened for no canon chain: ${String(error)}`); });
-    register("rotate-recipe", async (args, vctx) => { const { catalog: own, canonHome, book } = mintOptsOf(besideTheSeat(vctx)) as ReturnType<typeof mintOptsOf> & ReturnType<typeof wornCanonHome>; return makeRotateRecipeReactor({ repo: ctx.repo, catalog: own, post: ports.post, ...(canonHome ? { canonHome } : {}), ...(book ? { book } : {}) })(args, vctx); });
+    register("rotate-recipe", async (args, vctx) => { const { catalog: own, canonHome, book } = mintOptsOf(besideTheSeat(vctx)) as ReturnType<typeof mintOptsOf> & ReturnType<typeof canonHomeOf>; return makeRotateRecipeReactor({ repo: ctx.repo, catalog: own, post: ports.post, ...(canonHome ? { canonHome } : {}), ...(book ? { book } : {}) })(args, vctx); });
     // The declare act (`lares bag declare tier=`) writes meta.mem alone; this verb re-stamps the standing catalog entry at once,
     // so a bag re-declared public -> private leaves the floor catalog without waiting for the next registration.
     // No tier reader standing reads every bag as undeclared, so a re-stamp fails toward the face, never toward F.
