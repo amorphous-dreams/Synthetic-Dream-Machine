@@ -661,7 +661,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   // THE LEI'S KEEPER HALF LICENSES THE LIGHT, a moved closure included: the raise spends its return where the keeper stands dark, and steps
   // back to the prior keeper closure where the new code fails its waking. No hand gets asked while a return stands.
   const hoalaLicenses = light && !tty && r.hoala === true;
-  if (hoalaLicenses) ports.say(`kūkulu: the keeper owes its light (${r.pulama === "moved" ? "its code closure moved" : r.pulama === "absent" ? "no pūlama runs" : "it stands unlit"}), and the kukulu lei's keeper half holds a return: the raise wakes the keeper under the lei with no route; the prior keeper image stays tagged as the rollback (lares rite kukulu rollback=true)`);
+  if (hoalaLicenses) ports.say(`kūkulu: the keeper owes its light (${r.pulama === "moved" ? "its code closure moved" : r.pulama === "absent" ? "no pūlama runs" : "it stands unlit"}), and the kukulu lei's keeper half holds a return: the raise wakes the keeper under the lei with no route; the prior keeper image stays tagged as the rollback (lares rite kukulu rollback=)`);
   // THE LEI'S PATH NAMES ITS OWN CURE: where the lit keeper offers it and the line's lei licenses nothing, the hand's act strings
   // the lei (one route, once), never a route per restand; a guard that refused the licensed successor names its own cure above.
   if (!hoalaLicenses && light && leiPath) {
