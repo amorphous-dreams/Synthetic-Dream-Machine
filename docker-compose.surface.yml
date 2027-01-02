@@ -396,6 +396,83 @@ services:
       # While starting, probe every 5s so readiness follows the vessel within seconds; interval applies once healthy.
       start_interval: 5s
 
+  # THE HOUSE'S DOOR FOR READING HELPERS (lar:///ha.ka.ba/shrine/sprite/agathodaemon; tools/agathodaemon-hand.mjs). It wakes each helper
+  # a summons asks for at the herm lanai and closes the room that helper leaves. Docker brings it back after a restart of the machine.
+  # IT HOLDS LESS THAN THE FORGE: no Docker socket, no ssh key, no bench, and the checkout read-only, so a reader changes no source.
+  # THE NAME STANDS FIXED: a room names its keeper's host, and a container replaced under one name still reads its old rooms as its own.
+  agathodaemon:
+    image: ${LARES_FORGE_IMAGE:-lares-forge:local}
+    hostname: agathodaemon
+    user: "${LARES_UID:-1000}:${LARES_GID:-1000}"
+    init: true
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 4g
+    memswap_limit: 4g
+    pids_limit: 512
+    environment:
+      HOME: /home/forge
+      LAR_ROOT: /lar
+      PATH: /opt/host-claude/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    volumes:
+      # The herm's realm: the shore a summons rests on, and the rooms (`lanai/`). The forge's realm: its shore, and the git store a reader reads.
+      - type: bind
+        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/realms/herm
+        target: /lar/realms/herm
+      - type: bind
+        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/realms/forge
+        target: /lar/realms/forge
+        read_only: true
+      # A room's conversation leaves for the memory intake before the room burns; words no door takes rest in `unlanded`.
+      - type: bind
+        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/sensoriums/intake
+        target: /lar/sensoriums/intake
+      - type: bind
+        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/run/porch/unlanded
+        target: /lar/run/porch/unlanded
+      - type: bind
+        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/run/ewer
+        target: /lar/run/ewer
+      # This service's own letter tray, apart from the host's and the forge's: each side pours its own.
+      - type: bind
+        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/run/helper-outbox
+        target: /lar/run/outbox
+      - type: bind
+        source: ${LARES_FORGE_CHECKOUT:-.}
+        target: /checkout
+        read_only: true
+      - type: bind
+        source: ${LARES_HOST_CLAUDE_BIN:-${HOME}/.local/bin/claude}
+        target: /opt/host-claude/bin/claude
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${LARES_HOST_NODE_MODULES_DIR:-${HOME}/.nvm/versions/node/v24.15.0/lib/node_modules}
+        target: /opt/host-node-modules
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${HOME}/.codex
+        target: /home/forge/.codex
+      - type: bind
+        source: ${HOME}/.claude
+        target: /home/forge/.claude
+      - type: bind
+        source: ${HOME}/.venv
+        target: /home/forge/.venv
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${HOME}/.gitconfig
+        target: /home/forge/.gitconfig
+        read_only: true
+      - type: volume
+        source: lares-rendezvous
+        target: /tmp/lares-${LARES_UID:-1000}
+    entrypoint: ["node", "/app/tools/agathodaemon-hand.mjs"]
+    command: []
+
   # THE PŪLAMA (road L47e; lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama): the house's custody holder in
   # its own container. It opens custody from the hearth, answers vessels over a socket mounted in it and the vessel alone,
   # and never sends a key across. That socket rests in the named volume `lares-pulama-socket`, never a host path: a host

@@ -14,11 +14,15 @@ import { readFileSync } from "node:fs";
 
 /** The start tick the kernel gave a pid (`/proc/<pid>/stat` field 22); null where no /proc answers. A fact of the process, never a clock reading. */
 export function startOf(pid: number): string | null {
+  const tick = statOf(pid)?.[19];
+  return tick !== undefined && /^\d+$/.test(tick) ? tick : null;
+}
+
+/** The kernel's fields on a pid from field 3 on: the command name (field 2) may hold spaces and parentheses, so they start after its closing paren. */
+function statOf(pid: number): string[] | null {
   try {
     const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
-    // The command name (field 2) may hold spaces and parentheses; the fields after its closing paren start at field 3.
-    const tick = stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19];
-    return tick !== undefined && /^\d+$/.test(tick) ? tick : null;
+    return stat.slice(stat.lastIndexOf(")") + 2).split(" ");
   } catch {
     return null;
   }
@@ -27,6 +31,8 @@ export function startOf(pid: number): string | null {
 /** The kernel's word on a process: its pid answers, and where a start tick rides, that tick still names it (a recycled pid reads dead). */
 export function processLives(pid: number, start: string | number | null = null): boolean {
   try { process.kill(pid, 0); } catch (error) { if ((error as NodeJS.ErrnoException).code !== "EPERM") return false; }
+  // A process that ended and waits for its parent to read it (Z, X) still answers a probe; it runs nothing.
+  if (/^[ZX]$/.test(statOf(pid)?.[0] ?? "")) return false;
   if (start === null) return true;
   const now = startOf(pid);
   return now === null || now === String(start);

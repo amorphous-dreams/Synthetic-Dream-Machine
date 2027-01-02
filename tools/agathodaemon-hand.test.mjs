@@ -1,9 +1,9 @@
 /** The helper service's own hand (agathodaemon-hand.mjs), run as a real process over a house on disk with a stand-in `claude` and `lares`. */
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { watchFolders } from '../packages/lararium-node/src/folder-watch.ts';
@@ -30,11 +30,13 @@ function house(t) {
   // The launcher asks for the waking card by the plain word on PATH.
   writeFileSync(join(bin, 'lares'), `#!/bin/sh\necho '{"ok":true,"data":{"card":{},"text":"the waking card"}}'\n`, { mode: 0o755 });
   const env = { ...process.env, HOME: home, LAR_ROOT: root, LARES_BIN: join(bin, 'lares.mjs'), PATH: `${bin}:${process.env.PATH}` };
-  const hand = spawn(process.execPath, [HAND], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+  // The image reaches the tools through a link, so the trial does too.
+  symlinkSync(dirname(HAND), join(root, 'tools'));
+  const hand = spawn(process.execPath, [join(root, 'tools/agathodaemon-hand.mjs')], { env, stdio: ['ignore', 'pipe', 'pipe'] });
   let said = ''; for (const out of [hand.stdout, hand.stderr]) out.setEncoding('utf8').on('data', d => { said += d; writeFileSync(join(calls, 'said'), said); });
   t.after(() => { writeFileSync(join(calls, 'finish'), ''); hand.kill('SIGKILL'); rmSync(root, { recursive: true, force: true, maxRetries: 5 }); });
   const stream = join(root, 'realms/herm/wikis/herm/ha.ka.ba/shrine/spirit/ferry');
-  return { root, calls, env, hand, lay: () => { mkdirSync(stream, { recursive: true }); writeFileSync(join(stream, 'ferry.reads.east.tid'), ask); },
+  return { root, calls, env, hand, lay: (way = 'east') => { mkdirSync(stream, { recursive: true }); writeFileSync(join(stream, `ferry.reads.${way}.tid`), ask.replace('reads.east', `reads.${way}`)); },
     said: () => said, read: name => (existsSync(join(calls, name)) ? readFileSync(join(calls, name), 'utf8') : ''), rooms: () => execFileSync(process.execPath, [HAND, 'bodies'], { env, encoding: 'utf8' }).trim() };
 }
 
@@ -52,6 +54,10 @@ test('a summons on a shore that stood nowhere at the start wakes one body, and n
   assert.equal(h.hand.exitCode, null, 'the same process stands on');
   process.kill(Number(body), 0);
   assert.match(h.rooms(), /^ferry-/, 'the room still lives after the code turned');
+  // The page on disk still reads `ask`, as a sleeping house leaves it. A second stream's wake shows the new code read the whole shore.
+  h.lay('west');
+  await until(h.calls, () => h.said().includes('ferry.reads.west: taken'));
+  assert.equal(h.said().split('ferry.reads.east: taken').length - 1, 1, 'one ask wakes one helper, through new code too');
 
   writeFileSync(join(h.calls, 'finish'), '');
   await until(h.root, () => !readdirSync(join(h.root, 'realms/herm/lanai')).some(name => name.startsWith('ferry-')));

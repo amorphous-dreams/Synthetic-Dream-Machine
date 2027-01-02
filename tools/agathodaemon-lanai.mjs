@@ -51,8 +51,8 @@ export async function porchAct(open, land, { launch = witnessBody, house, authFi
 }
 
 /** The standing keeper over one shore; `reconcile` reads it once and answers every open porch ask. */
-export function porchKeeper({ shore, house, authFile, island = islandOfShore(shore), launch = witnessBody, records = s => shoreRecords(s, PORCH_DIRS), put = putAnswerOn(island), say = line => console.log(`porch: ${line}`) } = {}) {
-  return shoreKeeper({ shore, records, select: fields => porchAskOf(fields, island), put, say, sweep: () => {},
+export function porchKeeper({ shore, house, authFile, island = islandOfShore(shore), launch = witnessBody, records = s => shoreRecords(s, PORCH_DIRS), put = putAnswerOn(island), say = line => console.log(`porch: ${line}`), carried } = {}) {
+  return shoreKeeper({ shore, carried, records, select: fields => porchAskOf(fields, island), put, say, sweep: () => {},
     act: (open, land) => porchAct(open, land, { launch, house, authFile, shore }) });
 }
 

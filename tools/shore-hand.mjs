@@ -105,8 +105,9 @@ export const putCause = (error) => {
  * names its cause, and each pass puts the whole owed answer again (one put in flight per title) until a put lands or the shore
  * shows every owed field. Events pace the retry; the shore's state clears it; no clock decides.
  */
-export function shoreKeeper({ shore, records, select, act, put, sweep = () => {}, refresh = () => {}, admits = () => true, supervised = async () => new Set(), say = (line) => console.log(line) }) {
-  const taken = new Map(), owed = new Map(), flying = new Set(), resting = new Map();
+export function shoreKeeper({ shore, records, select, act, put, sweep = () => {}, refresh = () => {}, admits = () => true, supervised = async () => new Set(), say = (line) => console.log(line), carried = {} }) {
+  // `carried` seeds what an earlier image of this process took and still owes (`[title, value]` pairs), so new code acts on no ask twice.
+  const taken = new Map(carried.taken), owed = new Map(carried.owed), flying = new Set(), resting = new Map();
   // Every deferred ask rests under one pause and wakes in one pass; a hand that asks a title anew walks at once.
   let pause = null;
   const rest = (ask) => {

@@ -60,23 +60,23 @@ test('a forge that would recreate holds while a live body works in it, and while
     { service: 'lares', running: { image: A, hash: 'h1' }, target: { image: B, hash: 'h1' } },
     { service: 'forge-node', running: { image: A, hash: 'f1' }, target: { image: B, hash: 'f1' } },
   ];
-  const held = planRaise(moved, { bodies: ['bench-aaa', 'bench-bbb'] });
+  const held = planRaise(moved, { bodies: { 'forge-node': ['bench-aaa', 'bench-bbb'] } });
   assert.deepEqual(held.map((p) => p.act), ['recreate', 'hold']);
   assert.match(held[1].why, /its image moved .*2 live bodies work in it \(bench-aaa, bench-bbb\)/);
-  assert.deepEqual(planRaise(moved, { bodies: null }).map((p) => p.act), ['recreate', 'hold']);
-  assert.match(planRaise(moved, { bodies: null })[1].why, /its bodies read unknown/);
-  assert.deepEqual(planRaise(moved, { bodies: [] }).map((p) => p.act), ['recreate', 'recreate'], 'no body works there, so it recreates');
+  assert.deepEqual(planRaise(moved, { bodies: { 'forge-node': null } }).map((p) => p.act), ['recreate', 'hold']);
+  assert.match(planRaise(moved, { bodies: { 'forge-node': null } })[1].why, /its bodies read unknown/);
+  assert.deepEqual(planRaise(moved, { bodies: { 'forge-node': [] } }).map((p) => p.act), ['recreate', 'recreate'], 'no body works there, so it recreates');
   assert.deepEqual(planRaise(moved).map((p) => p.act), ['recreate', 'recreate'], 'no reading offered keeps the old plan');
-  const r = spawnSync(process.execPath, [TOOL, 'plan', 'bodies=bench-aaa', 'lares', A, 'h1', B, 'h1', 'forge-node', A, 'f1', B, 'f1'], { encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [TOOL, 'plan', 'bodies:forge-node=bench-aaa', 'lares', A, 'h1', B, 'h1', 'forge-node', A, 'f1', B, 'f1'], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout.trim(), 'lares');
   assert.match(r.stderr, /raise: holds forge-node: its image moved .*1 live body works in it \(bench-aaa\)/);
   // KUKULU TAKES ONE CYCLE (vulcan-benches): the held line names the forge-alone finish, never a whole raise again.
   assert.match(r.stderr, /once they hum the forge finishes alone, no rite again: lares up forge$/m);
   assert.doesNotMatch(r.stderr, /on the raise after/);
-  const none = spawnSync(process.execPath, [TOOL, 'plan', 'bodies=-', 'forge-node', A, 'f1', B, 'f1'], { encoding: 'utf8' });
+  const none = spawnSync(process.execPath, [TOOL, 'plan', 'bodies:forge-node=-', 'forge-node', A, 'f1', B, 'f1'], { encoding: 'utf8' });
   assert.equal(none.stdout.trim(), 'forge-node');
-  const unknown = spawnSync(process.execPath, [TOOL, 'plan', 'bodies=?', 'forge-node', A, 'f1', B, 'f1'], { encoding: 'utf8' });
+  const unknown = spawnSync(process.execPath, [TOOL, 'plan', 'bodies:forge-node=?', 'forge-node', A, 'f1', B, 'f1'], { encoding: 'utf8' });
   assert.equal(unknown.stdout.trim(), '');
 });
 
@@ -164,4 +164,13 @@ test("the forge's own Dockerfile copies no house code from the context, so a too
   const here = dirname(fileURLToPath(import.meta.url));
   const inputs = forgeInputs(readFileSync(join(here, '..', 'Dockerfile.forge'), 'utf8'));
   assert.deepEqual(inputs.filter((i) => /^(tools\/.*\.mjs|bags\/|packages\/)/.test(i)), [], `the forge copies house code: ${inputs.join(' ')}`);
+});
+
+test('each service holds for its own bodies alone', () => {
+  const moved = ['forge-node', 'agathodaemon'].map((service) => ({ service, running: { image: A, hash: 'h' }, target: { image: B, hash: 'h' } }));
+  const plan = planRaise(moved, { bodies: { 'forge-node': [], agathodaemon: ['ferry-ferry.reads.east'] } });
+  assert.deepEqual(plan.map((p) => p.act), ['recreate', 'hold']);
+  assert.match(plan[1].why, /1 live body works in it \(ferry-ferry\.reads\.east\).*the next raise after they hum renews it/);
+  const r = spawnSync(process.execPath, [TOOL, 'plan', 'bodies:forge-node=-', 'bodies:agathodaemon=ferry', 'forge-node', A, 'f', B, 'f', 'agathodaemon', A, 'a', B, 'a'], { encoding: 'utf8' });
+  assert.equal(r.stdout, 'forge-node\n', r.stderr);
 });

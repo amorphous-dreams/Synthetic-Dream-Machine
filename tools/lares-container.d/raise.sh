@@ -108,6 +108,7 @@ up_verb() {
   dial_or_name
   pour_lit_faces
   land_forge_shards
+  turn_helpers
   stand_porch
   pour_host_outbox
   sh "$HERE/house-agent.sh" status house="$HOUSE" >&2 || :
@@ -144,6 +145,15 @@ land_forge_shards() {
   command -v node >/dev/null 2>&1 && command -v lares >/dev/null 2>&1 || { printf "%s\n" "lares-container: the forge shards stay unlanded (no host node or lares on PATH); run \`node tools/forge-shards.mjs land\` from the checkout" >&2; return 0; }
   if node "$HERE/forge-shards.mjs" land </dev/null >/dev/null; then return 0; fi
   printf "%s\n" "lares-container: the forge shards did not land (the lines above name why); \`node tools/forge-shards.mjs land\` lands them again, and the vessel stands" >&2
+}
+
+# THE HELPER SERVICE TAKES THE RAISE'S CODE WITHOUT FALLING (tools/agathodaemon-hand.mjs): a container this raise left standing still runs the
+# code it first read, so SIGHUP has it read its file again in the same process, and every helper beneath it works on.
+turn_helpers() {
+  case " $up_svcs " in *" agathodaemon "*) return 0 ;; esac
+  th_id=$(compose ps -q --status running agathodaemon 2>/dev/null | tr -d '\r' | sed -n '1p') || th_id=""
+  [ -n "$th_id" ] || return 0
+  docker kill --signal=HUP "$th_id" >/dev/null || printf '%s\n' 'lares-container: the helper service kept its old code (above); the next raise turns it, and the vessel stands' >&2
 }
 
 # THE PORCH STANDS BESIDE EACH RAISE (lar:///ha.ka.ba/memory/rulings/the-lanai-stands-beside-the-house): the lanai's keeper runs on

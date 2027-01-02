@@ -120,13 +120,17 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       // THE FORGE (the raise plan): whether one runs (FAKE_FORGE_ID), its image's own closure label, the config hash each container
       // carries and the hash its definition reads now (FAKE_<LARES|FORGE>_HASH, FAKE_<LARES|FORGE>_TARGET_HASH).
       `case " $* " in *" ps -q --status running forge-node "*) printf '%s' "\${FAKE_FORGE_ID:-}"; exit 0;; esac\n` +
+      // THE HELPER SERVICE beside it: whether one runs (FAKE_HELPER_ID), its definition now (FAKE_HELPER_TARGET_HASH; it runs `a1`), its living rooms.
+      `case " $* " in *" ps -q --status running agathodaemon "*) printf '%s' "\${FAKE_HELPER_ID:-}"; exit 0;; esac\n` +
+      `case " $* " in *" agathodaemon-hand.mjs bodies "*|*"/agathodaemon-hand.mjs bodies "*) printf '%s\\n' "\${FAKE_HELPER_ROOMS:--}"; exit 0;; esac\n` +
+      `if [ -n "\${FAKE_HELPER_ID:-}" ] && [ "$last" = "$FAKE_HELPER_ID" ]; then case " $* " in *"config-hash"*) echo a1; exit 0;; *"inspect --format {{.Image}} "*) echo sha256:feedface; exit 0;; esac; fi\n` +
       // THE BODIES THE FORGE HOLDS (forge-bodies' liveBodies, piped in on stdin and read inside the forge): the log names the reader
       // the stdin carried; FAKE_FORGE_BODIES answers, or a reader that ran and failed names FAKE_FORGE_BODIES_FAIL as its cause.
       `case " $* " in *" exec -i "*" node --input-type=module - "*) grep -q '^export function liveBodies' && printf 'stdin carried forge-bodies\\n' >> "$CALL_LOG"; ` +
       `if [ -n "\${FAKE_FORGE_BODIES_FAIL:-}" ]; then printf 'forge-bodies: %s\\n' "$FAKE_FORGE_BODIES_FAIL" >&2; exit 1; fi; printf '%s\\n' "\${FAKE_FORGE_BODIES:-}"; exit 0;; esac\n` +
       `case " $* " in *"lares.forge.closure"*) printf '%s\\n' "\${FAKE_FORGE_CLOSURE:-}"; exit 0;; esac\n` +
       `case " $* " in *"com.docker.compose.config-hash"*) if [ -n "\${FAKE_FORGE_ID:-}" ] && [ "$last" = "\${FAKE_FORGE_ID}" ]; then printf '%s\\n' "\${FAKE_FORGE_HASH:-}"; else printf '%s\\n' "\${FAKE_LARES_HASH:-}"; fi; exit 0;; esac\n` +
-      `case " $* " in *" config --hash "*) printf 'lares %s\\nforge-node %s\\n' "\${FAKE_LARES_TARGET_HASH:-}" "\${FAKE_FORGE_TARGET_HASH:-}"; exit 0;; esac\n` +
+      `case " $* " in *" config --hash "*) printf 'lares %s\\nforge-node %s\\nagathodaemon %s\\n' "\${FAKE_LARES_TARGET_HASH:-}" "\${FAKE_FORGE_TARGET_HASH:-}" "\${FAKE_HELPER_TARGET_HASH:-a1}"; exit 0;; esac\n` +
       `case " $* " in *"inspect --format {{.Image}} "*) if [ -n "\${FAKE_FORGE_ID:-}" ] && [ "$last" = "\${FAKE_FORGE_ID}" ]; then printf '%s\\n' "\${FAKE_FORGE_IMAGE:-}"; exit 0; fi;; esac\n` +
       // THE OUTGOING IMAGE (L4): its id and its revision label, one line, before a build moves the tag.
       `case " $* " in *"image inspect --format {{.Id}}|"*) [ -n "\${FAKE_NO_OUTGOING:-}" ] && exit 1; printf '%s|%s\\n' "\${FAKE_IMAGE_ID:-sha256:feedface}" "\${FAKE_OUTGOING_REV:-}"; exit 0;; esac\n` +
@@ -1694,7 +1698,7 @@ for (const [name, shim] of shims) {
   });
 
   test(`${name}: forge-survives-raise: up raises the vessel and leaves a forge on its own image and definition standing, naming each container and why`, { skip: name !== "sh" }, async () => {
-    const same = { FAKE_RUNNING_ID: "cid", FAKE_VESSEL_IMAGE: "sha256:feedface", FAKE_FORGE_ID: "fid", FAKE_FORGE_IMAGE: "sha256:feedface", FAKE_LARES_HASH: "h1", FAKE_LARES_TARGET_HASH: "h1", FAKE_FORGE_HASH: "f1", FAKE_FORGE_TARGET_HASH: "f1" };
+    const same = { FAKE_HELPER_ID: "hid", FAKE_RUNNING_ID: "cid", FAKE_VESSEL_IMAGE: "sha256:feedface", FAKE_FORGE_ID: "fid", FAKE_FORGE_IMAGE: "sha256:feedface", FAKE_LARES_HASH: "h1", FAKE_LARES_TARGET_HASH: "h1", FAKE_FORGE_HASH: "f1", FAKE_FORGE_TARGET_HASH: "f1" };
     // A FORGE THAT STAYS GETS NO QUESTION: one that could answer nothing held the vessel down twelve minutes (2026-12-23).
     const kept = await run(shim, ["up"], { env: { ...MOUNTS, ...same, FAKE_FORGE_BODIES_FAIL: "no answer comes" } });
     assert.equal(kept.status, 0, kept.stderr);
@@ -1702,7 +1706,7 @@ for (const [name, shim] of shims) {
     assert.match(kept.calls, /up -d --wait lares$/m, kept.calls);
     assert.match(kept.stderr, /raise: forge-node stands: its image unmoved \(feedface\), its service definition unmoved/);
     assert.match(kept.stderr, /raise: lares stands: its image unmoved/);
-    assert.match(kept.stderr, /raise: images: unmoved lares, forge-node$/m, "the kukulu names which images moved");
+    assert.match(kept.stderr, /raise: images: unmoved lares, forge-node, agathodaemon$/m, "the kukulu names which images moved");
     const moved = await run(shim, ["up"], { env: { ...MOUNTS, ...same, FAKE_FORGE_TARGET_HASH: "f2" } });
     assert.match(moved.calls, /up -d --wait lares forge-node$/m);
     assert.match(moved.stderr, /raise: recreates forge-node: its service definition moved/);
@@ -1717,7 +1721,7 @@ for (const [name, shim] of shims) {
   // the host checkout's forge-bodies pipes in on stdin, never the running forge's own /checkout; a reader that ran and failed stops
   // the raise with its cause printed, never a silent hold.
   test(`${name}: forge-holds-its-bodies: an up whose forge moved holds the forge while a body works in it, and recreates it once none does`, { skip: name !== "sh" }, async () => {
-    const moved = { FAKE_RUNNING_ID: "cid", FAKE_VESSEL_IMAGE: "sha256:feedface", FAKE_FORGE_ID: "fid", FAKE_FORGE_IMAGE: "sha256:feedface", FAKE_LARES_HASH: "h1", FAKE_LARES_TARGET_HASH: "h1", FAKE_FORGE_HASH: "f1", FAKE_FORGE_TARGET_HASH: "f2" };
+    const moved = { FAKE_HELPER_ID: "hid", FAKE_RUNNING_ID: "cid", FAKE_VESSEL_IMAGE: "sha256:feedface", FAKE_FORGE_ID: "fid", FAKE_FORGE_IMAGE: "sha256:feedface", FAKE_LARES_HASH: "h1", FAKE_LARES_TARGET_HASH: "h1", FAKE_FORGE_HASH: "f1", FAKE_FORGE_TARGET_HASH: "f2" };
     const held = await run(shim, ["up"], { env: { ...MOUNTS, ...moved, FAKE_FORGE_BODIES: "bench-aaa" } });
     assert.equal(held.status, 0, held.stderr);
     assert.match(held.calls, /exec -i fid node --input-type=module -$/m, held.calls);
@@ -1728,10 +1732,26 @@ for (const [name, shim] of shims) {
     const unread = await run(shim, ["up"], { env: { ...MOUNTS, ...moved, FAKE_FORGE_BODIES_FAIL: "benches unreadable at /forge/benches: EACCES" } });
     assert.notEqual(unread.status, 0, unread.stderr);
     assert.doesNotMatch(unread.calls, / up -d --wait /, unread.calls);
-    assert.match(unread.stderr, /raise stops: the live bodies inside the forge \(fid\) read unknown: forge-bodies: benches unreadable at \/forge\/benches: EACCES; nothing raised/);
+    assert.match(unread.stderr, /raise stops: the live bodies inside forge-node \(fid\) read unknown: forge-bodies: benches unreadable at \/forge\/benches: EACCES; nothing raised/);
     const idle = await run(shim, ["up"], { env: { ...MOUNTS, ...moved, FAKE_FORGE_BODIES: "" } });
     assert.match(idle.calls, /up -d --wait lares forge-node$/m, idle.calls);
     assert.match(idle.stderr, /raise: recreates forge-node: its service definition moved/);
+  });
+
+  // THE HELPER SERVICE OUTLIVES A RAISE (tools/agathodaemon-hand.mjs): one that stays takes the raise's code by SIGHUP, in the same process;
+  // one whose container would be replaced holds while a room lives.
+  test(`${name}: helpers-outlive-a-raise: up turns a standing helper service's code in place, and holds its container while a helper works`, { skip: name !== "sh" }, async () => {
+    const same = { FAKE_HELPER_ID: "hid", FAKE_RUNNING_ID: "cid", FAKE_VESSEL_IMAGE: "sha256:feedface", FAKE_FORGE_ID: "fid", FAKE_FORGE_IMAGE: "sha256:feedface", FAKE_LARES_HASH: "h1", FAKE_LARES_TARGET_HASH: "h1", FAKE_FORGE_HASH: "f1", FAKE_FORGE_TARGET_HASH: "f1" };
+    const kept = await run(shim, ["up"], { env: { ...MOUNTS, ...same } });
+    assert.equal(kept.status, 0, kept.stderr);
+    assert.match(kept.calls, /up -d --wait lares$/m);
+    assert.match(kept.calls, /^kill --signal=HUP hid$/m, kept.calls);
+    const held = await run(shim, ["up"], { env: { ...MOUNTS, ...same, FAKE_HELPER_TARGET_HASH: "a2", FAKE_HELPER_ROOMS: "ferry-ferry.reads.east" } });
+    assert.match(held.calls, /up -d --wait lares$/m, held.calls);
+    assert.match(held.stderr, /raise: holds agathodaemon: its service definition moved .*1 live body works in it \(ferry-ferry\.reads\.east\)/);
+    const idle = await run(shim, ["up"], { env: { ...MOUNTS, ...same, FAKE_HELPER_TARGET_HASH: "a2" } });
+    assert.match(idle.calls, /up -d --wait lares agathodaemon$/m, idle.calls);
+    assert.doesNotMatch(idle.calls, /kill --signal=HUP/, "a new container already runs the new code");
   });
 
   // KUKULU TAKES ONE CYCLE (vulcan-benches): a raise that held the forge names `lares up forge`, which raises the forge alone by

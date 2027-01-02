@@ -131,7 +131,7 @@ export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, 
   if (ask.island != null && !ISLAND_WORD.test(ask.island)) return refuse('porch-island-malformed','Name the island the porch answers on as one petname word (island=<a-z0-9_->), or none.');
   if (!['codex-cli','claude-cli'].includes(ask.cap)) return refuse('porch-cap-refused','The porch supports codex-cli and claude-cli.');
   let plan;
-  const planOf = held => launchPlan({cap:ask.cap,prompt:ask.prompt,model:ask.model ?? null,breath:ask.breath ?? null,doorsOnly:true,card:held,reads:CHECKOUT});
+  const planOf = held => launchPlan({cap:ask.cap,prompt:ask.prompt,model:ask.model ?? null,breath:ask.breath ?? null,doorsOnly:true,card:held,reads:CHECKOUT,contained:ask.contained===true});
   try { plan = planOf(null); }
   catch (e) { return refuse(e.code ?? 'porch-plan-refused',e.message); }
   const root = resolve(house ?? join(homedir(),'.lares'));
@@ -191,7 +191,7 @@ export const laresCall = (env = process.env, stands = existsSync) => {
 };
 
 /** The words one witness takes: the ask, its stream, and the house and shore its hands read. Pure. */
-export const witnessArgs = (ask, { title, house, authFile, shore }) => Object.entries({ title, house, authfile: authFile, shore, island: ask.island, place: ask.place, 'doors-only': String(ask.doorsOnly === true), cap: ask.cap, prompt: ask.prompt, model: ask.model, breath: ask.breath })
+export const witnessArgs = (ask, { title, house, authFile, shore }) => Object.entries({ title, house, authfile: authFile, shore, island: ask.island, place: ask.place, 'doors-only': String(ask.doorsOnly === true), contained: ask.contained ? 'true' : null, cap: ask.cap, prompt: ask.prompt, model: ask.model, breath: ask.breath })
   .flatMap(([key, value]) => (value == null ? [] : [`${key}=${value}`]));
 
 /** Start one body under its own witness, detached: a keeper that goes leaves the body heard. Answers once the witness stands. */
@@ -225,7 +225,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (!title) { console.error('Name title=<stream tiddler>.'); process.exitCode=2; }
   else {
     const hands=porchHands(title,island,{shore:args.shore}), {put}=hands;
-    const r=await launchPorch({place:args.place,doorsOnly:args['doors-only']==='true',island,cap:args.cap,prompt:args.prompt,model:args.model,breath:args.breath},{house:args.house,authFile:args.authfile,title,...hands})
+    const r=await launchPorch({place:args.place,doorsOnly:args['doors-only']==='true',contained:args.contained==='true',island,cap:args.cap,prompt:args.prompt,model:args.model,breath:args.breath},{house:args.house,authFile:args.authfile,title,...hands})
       .catch(error=>({ok:false,code:'porch-act-refused',message:String(error?.message??error)}));
     if (!r.ok) { await put(answerFields({ask:{}},r)); console.error(JSON.stringify(r)); process.exitCode=2; }
     else { console.log(JSON.stringify({ok:true,pid:r.pid,log:r.log})); await r.finished.catch(async error=>{ process.exitCode=1; const why=String(error?.message??error).replace(/\s+/g,' '); console.error(`porch: ${title}: porch-end-refused: ${why}`); await put({refused:'porch-end-refused',why}).catch(()=>{}); }); }

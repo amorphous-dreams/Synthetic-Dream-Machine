@@ -12,12 +12,12 @@
  *
  * A SHORE NOT YET PROJECTED DARKENS NO OTHER: the hand watches the realm's folder until the wiki's own folder stands in it.
  */
-import { existsSync, watch } from 'node:fs';
+import { existsSync, watch, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { watchFolders } from '../packages/lararium-node/src/folder-watch.ts';
 import { closeRooms, porchKeeper, porchShores, wakesMoved } from './agathodaemon-lanai.mjs';
-import { livingRooms } from './porch-launch.mjs';
+import { livingRooms, witnessBody } from './porch-launch.mjs';
 
 const SELF = fileURLToPath(import.meta.url);
 
@@ -43,23 +43,34 @@ export function hearShore(shore, heard, { floor, say = line => console.error(`ag
   return { close: () => { closed = true; held?.close(); } };
 }
 
-/** Stand at every shore: each lost room closes first, then each open ask gets its body. */
-export async function standHand(house, { shores = porchShores(house), keep = porchKeeper, hear = hearShore, close = closeRooms } = {}) {
+/** A body this hand starts stands inside the service's container, and its launch says so. */
+const inRoom = (ask, at) => witnessBody({ ...ask, contained: true }, at);
+
+/** Stand at every shore: each lost room closes first, then each open ask gets its body. `carried` holds, by shore, what this hand took before
+ *  its code turned; `carry()` answers the same word, so a page that still reads `ask` (the house down, its put in the tray) wakes nobody twice. */
+export async function standHand(house, { shores = porchShores(house), keep = porchKeeper, hear = hearShore, close = closeRooms, carried = {} } = {}) {
   await close(house, shores);
-  return shores.map(at => {
-    const keeper = keep({ ...at, house });
-    return hear(at.shore, () => void keeper.reconcile(), { floor: house });
-  });
+  const keepers = shores.map(at => [at.shore, keep({ ...at, house, launch: inRoom, carried: carried[at.shore] })]);
+  const ears = keepers.map(([shore, keeper]) => hear(shore, () => void keeper.reconcile(), { floor: house }));
+  return { ears, carry: () => Object.fromEntries(keepers.map(([shore, { taken, owed }]) => [shore, { taken: [...taken], owed: [...owed] }])) };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === SELF) {
+// The image reaches this file through a link (`/app/tools`), so the two names meet as real paths.
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(SELF)) {
   const root = (process.env.LAR_ROOT ?? '').trim();
   if (root === '') { console.error('agathodaemon: HouseRootUnnamed: name the house root: LAR_ROOT=<house>'); process.exitCode = 2; }
   else if (process.argv[2] === 'bodies') console.log((await livingRooms(resolve(root))).join(',') || '-');
   else {
     const house = resolve(root);
-    process.on('SIGHUP', () => { console.log('agathodaemon: takes its code again; every helper works on'); process.execve(process.execPath, [process.execPath, SELF], process.env); });
-    await standHand(house);
+    const word = process.argv[2]?.startsWith('carried=') ? process.argv[2].slice('carried='.length) : '{}';
+    let stood = null;
+    process.on('SIGHUP', () => {
+      console.log('agathodaemon: takes its code again; every helper works on');
+      process.execve(process.execPath, [process.execPath, SELF, `carried=${stood ? JSON.stringify(stood.carry()) : word}`], process.env);
+    });
+    // Words a sleeping house could not take rest in this service's own tray; a stand pours them.
+    void import('../packages/lares-cli/dist/src/outbox-live.js').then(live => live.pourBeforeCall()).catch(error => console.error(`agathodaemon: the tray waits (${error?.message ?? error})`));
+    stood = await standHand(house, { carried: JSON.parse(word) });
     console.log(`agathodaemon: stands at ${porchShores(house).map(at => at.shore).join(' and ')}`);
   }
 }

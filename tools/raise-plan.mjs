@@ -20,12 +20,15 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+/** How a service a raise held for its bodies finishes once they hum. */
+const FINISH = { 'forge-node': 'once they hum the forge finishes alone, no rite again: lares up forge', agathodaemon: 'the next raise after they hum renews it' };
+
 const short = (id) => (id.startsWith('sha256:') ? id.slice(7, 19) : id.slice(0, 12));
 
 /**
  * One plan entry per service: keep · recreate · create · unread (a reading failed, so compose decides by its own reading) · hold.
- * THE RAISE NEVER ORPHANS A BODY: `bodies` names the benches a live body works in inside the forge (null: the reading failed;
- * absent: none offered). A forge that would recreate (or that compose would decide) holds while one works or while they read
+ * THE RAISE NEVER ORPHANS A BODY: `bodies` names, by service, the benches or rooms a live body works in (null: the reading failed;
+ * absent: none offered). A service that would recreate (or that compose would decide) holds while one works or while they read
  * unknown, for an unknown never licenses a kill. KUKULU TAKES ONE CYCLE (vulcan-benches): the held line names the forge-alone
  * finish (`lares up forge`), so a held forge never asks a whole rite again. No clock decides: the forge reads each body's pid by
  * the kernel's word.
@@ -38,11 +41,13 @@ export function planRaise(services, { bodies } = {}) {
     if (running.hash !== target.hash) return { service, act: 'recreate', why: `its service definition moved (config hash ${running.hash.slice(0, 12)} -> ${target.hash.slice(0, 12)})` };
     return { service, act: 'keep', why: `its image unmoved (${short(running.image)}), its service definition unmoved` };
   });
-  if (bodies === undefined || (Array.isArray(bodies) && bodies.length === 0)) return entries;
-  const working = bodies === null ? 'its bodies read unknown, so none is killed'
-    : `${bodies.length} live ${bodies.length === 1 ? 'body works' : 'bodies work'} in it (${bodies.join(', ')})`;
-  return entries.map((p) => (p.service === 'forge-node' && (p.act === 'recreate' || p.act === 'unread')
-    ? { service: p.service, act: 'hold', why: `${p.why}, and ${working}; the rest of the raise stands without it, and once they hum the forge finishes alone, no rite again: lares up forge` } : p));
+  return entries.map((p) => {
+    const held = bodies?.[p.service];
+    if (held === undefined || held?.length === 0 || (p.act !== 'recreate' && p.act !== 'unread')) return p;
+    const working = held === null ? 'its bodies read unknown, so none is killed'
+      : `${held.length} live ${held.length === 1 ? 'body works' : 'bodies work'} in it (${held.join(', ')})`;
+    return { service: p.service, act: 'hold', why: `${p.why}, and ${working}; the rest of the raise stands without it, and ${FINISH[p.service]}` };
+  });
 }
 
 /**
@@ -128,11 +133,11 @@ function main(argv) {
     try { process.stdout.write(`${forgeClosure(rest[0])}\n`); return 0; } catch (e) { process.stderr.write(`${e.message}\n`); return 1; }
   }
   if (verb === 'plan') {
-    // `bodies=<a,b>` names the forge's live bodies (`-` none, `?` a reading that failed).
-    let bodies;
-    if (rest[0]?.startsWith('bodies=')) {
-      const word = rest.shift().slice(7).trim();
-      bodies = word === '?' ? null : word === '-' || word === '' ? [] : word.split(',').filter(Boolean);
+    // `bodies:<service>=<a,b>` names one service's live bodies (`-` none, `?` a reading that failed).
+    const bodies = {};
+    for (let m; (m = /^bodies:([a-z-]+)=(.*)$/s.exec(rest[0] ?? '')) !== null; rest.shift()) {
+      const word = m[2].trim();
+      bodies[m[1]] = word === '?' ? null : word === '-' || word === '' ? [] : word.split(',').filter(Boolean);
     }
     if (rest.length === 0 || rest.length % 5 !== 0) { process.stderr.write('raise-plan: plan takes groups of five: <service> <running-image> <running-hash> <target-image> <target-hash>\n'); return 2; }
     const v = (s) => (s === '-' || s === '?' ? '' : s);

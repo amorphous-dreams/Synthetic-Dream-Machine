@@ -356,10 +356,10 @@ function LiftVessel([string[]]$output) {
     $wsOverride = [IO.Path]::GetTempFileName()
     try {
       Set-Content -Path $wsOverride -Value ("services:`n  lares:`n    volumes:`n" + ($wsBinds -join "`n")) -Encoding utf8
-      & docker compose @Base -f $wsOverride up -d --wait lares forge-node
+      & docker compose @Base -f $wsOverride up -d --wait lares forge-node agathodaemon
     } finally { Remove-Item -Force $wsOverride -ErrorAction SilentlyContinue }
   } else {
-    & docker compose @Base up -d --wait lares forge-node
+    & docker compose @Base up -d --wait lares forge-node agathodaemon
   }
   if ($LASTEXITCODE -ne 0) { [Console]::Error.WriteLine('lares-container: the vessel did not answer healthy after its restart'); exit $LASTEXITCODE }
   WarnImageRevision
@@ -1006,7 +1006,7 @@ function DownVessel([string[]]$opts) {
 # service the project still runs and the host's porch keeper, with the acts that stop the rest, the porch keeper first, or it raises the house again. A failed read names itself unknown.
 function NameWhatStands {
   $all = @(); $acts = @()
-  foreach ($svc in 'pulama', 'pulama-b', 'forge-node') {
+  foreach ($svc in 'pulama', 'pulama-b', 'forge-node', 'agathodaemon') {
     $id = ((& docker compose @Base --profile pulama ps -q --status running $svc 2>$null) -join '').Trim()
     if ($LASTEXITCODE -ne 0) { $all += "$svc (reads unknown: docker compose ps failed)" } elseif ($id) { $all += $svc } else { continue }
     $acts = @('`lares pulama down`', '`lares down`')
@@ -1239,11 +1239,11 @@ function UpVerb([string[]]$upArgs) {
     $override = [IO.Path]::GetTempFileName()
     try {
       Set-Content -Path $override -Value ("services:`n  lares:`n    volumes:`n" + ($binds -join "`n")) -Encoding utf8
-      & docker compose @Base -f $override up -d --wait lares forge-node
+      & docker compose @Base -f $override up -d --wait lares forge-node agathodaemon
       if ($LASTEXITCODE -ne 0) { [Console]::Error.WriteLine('lares-container: the vessel did not become ready — check tools/lares-container.sh logs; if it already runs, run up again'); exit $LASTEXITCODE }
     } finally { Remove-Item -Force $override -ErrorAction SilentlyContinue }
   } else {
-    & docker compose @Base up -d --wait lares forge-node
+    & docker compose @Base up -d --wait lares forge-node agathodaemon
     if ($LASTEXITCODE -ne 0) { [Console]::Error.WriteLine('lares-container: the vessel did not become ready — check tools/lares-container.sh logs; if it already runs, run up again'); exit $LASTEXITCODE }
   }
   WarnImageRevision
@@ -1855,7 +1855,7 @@ switch ($verb) {
     $sub = if ($rest.Count -gt 0) { $rest[0] } else { '' }
     if ($sub -eq 'stand' -and -not $observing -and $rest.Count -eq 1) {
       # The no-argument acting stand belongs to the host: it stands, restarts on a `restand` verdict, or prints the standing.
-      if (-not (HasRunningVessel)) { EnsureHouse; StandPulama; Compose @('up', '-d', '--wait', 'lares', 'forge-node'); WarnImageRevision; DialOrName }
+      if (-not (HasRunningVessel)) { EnsureHouse; StandPulama; Compose @('up', '-d', '--wait', 'lares', 'forge-node', 'agathodaemon'); WarnImageRevision; DialOrName }
       else {
         $answer = ObserveStanding
         if ($script:ObserveFailed -or (VerdictAct $answer) -eq '') { Die 'the standing vessel answered no verdict' }
