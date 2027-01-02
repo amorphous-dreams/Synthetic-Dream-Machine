@@ -12,6 +12,8 @@
  *     / CONTROL: for a refold that reads nothing new, the session stands;
  *   · RED: the face's admit revoked AFTER the seat closes the session at the next refold, and no next one opens
  *     / CONTROL: the same refold before the revoke keeps it;
+ *   · RED: a device seated contracted while its face's records still opened calls again once they read, and sorts same-operator
+ *     / CONTROL: while they read nothing new, its contracted seat stands;
  *   · the device the refold reads is the device edge the face-scoped key was certified to, never the face key.
  */
 import { afterEach, describe, expect, test } from "vitest";
@@ -27,7 +29,7 @@ import { gateGrantRing } from "../src/gate-rings.js";
 import { gateShadowRing } from "../src/gate-shadow-ring.js";
 import type { CarriedNexusReading } from "../src/nexus-carriage.js";
 import { nodeDialSocket } from "../src/node-dial-socket.js";
-import { seatedDeviceKey, sameOperatorStands } from "../src/socket-sorter.js";
+import { risesToSameOperator, seatedDeviceKey, sameOperatorStands } from "../src/socket-sorter.js";
 import { vesselAdmitReader, vesselGate, type VesselGateDeps } from "../src/vessel-gates.js";
 import { wireKey } from "@lararium/mesh/proven-wire";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
@@ -83,12 +85,12 @@ async function linkedJoinee() {
   dial.connect();
   await expect.poll(() => node.backend.links.length).toBe(1);
   const live = () => node.registry.live().map((s) => s.session);
-  /** The refold's same-operator sweep: drops each same-operator session that no longer stands; answers how many. */
+  /** The refold's same-operator sweep: drops each session whose seat no longer fits, either way; answers how many. */
   const refold = async (): Promise<number> => {
     const gone = new Set<GateSession>();
     for (const session of live()) {
-      if (session.class !== "same-operator") continue;
-      if (!(await sameOperatorStands(session, { deviceOf: (x) => book.deviceOfSeat(x), deviceAside: (d) => asideDevices.has(d), admits: (nexus) => vesselAdmitReader(deps, nexus) }))) gone.add(session);
+      const now = { deviceOf: (x: Parameters<typeof book.deviceOfSeat>[0]) => book.deviceOfSeat(x), deviceAside: (d: string) => asideDevices.has(d), admits: (nexus: string) => vesselAdmitReader(deps, nexus), grants: deps.grants };
+      if (!(await sameOperatorStands(session, now)) || await risesToSameOperator(session, now)) gone.add(session);
     }
     return node.registry.drop((s) => gone.has(s));
   };
@@ -107,6 +109,19 @@ describe("a same-operator session answers to the refold", () => {
     await expect.poll(() => h.live().map((s) => s.class)).toEqual(["contracted"]);
     // The device the verdict read is the device edge the face-scoped key was certified to, never the face key.
     expect(seatedDeviceKey(h.session, () => ({ device: JOINEE_DEVICE }))).toBe(JOINEE_DEVICE);
+  });
+
+  test("RED: a seat drawn before the face's records read rises to same-operator once they do; CONTROL: until then it stands contracted", async () => {
+    const h = await linkedJoinee();
+    h.asideDevices.add(JOINEE_DEVICE);                                                   // the ring answers aside for a device no fold names yet
+    await h.refold();
+    await expect.poll(() => h.live().map((s) => s.class)).toEqual(["contracted"]);
+    await expect.poll(() => h.dial.state.state).toBe("connected");                       // the caller heard its seat: a fall now calls at once
+    expect(await h.refold()).toBe(0);                                                    // CONTROL
+    h.asideDevices.delete(JOINEE_DEVICE);
+    expect(await h.refold()).toBe(1);                                                    // RED
+    await expect.poll(() => h.live().map((s) => s.class)).toEqual(["same-operator"]);
+    expect(await h.refold()).toBe(0);                                                    // it rises once, and rests
   });
 
   test("RED: the face's admit revoked AFTER the seat closes the session at the next refold; CONTROL: before the revoke it stands", async () => {

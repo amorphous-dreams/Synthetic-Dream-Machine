@@ -371,7 +371,7 @@ import {
   makeVesselResidency, type VesselResidency, type VesselResidencyConfig,
 } from "@lararium/tw5";   // residency stats — the lone read that stays main-resident; the shared residency/pool-wiring factory
 import { loadVesselIdentity, vesselPlaceSignerDoor, loadPersonaGroupRootVerifyingKey, listPersonaRoots, setMountedFace, sovereignStands } from "./node-vessel-identity.js";
-import { socketsNoLongerHeld, ownPlacePosture, sameOperatorStands, seatedDeviceKey, type PlaceClass, type SeatedPresenter } from "./socket-sorter.js";
+import { socketsNoLongerHeld, ownPlacePosture, risesToSameOperator, sameOperatorStands, seatedDeviceKey, type PlaceClass, type SeatedPresenter } from "./socket-sorter.js";
 import { faceGateServer, gateSessionRegistry } from "./face-gate-server.js";
 import { gateSyncServer, }    from "./gate-sync-server.js";
 import { vesselAdmitReader, vesselGate, type VesselGateDeps } from "./vessel-gates.js";
@@ -1949,6 +1949,8 @@ async function prepareNodeBootOn(
     // The DEVICE behind the peer (D4), never the face key its gate proved: a device set aside draws Mu on every lane.
     vesselKeyOfPeer: deviceOfPeer,
     realmNymOfPeer:  () => null,
+    // The gates refuse every device while no fold stands, and a light's own fold lands before its sweep or after it: each fold sweeps.
+    onFold:          () => { void gateSweepOwner.refold().catch((err: unknown) => console.warn(`[lar-gate] the gate sweep did not run: ${err instanceof Error ? err.message : String(err)}`)); },
     onRefold:        () => {
       void gateSweepOwner.refold().catch((err: unknown) => console.warn(`[lar-gate] the gate sweep did not run: ${err instanceof Error ? err.message : String(err)}`));
       void (islandAnswering ?? Promise.reject(new Error("no daemon island stands yet"))).then(settleFolds, () => undefined);
@@ -2049,17 +2051,20 @@ async function prepareNodeBootOn(
   };
   // A REFOLD THAT SETS A DEVICE ASIDE, OR REVOKES AN ADMIT, CLOSES. A same-operator session stands only while its gate
   // would seat it same-operator today: its device still binds and stands, and its admit still reads held at its Nexus
-  // (`sameOperatorStands`). One that fails it is dropped silently, as the gate drops a refused socket. Sweeps run
+  // (`sameOperatorStands`). One that fails it is dropped silently, as the gate drops a refused socket, and so is one the
+  // gate would seat higher today (`risesToSameOperator`): a seat keeps the class it drew, and the next call draws anew. Sweeps run
   // one at a time; a sweep asked while one runs runs once more after it.
   let sameOperatorSweep: Promise<void> = Promise.resolve();
   sweepSameOperator = (): void => {
     sameOperatorSweep = sameOperatorSweep.then(async () => {
-      const now = { deviceOf: (seat: SeatedPresenter) => deviceBook.deviceOfSeat(seat), deviceAside: (d: string) => (edgeShadows ? edgeShadows.deviceAside(d) : true), admits: (nexus: string) => vesselAdmitReader(gateDeps, nexus) };
-      const gone = new Set<GateSession>();
+      const now = { deviceOf: (seat: SeatedPresenter) => deviceBook.deviceOfSeat(seat), deviceAside: (d: string) => (edgeShadows ? edgeShadows.deviceAside(d) : true), admits: (nexus: string) => vesselAdmitReader(gateDeps, nexus), grants: gateGrants };
+      const gone = new Set<GateSession>(), risen = new Set<GateSession>();
       for (const { session } of syncSessions.live()) {
-        if (session.class === "same-operator" && !(await sameOperatorStands(session, now))) gone.add(session);
+        if (!(await sameOperatorStands(session, now))) gone.add(session);
+        else if (await risesToSameOperator(session, now)) risen.add(session);
       }
       if (gone.size > 0) console.log(`[lar-gate] ${syncSessions.drop((s) => gone.has(s))} same-operator session(s) closed: the device stands aside, binds no more, or the admit no longer holds`);
+      if (risen.size > 0) console.log(`[lar-gate] ${syncSessions.drop((s) => risen.has(s))} session(s) called before their own face's records read: each calls again into its own seat`);
     }).catch((err: unknown) => console.warn(`[lar-gate] the same-operator sweep did not run: ${err instanceof Error ? err.message : String(err)}`));
   };
   /**

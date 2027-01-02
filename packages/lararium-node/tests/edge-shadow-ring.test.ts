@@ -313,7 +313,7 @@ describe("a fold a board's change overtook publishes nothing", () => {
     const fleetRoot = (await landTestRoot(0)).verifyingKey;
     const vesselKey = (await actingAtomKey(0));
     let refolds = 0;
-    let calls = 0;
+    let calls = 0, folds = 0;
     let release = (): void => undefined;
     const held = new Promise<void>((r) => { release = r; });
     await ownedStore(larDataDir(), async (repo) => {
@@ -321,19 +321,22 @@ describe("a fold a board's change overtook publishes nothing", () => {
         repo, vesselKey: () => vesselKey, sealHome: larSealHome(),
         // The SECOND fold waits inside its first read; every other fold runs straight through.
         fleetRoots: async () => { if (++calls === 2) await held; return [fleetRoot]; },
-        vesselKeyOfPeer: () => phone, realmNymOfPeer: () => null, onRefold: () => { refolds++; },
+        vesselKeyOfPeer: () => phone, realmNymOfPeer: () => null, onRefold: () => { refolds++; }, onFold: () => { folds++; },
       });
       await ring.refold();
+      expect([folds, refolds]).toEqual([1, 0]);                                    // a fold somebody asked for tells its landing too
       const early = ring.refold();                                                 // the fold a caller started early
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(fleetRoot), "board:edge-kapae");
       await board.change((d) => { (d.tiddlers as Record<string, unknown>)["a-foreign-tiddler"] = { tiddler: { text: "noise" }, meta: {} }; });
       for (let i = 0; i < 100 && refolds === 0; i++) await new Promise((r) => setTimeout(r, 20));
       expect(refolds).toBeGreaterThan(0);
-      const fresh = ring.fold();
+      const fresh = ring.fold(), told = folds;
+      expect(told).toBeGreaterThan(1);
       expect(fresh).not.toBeNull();                                                // CONTROL: the fold after the move landed
       release();
       await early;
       expect(ring.fold()).toBe(fresh);                                             // the overtaken fold published nothing
+      expect(folds).toBe(told);                                                    // and told nobody
       ring.dispose();
     });
   });

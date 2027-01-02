@@ -61,6 +61,8 @@ export interface EdgeShadowRingDeps {
   readonly onFleet?: (fleetRoot: string, readings: ReadonlyMap<string, EdgeReading>) => void;
   /** Fired after each fold a board's own change set off — the standing vessel re-reads its share verdicts there. */
   readonly onRefold?:  () => void;
+  /** Told each fold that lands as the standing reading, whoever asked for it: the gates read their callers again. */
+  readonly onFold?:    () => void;
   /** The proven vessel key behind a sync peer id, or null for a peer the wire has not named. */
   readonly vesselKeyOfPeer: (peerId: string) => string | null;
   /** The identity a peer holds standing under in a realm (the nym its vouch names), or null. */
@@ -325,6 +327,7 @@ export function makeEdgeShadowRing(deps: EdgeShadowRingDeps): EdgeShadowRing {
       last = folded;
       boards = docs;
       fleetUrls = urls;
+      deps.onFold?.();
       return last;
   }
 }

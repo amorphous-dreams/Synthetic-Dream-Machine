@@ -25,6 +25,7 @@ import {
   type GateSortInput,
   type GateSortVerdict,
   type GateAdmitReader,
+  type GateFaceGrantRing,
   type GateSession,
 } from "@lararium/mesh/face-gate-door";
 import { type PeerClass } from "@lararium/mesh/island-protocol";
@@ -146,7 +147,23 @@ export interface SameOperatorReading {
  * Canon: lar:///ha.ka.ba/lares/docs/stable-founding-road#/rulings ("A device set aside"); kapae#/reach.
  */
 export async function sameOperatorStands(session: GateSession, now: SameOperatorReading): Promise<boolean> {
-  if (session.class !== "same-operator") return true;
+  return session.class !== "same-operator" || readsSameOperator(session, now);
+}
+
+/**
+ * Would the gate seat this contracted session same-operator today? It called while the records of its own face still opened (a house
+ * that lights three faces reads them one by one), or while its device stood aside, and a seat keeps the class it drew. The refold drops
+ * it, and it calls again into the seat its records give it. The gate asks these same facts, so the next call draws that class.
+ */
+export async function risesToSameOperator(session: GateSession, now: SameOperatorReading & { readonly grants: Pick<GateFaceGrantRing, "grantFor"> }): Promise<boolean> {
+  if (session.class !== "contracted" || session.tier !== "sovereign" || session.scope === null || !(await readsSameOperator(session, now))) return false;
+  try {
+    const grant = await now.grants.grantFor(session.scope);
+    return grant !== null && grant.faceKey === session.scope.faceKey && grant.nexus === session.scope.nexus;
+  } catch { return false; }
+}
+
+async function readsSameOperator(session: GateSession, now: SameOperatorReading): Promise<boolean> {
   try {
     const scope = session.scope;
     if (scope === null || session.arm?.kind !== "admit") return false;
