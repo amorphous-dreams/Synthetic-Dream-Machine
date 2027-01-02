@@ -58,7 +58,7 @@ import {
   CardRestoreRefused, restoreCardFor, type RestoreCard, runInit, runFoundHearth, ownedStore, foundingPlace, vesselPlace, StoreHeld, CustodyFoundingRefused, FsCustodyIo, custodyTreeStands,
   HearthFoundingRefused, NameTooLong, occupantCarriers, sSlotsPath, readOwnHand, handRefusalOf, type HandReading,
   makeCustodyHolder, seatCustodyWhenNeeded, UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder, type CustodyHomes, finishCustodyFounding, vesselKeyStands,
-  runFoundTheFace, writeFaceLabel, larHouseRoot, askPulamaHand, pulamaHandPath, listFaceOrdinals, petnameWornElsewhere, petnameCollisionWhy,
+  runFoundTheFace, larHouseRoot, askPulamaHand, pulamaHandPath, listFaceOrdinals, petnameWornElsewhere, petnameCollisionWhy,
 } from "@lararium/node";
 import { attemptWarning } from "@lararium/mesh/attempt-budget";
 import { larDataDir, larGenesisDir, larIdentityDir, larSealHome } from "../env.js";
@@ -332,10 +332,9 @@ function routeCredentials(slots: readonly SlotSpec[]): Credential[] {
 async function foundLateFace(args: ParsedArgs, at: { storageDir: string; genesisDir: string; handleIndex: number; petname: string }): Promise<number> {
   seatFaceCardPrompt("lares found", args);
   const face = await ownedStore(at.storageDir, await vesselPlace(), (repo) => runFoundTheFace({ repo, genesisDir: at.genesisDir, handleIndex: at.handleIndex, called: at.petname }));
-  const labelled = face.faceRelation !== null && writeFaceLabel({ relation: face.faceRelation, petname: at.petname, handleIndex: at.handleIndex }, larHouseRoot());
   emit(args, {
     ok: true,
-    data: { face: { handleIndex: at.handleIndex, petname: at.petname, created: !face.alreadyStood, labelled }, road: [`lares persona new ${at.handleIndex} name=${at.petname}`] },
+    data: { face: { handleIndex: at.handleIndex, petname: at.petname, created: !face.alreadyStood, labelled: face.labelled }, road: [`lares persona new ${at.handleIndex} name=${at.petname}`] },
     human: () => {
       console.log(`[lares found face=${at.handleIndex}] ${faceWho(at.handleIndex, at.petname)} ${face.alreadyStood ? "stood from an earlier run" : "stands founded"}: sealed under the route this act read once, in a tree and a ward of its own`);
       console.log(`  next:         \`lares persona new ${at.handleIndex} name=${at.petname}\` names and pours it on the standing vessel; no route gets asked there`);
@@ -413,11 +412,10 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
       readBack: async (cards, fingerprint) => { sayPaperReplaced(args, "a chair card"); printed = await readBack(args, cards, 1, fingerprint); },
     });
     // THE FACES BESIDE PERSONA ZERO found in this same act, `face=1` onward, each under the route this founding read (its own tree, its
-    // own key). A face that stood from an earlier run stands as it stood; its label (relation -> pet-name) lands as an aid.
+    // own key). A face that stood from an earlier run stands as it stood.
     // EACH FACE ANSWERS BY ITS NAME: its pet-name seals in its own record, as persona zero's does, so a door's `target=` finds it.
     for (const [i, petname] of at.faces.entries()) {
       const face = await runFoundTheFace({ repo, genesisDir: at.genesisDir, handleIndex: i + 1, petname });
-      if (face.faceRelation !== null) { try { writeFaceLabel({ relation: face.faceRelation, petname, handleIndex: i + 1 }, larHouseRoot()); } catch { /* an aid, never a gate */ } }
       beside.push({ handleIndex: i + 1, petname, created: !face.alreadyStood });
     }
     return zero; });
