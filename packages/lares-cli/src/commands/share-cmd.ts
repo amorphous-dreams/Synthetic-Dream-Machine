@@ -127,7 +127,7 @@ function resolvedOf(entry: ShareEntry, faces: readonly ShareFace[]): { read: str
 }
 
 export function shareListLines(entries: readonly ShareEntry[], faces: readonly ShareFace[], said: (word: string) => string = (word) => word): string[] {
-  if (entries.length === 0) return ["share: no entry stands; house canon reads the floor for every face, and every other bag stays its owner's"];
+  if (entries.length === 0) return ["share: no share line stands; every wiki in a realm opens to each face here until its first share line, a face's own wiki stays its own, house canon reads for everyone, and any other bag stays its maker's"];
   const out: string[] = [];
   for (const entry of entries) {
     const a = resolvedOf(entry, faces);
