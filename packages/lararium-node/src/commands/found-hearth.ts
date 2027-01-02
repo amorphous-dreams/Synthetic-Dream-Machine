@@ -62,10 +62,10 @@ import {
 } from "../node-vessel-identity.js";
 import { armGenesis, retireSeats, signLicensedInception } from "../seal-ceremony.js";
 import { larSealHome, larHouseRoot } from "../vessel-paths.js";
-import { retireFaceLabels, writeFaceLabel } from "../face-labels.js";
+import { retireFaceLabels } from "../face-labels.js";
 import { landFoundingAdmission } from "./nexus-cabal.js";
 import { landKahuRealm, seatHouseCanonFromCheckout } from "../kahu-realm.js";
-import { runFoundTheFace, runInit, type InitOptions, type FoundFaceResult } from "./init.js";
+import { faceStands, runFoundTheFace, runInit, type InitOptions, type FoundFaceResult } from "./init.js";
 import { loadOrMaterializeFloor } from "../genesis-artifact.js";
 import { ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
 import { ownEntry } from "@lararium/mesh/stored-value";
@@ -237,18 +237,16 @@ export async function runFoundHearth(opts: FoundHearthOptions): Promise<FoundHea
   const foundingEngine = computeEngineCid(coreHash);
   // ONE ROUTE FOR THE FOUNDING'S WARD ACTS: the operator's own (carried in), else the route persona zero's custody is born under.
   const ward: { value?: WardCredential | undefined } = opts.ward ? { value: opts.ward } : {};
-  const seed = () => foundSeedCharter({ name: label, ...(chair ? { chair } : {}), readBack, ward });
+  const seed = async () => {
+    const charter = await foundSeedCharter({ name: label, ...(chair ? { chair } : {}), readBack, ward });
+    // WHERE NO FACE STANDS, every label here belongs to an earlier hearth, and gives up its ordinal. A founding run again over standing faces moves none.
+    if (!faceStands()) retireFaceLabels(larHouseRoot());
+    return charter;
+  };
   // The face lights, then the founding admits its group to the hearth's Kahu cabal (a counted 1-of-1 act at the
   // one seat; a group already admitted lands nothing), so persona zero's group holds the Kahu realm from birth.
   const light = async () => {
-    const face = await runFoundTheFace({ repo: opts.repo, ...(opts.genesisDir ? { genesisDir: opts.genesisDir } : {}), handleIndex: 0, ...(ward.value ? { ward: ward.value } : {}) });
-    // THE FACE NAMES ITSELF AT ITS CREATION: persona zero's label (relation -> pet-name) lands the moment the face stands, so a
-    // seed after a re-founding adopts its folders by that name with no door having read the face first. A restore carries no
-    // label here (its pet-name lands later, by the operator's naming), and a label never fails the founding.
-    try { retireFaceLabels(larHouseRoot(), face.faceRelation); } catch { /* an aid, never a gate */ }
-    if (label.length > 0 && face.faceRelation !== null) {
-      try { writeFaceLabel({ relation: face.faceRelation, petname: label, handleIndex: 0 }, larHouseRoot()); } catch { /* an aid, never a gate */ }
-    }
+    const face = await runFoundTheFace({ repo: opts.repo, ...(opts.genesisDir ? { genesisDir: opts.genesisDir } : {}), handleIndex: 0, label, ...(ward.value ? { ward: ward.value } : {}) });
     const aid = nexusAidOf(readNexusDoc(larSealHome()));
     if (aid) await realmBeginsWithFace(opts.repo, face.personaGroupId, aid);
     await landFoundingAdmission({ repo: opts.repo, sealHome: larSealHome(), personaGroupId: face.personaGroupId });
