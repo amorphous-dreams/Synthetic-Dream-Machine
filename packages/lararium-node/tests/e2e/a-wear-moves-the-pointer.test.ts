@@ -13,6 +13,7 @@
  *   P11 RED: code one face approved boots in that face's own wiki beside the seat, and in no other face's wiki of the same word
  *   P0  RED: an unlocked face nobody wears runs no wiki and holds none, and a wear wakes the chosen one's alone
  *   P12 an edit on disk in an unlocked face's folder waits there whole while another face wears, and lands once that face gets worn
+ *   P13 a draft one face began comes through a real move of the seat, both ways, and the other face reads none of it
  *   P5  asks placed while the pointer moves answer for one face whole, and none lands in both
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
@@ -218,6 +219,21 @@ describe("a wear moves the pointer among lit faces", () => {
     await wear(1);
     expect(vessel.mountOrdinal()).toBe(0);
     expect(await reads()).toContain("written by two");
+  });
+
+  test("P13 a half-typed draft comes through a real move of the seat, both ways, and the other face reads none of it", async () => {
+    await seats(0);
+    const title = "Draft of 'typed as the seat moved'", fields = { "draft.of": "typed as the seat moved", "draft.title": "typed as the seat moved" };
+    const everyDraft = { filter: "[has[draft.of]]", fields: "title,text", all: true };
+    for (const words of ["first half", "first half, and more"]) {
+      expect(await call({ title, text: words, fields }, "put")).toContain('"status":"done"');
+      // Nothing waits between the save and the turn: the words leave with the face in whatever state the save left them.
+      await seats(1);
+      expect(await reads(title)).not.toContain("first half");
+      expect(await call(everyDraft)).not.toContain("first half");
+      await seats(0);
+      expect(await reads(title), "the draft came back whole").toContain(`"${words}"`);
+    }
   });
 
   test("P4 a worn face that went dark refuses by name, and its words reach no other face", async () => {
