@@ -3,6 +3,11 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
+import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { CompositeStore } from "@lararium/mesh/composite-store";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { writeFaceLabel } from "../src/face-labels.js";
 import { bagMarksForPour, dropFormerBagMarks, madeBagOpens, standMadeBags } from "../src/made-bags.js";
 
@@ -65,4 +70,22 @@ test("a new card takes up what the former card of the same pet name marked, and 
   expect(readFileSync(join(root, "config", "bag-marks", `${BEN}.json`), "utf8")).toContain(B);
   marks(BEFORE, "{ torn");
   expect(bagMarksForPour(root, ana), "a torn mark begins nothing").toBeNull();
+});
+
+test("where two devices made one bag apart, the island leaves its own document for the one the catalog settles on", async () => {
+  const tiddlers: Record<string, unknown> = { [bag(A)]: entry(bag(A), "automerge:mine") }, catalog = held(tiddlers);
+  const beside = stand(catalog, { "automerge:mine": held({}), "automerge:both": held({}) });
+  expect(await madeBagOpens(bag(A), "pantry")).toBe(true);
+  tiddlers[bag(A)] = entry(bag(A), "automerge:both"); catalog.change();
+  expect(await madeBagOpens(bag(A), "pantry")).toBe(true);
+  expect(beside.mock.calls.map(([id, store]) => [id, store !== null])).toEqual([[bag(A), true], [bag(A), false], [bag(A), true]]);
+  expect(beside.mock.calls[2]![1]).not.toBe(beside.mock.calls[0]![1]);
+});
+
+test("a bag beside the view that a wiki takes as a layer answers as that layer, and stands beside no more", async () => {
+  const handle = await openRepo({ backend: new MemoryBackend() }).create<LarDoc>(emptyLarDoc()), view = new CompositeStore(), store = new AutomergeDocStore(handle, bag(A));
+  view.standBeside(bag(A), store);
+  expect([view.isBeside(bag(A)), view.hasBag(bag(A)), view.writableStoreForBag(bag(A)) === store]).toEqual([true, false, true]);
+  view.addLayer({ bagId: bag(A), store, writable: true });
+  expect([view.isBeside(bag(A)), view.hasBag(bag(A)), view.writableStoreForBag(bag(A)) === store]).toEqual([false, true, true]);
 });
