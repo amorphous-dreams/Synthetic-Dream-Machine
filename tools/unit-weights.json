@@ -1374,7 +1374,6 @@
   "tests/store-door-face-worn.test.ts": 1.1,
   "tests/store-door-live.test.ts": 59.9,
   "tests/store-door-refusal-name.test.ts": 1.2,
-  "tests/store-door-registration.test.ts": 0,
   "tests/store-door-verbs-represented.test.ts": 0,
   "tests/store-door-verbs-seal-home-refold.test.ts": 0,
   "tests/store-integrity.test.ts": 0.1,

@@ -1,7 +1,7 @@
 /**
  * A PAGE ANY FACE WRITES IN A SHARED WIKI REACHES ITS FILE. One face holds a wiki's folder and writes it: the maker, or, where the
  * realm's label names no founder, the first face worn. A page another face lands there reaches the folder while the holder's
- * engine of that wiki rests, and while the holder's key stands locked.
+ * engine of that wiki rests. While the holder's key stands locked the page waits in the house, and its file lands as that face unlocks.
  */
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -69,12 +69,15 @@ test("a garden ana made and shares: ben's page lands in her folder, her engine o
   await lands(GARDEN, "tulip", "ben plants a tulip");
 });
 
-test("ana's key locked: ben's page lands all the same", async () => {
+test("ana's key locked: ben reads his page at once, and its file lands as ana unlocks", async () => {
   await two.dropKey(ANA);
   await vi.waitFor(() => expect(two.vessel.composedOrdinals()).not.toContain(ANA), { timeout: 60_000 });
   await writes(BEN, "lar://garden/ha.ka.ba/notes/fern", "ben plants a fern while ana sleeps");
-  await lands(GARDEN, "fern", "ben plants a fern while ana sleeps");
+  await reads(BEN, "lar://garden/ha.ka.ba/notes/fern", "ben plants a fern while ana sleeps");
+  // ONE FACE WRITES A FOLDER, so nobody writes ana's for her: the page waits in the house, and her light brings it out.
   await two.openKeys();
+  expect(await two.vessel.lightFace(ANA)).toBe("lit");
+  await lands(GARDEN, "fern", "ben plants a fern while ana sleeps");
 });
 
 test("a house founded again reads ben's page back for both faces", async () => {

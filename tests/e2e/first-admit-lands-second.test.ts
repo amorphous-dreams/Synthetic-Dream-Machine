@@ -98,7 +98,6 @@ describe("e2e/first-admit-lands-second", () => {
     const locked = await cliB(["vault", "lock", "face=1", "json=true"]);
     expect(locked.code, `${locked.stdout.slice(-800)}\n${locked.stderr.slice(-800)}`).toBe(0);
     expect(JSON.stringify(locked.json)).toContain('"locked":true');
-    expect(B!.bootLog()).toContain("no open face holding anchors takes h1's mount; the vessel stands at the floor");
     // BETWEEN THE LOCK AND THE REOPEN: no composition stands for h1 (its key dropped), and no default mount stands on the pending h0;
     // the vessel reads the floor.
     let between: Record<string, unknown> | null = null;
@@ -125,7 +124,7 @@ describe("e2e/first-admit-lands-second", () => {
     expect(await awaitRendezvous(B!)).toBe(true);
     // Each face answers to its own fleet's board, whichever one sits. So h0 lights here, with no root of it on this device.
     expect((await B!.cli(["vessel", "roster", "skip-build=true", "json=false"])).stdout).toContain("wears second-face");
-    await expect.poll(() => B!.bootLog(), { timeout: 60_000 }).toMatch(/\[daemon\] face [0-9a-f]+… lit/);
+    await expect.poll(async () => (await send({ op: "census" }))?.["facesLit"], { timeout: 60_000, message: B!.bootLog().slice(-3000) }).toContain(0);
     expect(B!.bootLog()).not.toContain("SET ASIDE");
   });
 

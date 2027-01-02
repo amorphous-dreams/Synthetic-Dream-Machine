@@ -57,7 +57,7 @@ test("M2: the Kahu door refuses a call that names no presenter; the mounted pres
   await expect(verifier.kahuReach!(BAG_IDS.lararium, "wiki-act")).rejects.toMatchObject({ reason: "kahu-reach", message: expect.stringContaining("names no presenter") });
 });
 
-test("L1: a repeated face-lit with changed inputs refuses by name; the same inputs settle as they stand", async () => {
+test("L1: a lit face takes a later bag as it stands; one whose keys moved lights anew, and only the mounted face refuses that", async () => {
   const a = await standFoundedIsland(teardown);
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
   const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never, { dyadReading: () => "clear", hivePort: await foundedHivePort() });
@@ -67,8 +67,12 @@ test("L1: a repeated face-lit with changed inputs refuses by name; the same inpu
   const moved = (auth: any) => ({ ...entry(auth), registerBags: [...auth.registerBags, "lar:///ha.ka.ba/@test/bags/moved"] });
   // CONTROL: the same inputs again change nothing and settle.
   await expect(host({ type: "daemon:face-lit", entry: entry(b.daemonAuth) })).resolves.toBeUndefined();
-  await expect(host({ type: "daemon:face-lit", entry: moved(b.daemonAuth) })).rejects.toThrow(/face-lit-changed/);
-  await expect(host({ type: "daemon:face-lit", entry: moved(a.daemonAuth) })).rejects.toThrow(/face-lit-changed/);
+  await expect(host({ type: "daemon:face-lit", entry: moved(b.daemonAuth) })).resolves.toBeUndefined();
+  await expect(host({ type: "daemon:face-lit", entry: moved(a.daemonAuth) })).resolves.toBeUndefined();
+  const rekeyed = (auth: any) => ({ ...entry(auth), signerDid: "did:key:another" });
+  // CONTROL: a light under other keys runs its gates whole, so this stand-in signer meets the gate's own refusal, never the standing face's.
+  await expect(host({ type: "daemon:face-lit", entry: rekeyed(a.daemonAuth) })).rejects.toThrow(/face-lit-changed/);
+  await host({ type: "daemon:face-lit", entry: rekeyed(b.daemonAuth) }).then(() => undefined, (error: Error) => expect(error.message).not.toMatch(/face-lit-changed/));
   await expect(host({ type: "daemon:face-lit", entry: entry(a.daemonAuth) })).resolves.toBeUndefined();
   // The same inputs in another key order, and the same bags in another order, read as the same face.
   const two = { ...entry(b.daemonAuth), registerBags: [...b.daemonAuth.registerBags, "lar:///ha.ka.ba/@test/bags/z", "lar:///ha.ka.ba/@test/bags/a"] };

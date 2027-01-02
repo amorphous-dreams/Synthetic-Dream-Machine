@@ -61,6 +61,8 @@ export interface RepoHomesPorts {
   /** A face's home stands and knows its documents. */
   readonly lit?: (key: string) => void;
   readonly fault: (where: string, error: unknown) => void;
+  /** Words written in this house reached a document's store, whichever face's engine wrote them. */
+  readonly stored?: (documentId: DocumentAddress) => void;
 }
 
 export interface RepoHomes {
@@ -142,10 +144,10 @@ export function beginsAtPlace(repo: Repo, documentId: string): void { void STOOD
 
 const NONE: ReadonlySet<string> = new Set();
 
-export async function standRepoHomes({ place: { key: placeKey, ...place }, rests, acts, planes = () => [], boards = () => NONE, worn = () => null, aside, lit, fault }: RepoHomesPorts): Promise<RepoHomes> {
+export async function standRepoHomes({ place: { key: placeKey, ...place }, rests, acts, planes = () => [], boards = () => NONE, worn = () => null, aside, lit, fault, stored }: RepoHomesPorts): Promise<RepoHomes> {
   const wireOf = async (seed: () => Promise<Uint8Array>): Promise<LinkHome["key"]> => { const held = await seed(); try { return wireKey(held); } finally { held.fill(0); } };
   const placeWire = await wireOf(place.seed);
-  const homesLit = await standVesselHives({ ...place, rests: await rests(placeKey) }, fault);
+  const homesLit = await standVesselHives({ ...place, rests: await rests(placeKey) }, fault, stored);
   let closing: Promise<void> | null = null;
   // A LIGHT UNDER WAY HOLDS ITS FACE'S FILES BEFORE THE HIVES KNOW OF IT, so the close waits for each one, and none begins after.
   const hives: VesselHives = { ...homesLit, close: () => closing ??= (async () => {

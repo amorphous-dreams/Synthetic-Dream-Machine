@@ -25,7 +25,7 @@ import { RecordSession } from "@lararium/mesh/record-session";
 export type Home = DocumentBackend & { holds(store: string): Promise<boolean>; waits(ids: readonly DocumentAddress[]): Promise<void> };
 
 /** `homes` answers who stands now, first home first. A home that holds a document answers for it, those `named` names before any other, in their order; where no home holds it yet, the first named one answers. */
-export function homesBackend(homes: () => readonly [Home, ...Home[]], named: (id: string) => readonly Home[] = () => [], onMoved: (hear: (id?: string) => Promise<void>) => void = () => {}, fault: (where: string, error: unknown) => void = (_where, error) => { throw error; }, whole?: (left: Home, home: Home) => boolean): DocumentBackend {
+export function homesBackend(homes: () => readonly [Home, ...Home[]], named: (id: string) => readonly Home[] = () => [], onMoved: (hear: (id?: string) => Promise<void>) => void = () => {}, fault: (where: string, error: unknown) => void = (_where, error) => { throw error; }, whole?: (left: Home, home: Home) => boolean, stored: (id: DocumentAddress) => void = () => {}): DocumentBackend {
   const sessions = new Set<RecordSession>();
   const settled = new Map<string, Promise<Home>>(), standing = new Map<string, number>();
   /** Where each document this Repo wrote went, so its flush waits on its own acts alone. */
@@ -91,7 +91,7 @@ export function homesBackend(homes: () => readonly [Home, ...Home[]], named: (id
     store: async (id, records) => {
       const asking = homeNow(id), asked = asking.then(() => {}, () => {}).finally(() => { carrying.delete(asked); });
       carrying.add(asked);
-      const home = await asking; wrote.set(id, home); says(id, home, records); await home.store(id, records);
+      const home = await asking; wrote.set(id, home); says(id, home, records); await home.store(id, records); stored(id);
     },
     deleteLocal: async (id) => { await (await homeNow(id)).deleteLocal(id); settled.delete(id); wrote.delete(id); },
     flush: async (ids) => {

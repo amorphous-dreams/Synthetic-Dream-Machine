@@ -15,6 +15,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/vessel-hives
  */
+import type { DocumentAddress } from "@lararium/mesh/document-backend";
 import { addressOfDocument } from "@lararium/mesh/automerge-repo";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { readAtRest } from "@lararium/mesh/rest-read";
@@ -75,7 +76,7 @@ async function standBeside(one: LitHome, other: LitHome): Promise<() => Promise<
   return async () => { await Promise.all([one.backend.unlink(toOther), other.backend.unlink(toOne)]); };
 }
 
-export async function standVesselHives(place: HomeLit, fault: (where: string, error: unknown) => void): Promise<VesselHives> {
+export async function standVesselHives(place: HomeLit, fault: (where: string, error: unknown) => void, stored?: (documentId: DocumentAddress) => void): Promise<VesselHives> {
   type Home = LitHome & { readonly rests: HiveRests };
   const movers = new Set<(id?: string) => Promise<void>>(), moved = async (id?: string): Promise<void> => { await Promise.all([...movers].map((hear) => hear(id))); };
   const stand = async (lit: HomeLit): Promise<Home> => {
@@ -94,7 +95,7 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
   const view = (alone: () => ReadonlySet<string>): DocumentBackend => homesBackend(
     () => { const mine = alone(); return [own.backend, ...[...standing].flatMap(([key, home]) => seen(key, mine) ? [home.backend] : [])]; },
     (id) => named(id, alone()).map((home) => home.backend), (hear) => { movers.add(hear); }, fault,
-    (left, home) => left !== own.backend || ![...apart].some((key) => standing.get(key)?.backend === home));
+    (left, home) => left !== own.backend || ![...apart].some((key) => standing.get(key)?.backend === home), stored);
   /** Each lit face's links to its siblings, so a face that darkens parts from them first. */
   const parts = new Map<string, Set<() => Promise<void>>>();
   const join = async (key: string, stood: Home): Promise<void> => {

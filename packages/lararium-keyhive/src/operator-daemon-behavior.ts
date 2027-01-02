@@ -272,8 +272,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const lightJoinedFace = async (face: JoinedFaceAuth, ctx: IslandContext): Promise<void> => {
     const key = bareKey(face.atom.key);
     if (litLives.has(key)) {
-      if (litInputs.get(key) === faceInputsDigest(face)) return;
-      throw new Error(`face-lit-changed: face ${key} stands lit from other inputs (anchor, KEL, edge or bags); drop it before it lights again`);
+      if (litInputs.get(key) !== faceInputsDigest(face)) throw new Error(`face-lit-changed: face ${key} stands lit from other keys (anchor, KEL or edge); drop it before it lights again`);
+      // WHAT A FACE REACHES GROWS AS ITS PERSON WORKS: a bag or a folder that came since joins the face that stands.
+      if (litSiblings.has(key)) litSiblings.set(key, face);
+      ownsNow(key, face.registerBags);
+      return;
     }
     const handle = typeof face.handleIndex === "number" ? `h${face.handleIndex}` : `${key.slice(0, 12)}…`;
     const lease = await readLeaseUnderFace(ctx.vesselState, face.personaGroupId, readFace(face.personaKel.chain, face.faceAnchor));
@@ -1256,9 +1259,31 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const lit = new Promise<void>((resolve) => { lightEnds = resolve; }).then(() => { if (lighting.get(face) === lit) lighting.delete(face); });
         lighting.set(face, lit);
       }
+      const mountedKey = daemonAuth.atom ? bareKey(daemonAuth.atom.key) : null;
+      /** What a face's light stood here ends, in order: its door, its books, its views, its asks under way. */
+      const faceLeaves = async (key: string, relights = false): Promise<void> => {
+        await vota.doors.drop(key);
+        const face = litLives.get(key);
+        if (face) {
+          litLives.delete(key);
+          litInputs.delete(key);
+          const dropped = litSiblings.get(key);
+          litSiblings.delete(key);
+          hatBags.delete(key);
+          bindings.faceLeft(key);
+          houseFaces?.faceLeft(key);
+          if (dropped?.personaGroupId) vota.left(dropped.personaGroupId);
+          // Its cross-face view closes with it: a shut face receives no visit, cached or fresh.
+          if (typeof dropped?.handleIndex === "number") { await dropVisitedWikis((held) => held.face === dropped.handleIndex).catch(() => {}); const own = litCatalogs.get(dropped.handleIndex); litCatalogs.delete(dropped.handleIndex); await own?.dropAll().catch(() => {}); }
+          if (typeof dropped?.handleIndex === "number") await crossFaceViews?.drop(dropped.handleIndex).catch((error: unknown) => console.warn(`[daemon] face ${key.slice(0, 12)}…'s cross-face view closed with a fault: ${error instanceof Error ? error.message : String(error)}`));
+          // An ask under way may itself wait on the light that follows, so a light that comes at once waits for none of them.
+          if (!relights) await Promise.allSettled([...(inFlight.get(face.life) ?? [])]);
+        }
+      };
       const change = (faceChanges.get(face) ?? Promise.resolve()).then(async () => {
         if (msg.type === "daemon:face-lit") {
-          try { await lightJoinedFace(msg.entry, ctx); }
+          // A FACE WHOSE KEYS MOVED (another device joined it, its chain turned) LIGHTS ANEW: what its older keys stood here ends first.
+          try { if (litLives.has(face) && face !== mountedKey && litInputs.get(face) !== faceInputsDigest(msg.entry)) await faceLeaves(face, true); await lightJoinedFace(msg.entry, ctx); }
           catch (error) { lightRefused.set(face, String(error)); throw new Error(`face ${msg.entry.atom.key} refused: ${String(error)}`); }
           finally { lightEnds(); }
           try { await vota.standSibling(msg.entry, ctx); }
@@ -1273,22 +1298,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           // THE LIT LIFE BOUNDS ITS DOOR: the votum in flight lands under the face's hive, then the door detaches, before the hive goes.
           // The vessel's close reached CLOSED without waiting on this drop (face-lifecycle), so an outcome landing here may miss its
           // drain; it answers again at the face's next lit pass, and a sibling's door pays idempotent declared verbs alone.
-          await vota.doors.drop(key);
-          const face = litLives.get(key);
-          if (face) {
-            litLives.delete(key);
-            litInputs.delete(key);
-            const dropped = litSiblings.get(key);
-            litSiblings.delete(key);
-            hatBags.delete(key);
-            bindings.faceLeft(key);
-            houseFaces?.faceLeft(key);
-            if (dropped?.personaGroupId) vota.left(dropped.personaGroupId);
-            // Its cross-face view closes with it: a shut face receives no visit, cached or fresh.
-            if (typeof dropped?.handleIndex === "number") { await dropVisitedWikis((held) => held.face === dropped.handleIndex).catch(() => {}); const own = litCatalogs.get(dropped.handleIndex); litCatalogs.delete(dropped.handleIndex); await own?.dropAll().catch(() => {}); }
-            if (typeof dropped?.handleIndex === "number") await crossFaceViews?.drop(dropped.handleIndex).catch((error: unknown) => console.warn(`[daemon] face ${key.slice(0, 12)}…'s cross-face view closed with a fault: ${error instanceof Error ? error.message : String(error)}`));
-            await Promise.allSettled([...(inFlight.get(face.life) ?? [])]);
-          }
+          await faceLeaves(key);
         }
       });
       const tail = change.catch(() => {});
@@ -1394,22 +1404,19 @@ export function makeOperatorDaemonBehavior(manifest: IslandMsg_Manifest, extra: 
 /** The bare lowercase hex of a DID claim (`0x…` or bare). */
 const bareKey = (did: string): string => did.trim().toLowerCase().replace(/^0x/, "");
 /**
- * One digest of what a face's provider boots from: its atom key, group, anchor, KEL, device edge, signer, cabal, bags
- * and address secret (its veil archive rests at this island and never rides a light). Byte fields enter as their own digests, so the digest carries no secret.
+ * One digest of who a face stands as: its atom key, group, anchor, KEL, device edge, signer, cabal and address secret. What it
+ * reaches, its bags and folders, grows while it stands lit and enters no digest (its veil archive rests at this island and never rides a light). Byte fields enter as their own digests, so the digest carries no secret.
  */
-function faceInputsDigest(face: Pick<NonNullable<IslandMsg_Manifest["daemonAuth"]>, "atom" | "personaGroupId" | "faceAnchor" | "personaKel" | "deviceEdge" | "signerDid" | "registerBags" | "meshCabalDocIdHex" | "faceAddressSecret"> & Pick<JoinedFaceAuth, "diskMirrors">): string {
+function faceInputsDigest(face: Pick<NonNullable<IslandMsg_Manifest["daemonAuth"]>, "atom" | "personaGroupId" | "faceAnchor" | "personaKel" | "deviceEdge" | "signerDid" | "meshCabalDocIdHex" | "faceAddressSecret">): string {
   const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
-  // Bytes anywhere enter as their digest; key order and the bag list's order carry no meaning.
+  // Bytes anywhere enter as their digest; key order carries no meaning.
   const plain = (v: unknown): unknown => v instanceof Uint8Array ? sha256HexBytesSync(v)
     : Array.isArray(v) ? v.map(plain)
     : v !== null && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)])) : v;
   const fields = {
     atom: face.atom ? bareKey(face.atom.key) : null, group: face.personaGroupId ?? null, anchor: plain(face.faceAnchor ?? null),
     kel: plain(face.personaKel ?? null), edge: plain(face.deviceEdge ?? null), signer: face.signerDid ?? null, cabal: face.meshCabalDocIdHex ?? null,
-    bags: [...new Set(face.registerBags)].sort(),
     address: face.faceAddressSecret ? sha256HexBytesSync(encode(face.faceAddressSecret)) : null,
-    // A face's mirror grants follow its pet name: a renamed face lights from other inputs, so its grants never go stale.
-    mirrors: (face.diskMirrors ?? []).map((m) => `${m.bagId} ${m.mirrorRoot}`).sort(),
   };
   return sha256HexBytesSync(canonicalJsonBytes(fields));
 }
