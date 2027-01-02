@@ -1064,8 +1064,16 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       };
       const engineOpts = { ...doorOpts, wikis: { ...namedWikiEnginesOf(ctx, memeOpts), carriers, get: (args: Record<string, unknown>, vctx: VerbContext) => engineGet(args, vctx) } };
       const { libraryWritable: _shut, ...storeOpts } = { ...doorOpts, bagsAlone: true as const };
+      /** What a lit face's own catalog names and stacks: the recipes, and the stores behind their bags. */
+      const reachesAt = (face: number): Pick<MemeVerbOptions, "reach" | "recipeOf" | "recipesStacking"> => {
+        const url = litFaceOf(ctx, face).catalogUrl;
+        if (url === null) return {};
+        const { reach, recipeOf, recipesStacking } = reachesOf(ctx, url);
+        return { ...(reach ? { reach } : {}), ...(recipeOf ? { recipeOf } : {}), ...(recipesStacking ? { recipesStacking } : {}) };
+      };
       const enginePorts: FaceEnginePorts = {
         ...lanePorts,
+        holds: mounts,
         mounts: (face, bag) => {
           const relation = vota.litFaces().find((f) => f.handleIndex === face)?.relation ?? null;
           return wikiSlotKindOf(DAEMON_WIKI_SLUG, bag) !== null || (relation !== null && bag === daemonFaceCanonBag(relation));
@@ -1077,14 +1085,15 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           await wakingByHandle(face);
           const key = faceKeyOf(face);
           if (key === null) throw new VerbRefusal("face-not-open", `face-not-open: ${verb}: ${faceWho(face)} stands shut on this island; nothing ran.`);
-          return cross({ verb, args, slug, hat: hearthName(key), asked: await askedAtDoor(doorOpts, args, { ...vctx, signsAs: signerFor(verb, args, vctx.signsAs) }, slug) }, vctx);
+          return cross({ verb, args, slug, hat: hearthName(key), asked: await askedAtDoor({ ...doorOpts, ...reachesAt(face) }, args, { ...vctx, signsAs: signerFor(verb, args, vctx.signsAs) }, slug) }, vctx);
         },
         view: (face) => crossFaceViewsOf(ctx).of(face),
       };
       const engineVerb = (verb: string, make: (opts: TiddlerVerbOptions) => VerbReactor): VerbReactor =>
         visited(verb, faceEngineReactor(verb, homed(verb, make(engineOpts), make(storeOpts)), (view) => make({ ...visitOpts(view), directory }), enginePorts,
           (faceLane) => make({ ...memeOpts, ...casOpts, faceLane }),
-          (face) => make({ ...engineOpts, wikis: { ...engineOpts.wikis, of: litCatalogOf(ctx, face).of } })), make, (args, vctx, named) => foldedDoorArgs(engineOpts, named, args, vctx));
+          (face) => make({ ...engineOpts, wikis: { ...engineOpts.wikis, of: litCatalogOf(ctx, face).of } }),
+          (face) => make({ ...storeOpts, ...reachesAt(face) })), make, (args, vctx, named) => foldedDoorArgs(engineOpts, named, args, vctx));
       // A projection's meme names its wiki in its own address, folded as every record door folds a title; a bag beside it picks one layer there.
       const engineGet = engineVerb("tiddler-get", makeTiddlerGetReactor), canonGet = canonFromTheHerm(engineGet);
       const projects = drawnInTheHerm(visited("meme-project", makeMemeProjectReactor(memeOpts), makeMemeProjectReactor), canonGet, "uri");

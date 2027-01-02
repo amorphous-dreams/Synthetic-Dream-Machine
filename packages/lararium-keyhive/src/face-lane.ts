@@ -80,6 +80,8 @@ export interface FaceLanePorts {
 export interface FaceEnginePorts extends Pick<FaceLanePorts, "mountedKey" | "mountedOrdinal" | "lit" | "waking">, Partial<Pick<FaceLanePorts, "target">> {
   /** Whether the lit face's own daemon wiki mounts `bag`: a call naming it then runs in that wiki's island. */
   mounts?(face: number, bag: string): boolean;
+  /** Whether a named wiki's own island holds `bag`. A bag its recipe stacks and its island does not hold answers from the bag's own store (`byStoreOf`). */
+  holds?(slug: string, bag: string): Promise<boolean>;
   /** Run the verb in the lit face's own wiki (`slug`, its daemon wiki where none stands named), which stands in an island of its own. */
   run(face: number, verb: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext, slug?: string): Promise<Record<string, unknown>>;
   /** The slug a lit face runs the wiki it names under, off its own catalog and the house's floor; null where neither names one. */
@@ -150,6 +152,8 @@ export function faceEngineReactor(
   laneOf?: (lane: { readonly bag: string; readonly store: LarTiddlerStore }) => VerbReactor,
   /** The verb over the one catalog this face reads; absent, the catalog refuses as any other container. */
   catalogOf?: (face: number) => VerbReactor,
+  /** The verb over the stores this face's own catalog names, for a bag its wiki stacks and no engine of that wiki holds. */
+  byStoreOf?: (face: number) => VerbReactor,
 ): VerbReactor {
   return async (spoken, ctx) => {
     await lightsEnd(ctx, ports);
@@ -179,7 +183,11 @@ export function faceEngineReactor(
     if (typeof args["recipe"] === "string" && args["recipe"] !== "default" && args["realm"] === undefined && !asksAVisit(args)) {
       const slug = await ports.wikiOf?.(sibling.handleIndex, args["recipe"]) ?? null;
       // The wiki knows its own stack, a bag a person added to it included, and refuses a layer it never took.
-      if (slug !== null) return withFace(await ports.run(sibling.handleIndex, verb, { ...layerSpoken(args, slug), recipe: slug }, ctx, slug), sibling.handleIndex);
+      if (slug !== null) {
+        const said = { ...layerSpoken(args, slug), recipe: slug }, layer = bag === null ? null : bagUriOf(String((said as Record<string, unknown>)["bag"]));
+        if (layer !== null && byStoreOf && ports.holds && !await ports.holds(slug, layer)) return withFace(await byStoreOf(sibling.handleIndex)(said, ctx), sibling.handleIndex);
+        return withFace(await ports.run(sibling.handleIndex, verb, said, ctx, slug), sibling.handleIndex);
+      }
     }
     if (args["recipe"] !== "default" || args["bag"] !== undefined || args["realm"] !== undefined) throw holds("this container names another");
     // A VISIT WALKS THE ROADS THAT STAND AT THIS DOOR, so its list of wikis reads here.
