@@ -74,7 +74,9 @@ export function runsUnder(root: string, word: string, maker: string | undefined,
 /** Each wiki of this house's faces by the names a reader may type: under its maker, under the realm that holds it, with the slug it runs under. */
 export function handedWords(root: string): RealmWord[] {
   const labels = readRealmLabels(root), out: RealmWord[] = [];
-  for (const face of readFaceLabelsHere(root)) for (const word of wordsMadeBy(root, face)) {
+  // One person answers for a name: the first label of it, where an earlier founding left more.
+  const people = readFaceLabelsHere(root).filter((face, at, all) => all.findIndex((one) => one.petname === face.petname) === at);
+  for (const face of people) for (const word of wordsMadeBy(root, face)) {
     const space = ownSlug(root, face, word), founder = wikiOwnerOf(root, word), realm = labels.find((l) => l.realms.some((r) => r.slug === word) && founder !== undefined && sameFace(founder, { folder: face.petname.normalize("NFC"), petname: face.petname }));
     out.push({ owner: spokenName(face.petname), slug: word, space, maker: true });
     if (realm !== undefined && realm.petName !== spokenName(face.petname)) out.push({ owner: realm.petName, slug: word, space });

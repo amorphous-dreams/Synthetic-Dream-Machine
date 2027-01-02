@@ -187,7 +187,7 @@ function makeGrantedCallReactor(opts: TiddlerVerbOptions, served: (verb: string)
 export function needsGrant(verb: string): boolean { return verb === "call" || GRANTED.has(verb); }
 
 /** The verbs that write, as the daemon's table marks them: neither the catalog nor the TW5 docs takes one. */
-const WRITES: ReadonlySet<string> = new Set(["wiki-render-out-prepare", "wiki-action", "carrier-act", "ewer-pour", "tiddler-put", "tiddler-delete", "tiddler-rename", "course-leave", "draft"]);
+const WRITES: ReadonlySet<string> = new Set(["LOAD", "wiki-render-out-prepare", "wiki-action", "carrier-act", "ewer-pour", "tiddler-put", "tiddler-delete", "tiddler-rename", "course-leave", "draft"]);
 
 /** Whether a granted verb reads alone, landing nothing. A call reads as the verb its word names, and one no table names may land. */
 export const grantedReads = (verb: string, args: Readonly<Record<string, unknown>>): boolean => {

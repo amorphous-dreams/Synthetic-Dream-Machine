@@ -81,8 +81,8 @@ describe.skipIf(outside)(REAL_DISK ? "a lock on a really full tmpfs" : "a lock o
     // As the lock door runs it: the words first, then the close.
     const said = await two.vessel.sealForLock(1);
     expect(said).toContain("ben-writes-late"); expect(said).not.toContain("no home at all");
-    // Ana still wears her face beside this lock. What she saves now waits as Ben's words do, and her save says so.
-    expect(await put("lar://orchard/#Beside", "beside words")).toMatchObject({ rested: false, restCode: "waits", restWhy: expect.stringMatching(/Beside.*wait here, sealed.*once the disk has room/s) });
+    // Ana still wears her face beside this lock, in a home of her own. Ben's lock changes nothing for her: her save says the disk has no room, and her own wiki keeps the words.
+    expect(await put("lar://orchard/#Beside", "beside words")).toMatchObject({ rested: false, restWhy: expect.stringMatching(/Beside.*ENOSPC/s) });
     expect(hiveWaits().length).toBeGreaterThan(0);
     expect(await two.vessel.dropFace(1), "the same lock says the same").toBe(said);
     await two.dropKey(1); two.vessel.releaseFace(1);

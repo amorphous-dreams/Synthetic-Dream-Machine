@@ -35,7 +35,7 @@ import { repoRoot } from "@lararium/mesh/node";
 import { atomicWriteFileSync } from "../fs-atomic.js";
 import { genesisFoundingLine, genesisResolutionAt, genesisSeedPinned, pinGenesisSeed } from "../genesis-resolve.js";
 import { larDataDir, larBootstrapPath, larHouseRoot, larSealHome, larIdentityDir } from "../vessel-paths.js";
-import { writeFaceLabel } from "../face-labels.js";
+import { nameFaceHere } from "../realm-labels.js";
 import { folderHoldsBook } from "../folder-book.js";
 import { FsCustodyIo } from "../custody-io.js";
 import { assertFoundingRoute, custodyTreeStands, foundCustody } from "../custody-session.js";
@@ -562,7 +562,7 @@ const nameOnCard = (name: string | undefined): { readonly name?: string } => (na
 export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFaceResult> {
   const founded = await foundTheFaceAt(opts), named = opts.label ?? opts.called ?? opts.petname ?? "";
   // A FACE WRITES ITS OWN LABEL as it stands, whoever founds it. An aid, never a gate; and it touches no other face's label.
-  const labelled = named !== "" && founded.faceRelation !== null && writeFaceLabel({ relation: founded.faceRelation, petname: named, handleIndex: opts.handleIndex ?? 0 }, larHouseRoot());
+  const labelled = named !== "" && founded.faceRelation !== null && nameFaceHere({ relation: founded.faceRelation, petname: named, handleIndex: opts.handleIndex ?? 0 }, larHouseRoot());
   // THE NAME RIDES THE DOOR: the face's sealed pet-name lands on this node side, as persona zero's does, never from a caller's own write.
   if (opts.petname !== undefined) await renameOwnPersona(await makeNodePersonaPetnameStore(), opts.handleIndex ?? 0, opts.petname);
   return { ...founded, labelled };

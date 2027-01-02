@@ -159,7 +159,6 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
     const worn = await askVerb(at, early.vessel, "call", say("put", { title: EARLY, text: "written while worn" }));
     expect(worn["status"], JSON.stringify(worn)).toBe("done");
     await early.down();
-    const [, second, third] = documentsHeld(at);
     const register = addressOfDocument(parseAutomergeUrl(realmDocUrl(at.realm) as never).documentId);
     const { personaGroupId, secret } = await withLarRoot(at.root, async () => {
       await unlockTestCustody();
@@ -170,6 +169,8 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
     const book = addressOfDocument(parseAutomergeUrl(wikiLayers(secret.slice(), "daemon").personal as never).documentId);
     secret.fill(0);
     const selves = addressOfDocument(parseAutomergeUrl(selvesRecordOf(personaGroupId).url as never).documentId);
+    // The two faces' homes, told apart by what rests there: either may hold more.
+    const homes = documentsHeld(at), third = homes.find((home) => home.includes(book) && home.includes(selves)), second = homes.slice(1).find((home) => home !== third);
     // Founding begins four planes, the promote board and the face's own book of names in the new face's own home. The first face takes the realm's register at the first
     // stand, and its first light writes its own pet name into its own selves record, so another device of that face reads the name.
     // Its light opens its catalog too, so whoever asks after the light reads which wikis the face holds.

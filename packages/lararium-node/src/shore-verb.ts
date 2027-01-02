@@ -331,6 +331,9 @@ export interface ShoreFlushReading {
   readonly whole: boolean;
 }
 
+/** What the islands that answered a closing flush say they settled. */
+export const settledIn = (reading: ShoreFlushReading): readonly SettledMark[] => reading.islands.flatMap((part) => (part.answered ? part.settled ?? [] : []));
+
 /**
  * ASK EVERY ISLAND THAT MOUNTS A DISK SHORE TO FLUSH, each on its own road, side by side. An island that mounts no projection
  * (`no-disk-shore`) drops out of the reading; one that refuses, throws or answers a shape this reader cannot read reads
@@ -402,7 +405,7 @@ export function shoreFlushStandDown(flush: () => Promise<ShoreFlushReading>, opt
       try { await opts.seal(); } catch (err) { warn(`[lararium] teardown: the shore's flush: the sealed rest's stand-down faulted ahead of it: ${err instanceof Error ? err.message : String(err)}`); }
     }
     const reading = await flush();
-    opts.settled?.(reading.islands.flatMap((part) => (part.answered ? part.settled ?? [] : [])));
+    opts.settled?.(settledIn(reading));
     for (const part of reading.islands) {
       if (!part.answered) warn(`[lararium] teardown: the shore's flush: the ${part.island} island did not answer: ${part.why}`);
       else if (part.unwrittenCount > 0) warn(`[lararium] teardown: the shore's flush: the ${part.island} island left ${part.unwrittenCount} carrier(s) unwritten`);
