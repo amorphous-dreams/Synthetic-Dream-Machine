@@ -1,7 +1,7 @@
 /**
- * hat-stands-in-its-island: AN UNWORN HAT'S DAEMON WIKI RUNS IN AN ISLAND OF ITS OWN, END TO END.
+ * hat-stands-in-its-island: AN UNWORN HAT'S DAEMON WIKI RUNS IN AN ISLAND OF ITS OWN WHILE SOMETHING CALLS IT, END TO END.
  *
- *   H1  RED: a hat worn once wakes beside another worn face, its island awake after the start with nobody having asked. Its put and its reads answer in its own wiki and name it, its file lands
+ *   H1  RED: a hat worn once lights beside another worn face and sleeps until something calls its wiki, and that call already reads what somebody edited on its disk meanwhile. Its put and its reads answer in its own wiki and name it, its file lands
  *       in its own folder, its shore reads by its number, and the worn face sees none of it. A hat that closes refuses, its last put
  *       stands on disk and at rest, and it reads that page once it lights again.
  *   H2  RED: no message this vessel posts to any worker carries either lit face's seed: the island learns each face's public key.
@@ -14,10 +14,10 @@ import { selvesRecordOf } from "@lararium/mesh/persona-selves";
 import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
 import { realmDocUrl } from "@lararium/mesh/realm-bag";
 import { hearthName } from "@lararium/mesh/hearth-roster";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { createConnection } from "node:net";
 import { Worker } from "node:worker_threads";
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
@@ -136,6 +136,12 @@ async function askVerb(at: Staged, vessel: NodeVesselResult, verb: string, args:
 const threadNames = (): string[] => readdirSync("/proc/self/task").map((id) => readFileSync(`/proc/self/task/${id}/comm`, "utf8").trim());
 const NOTE = "lar:///ha.ka.ba/memory/the-hat-page", EARLY = "lar:///ha.ka.ba/memory/the-worn-page";
 const say = (verb: string, params: Record<string, unknown>) => ({ verb, params, surface: "cli" });
+/** The one file under a folder whose text holds `words`. */
+const fileUnder = (dir: string, words: string): string => {
+  const held = readdirSync(dir, { recursive: true, encoding: "utf8" }).map((rel) => join(dir, rel)).filter((p) => !p.includes("/.git/") && statSync(p).isFile() && readFileSync(p, "utf8").includes(words));
+  expect(held, `one file holds "${words}"`).toHaveLength(1);
+  return held[0]!;
+};
 /** Every file's text under a folder, its git store aside. */
 const textsUnder = (dir: string): string => !existsSync(dir) ? "" : readdirSync(dir).filter((name) => name !== ".git")
   .map((name) => { const p = join(dir, name); return statSync(p).isDirectory() ? textsUnder(p) : readFileSync(p, "utf8"); }).join("\n");
@@ -173,15 +179,22 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
     expect([third!.includes(register), second!.includes(register)], "one home alone keeps the register: the founding face's").toEqual([true, false]);
     expect(second!.length, "a worn face adds its wiki's layers to its own six").toBeGreaterThan(6);
 
+    // Somebody edits the unworn face's page on disk while nothing of it runs.
+    const page = fileUnder(folder("two"), "written while worn");
+    writeFileSync(page, readFileSync(page, "utf8").replace("written while worn", "written while worn, then edited on the disk"));
     const posts = watchWorkerPosts(Worker);
     leaving.push(async () => { posts.stop(); });
     const { vessel, down } = await composeLit(at, 0);
     const read = async (title: string, hat?: number) => JSON.stringify(await askVerb(at, vessel, "call", say("get", { title }), hat));
-    // A HAT LIT WITH THE COMPOSITION WAKES ITS OWN ISLAND, with nobody having asked for it: the system's thread list names it.
+    // A HAT LIT WITH THE COMPOSITION SLEEPS: its keys stand open, and no thread of its own runs until the put below calls it.
     const lit = vessel.faceLife.state(1);
     expect(lit.kind, "face two lights with the composition").toBe("lit");
     const hatThread = `${hearthName((lit as { atomKey: string }).atomKey)}@daemon`.slice(0, 15);
-    if (process.platform === "linux") await vi.waitFor(() => { expect(threadNames(), "the hat's island stayed asleep after the start").toContain(hatThread); }, { timeout: 90_000, interval: 250 });
+    await read(EARLY);
+    if (process.platform === "linux") expect(threadNames(), "nobody called the unworn hat, and its island runs").not.toContain(hatThread);
+    expect(readFileSync(page, "utf8"), "the edit waits whole").toContain("then edited on the disk");
+    expect(await read(EARLY, 1), "the call that wakes it reads its disk first").toContain("then edited on the disk");
+    if (process.platform === "linux") expect(threadNames(), "CONTROL: the call woke its island").toContain(hatThread);
     const put = await askVerb(at, vessel, "call", say("put", { title: NOTE, text: "written by the unworn hat" }), 1);
     expect(put["status"], JSON.stringify(put)).toBe("done");
     expect(await read(NOTE, 1)).toContain("written by the unworn hat");
