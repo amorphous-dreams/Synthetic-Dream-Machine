@@ -225,7 +225,7 @@ describe("WP3 — the workspace's ports: an unattended wave in the wiki's own is
     await ports.catchUp();
     expect(waves).toHaveLength(1);
     expect(waves[0]!.candidates.map((c) => c.uri)).toEqual(["My Notes"]);
-    expect(looks).toEqual([undefined]);
+    expect(looks, "the file that differs, and no other").toEqual([["My Notes"]]);
     await ports.wave([plain]);
     expect(looks[1]).toEqual(["My Notes"]);
   });
@@ -250,7 +250,7 @@ describe("WP3 — the workspace's ports: an unattended wave in the wiki's own is
     await ports.catchUp();
     expect(waves).toHaveLength(1);
     expect(waves[0]!.candidates.map((c) => c.uri)).toEqual(["My Notes"]);
-    expect(looks).toEqual([undefined]);
+    expect(looks, "the file that differs, and no other").toEqual([["My Notes"]]);
   });
 
   test("control: a file added while the vessel was down wakes the wiki", async () => {
@@ -263,10 +263,10 @@ describe("WP3 — the workspace's ports: an unattended wave in the wiki's own is
     await ports.catchUp();
     expect(waves).toHaveLength(1);
     expect(waves[0]!.candidates.map((c) => c.uri)).toEqual(["Added"]);
-    expect(looks).toEqual([undefined]);
+    expect(looks, "the file that differs, and no other").toEqual([["Added"]]);
   });
 
-  test("control: a file removed while the vessel was down wakes the wiki (the shore's whole look sees it pending)", async () => {
+  test("control: a file removed while the vessel was down wakes the wiki (the shore looks at it by name and sees it pending)", async () => {
     const kept = put("Kept.tid", tid("Kept"));
     agreed(NOTES_WORKING, "Kept", kept, tid("Kept"));
     const gone = join(ws, "Gone.tid");
@@ -276,7 +276,7 @@ describe("WP3 — the workspace's ports: an unattended wave in the wiki's own is
     const ports = is.workspaceIngestPorts({ workspace: ws, slug: "notes", submit, sense, did: "0xwornface", tree: () => tree, log: () => {} });
     await ports.catchUp();
     expect(waves).toHaveLength(0);
-    expect(looks).toEqual([undefined]);
+    expect(looks, "the file that differs, and no other").toEqual([["Gone"]]);
   });
 
   test("a base another wiki's workspace holds never reads as a removal here", async () => {

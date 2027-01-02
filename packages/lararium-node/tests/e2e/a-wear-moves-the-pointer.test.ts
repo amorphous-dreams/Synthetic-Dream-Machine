@@ -18,7 +18,7 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
@@ -254,7 +254,11 @@ describe("a wear moves the pointer among lit faces", () => {
     await wear(0);
     expect(await call({ title, text: "one wrote this at the door" }, "put")).toContain('"status":"done"');
     const file = await fileOf("one wrote this at the door");
+    const taken = "lar:///ha.ka.ba/memory/taken-off-disk";
+    expect(await call({ title: taken, text: "one keeps this in the wiki" }, "put")).toContain('"status":"done"');
+    const gone = await fileOf("one keeps this in the wiki");
     await wear(1);
+    rmSync(gone);
     edits(file, "one wrote this at the door", "one wrote this on the disk");
     // Two asks of the worn face cross the vessel while the edit rests.
     for (const word of ["first", "second"]) expect(await call({ title: `lar:///ha.ka.ba/memory/${word}-between`, text: word }, "put")).toContain('"status":"done"');
@@ -262,6 +266,10 @@ describe("a wear moves the pointer among lit faces", () => {
     expect(await reads(title), "the worn face reads none of it").not.toContain("one wrote this");
     await wear(0);
     await expect.poll(() => reads(title), { timeout: 60_000 }).toContain("one wrote this on the disk");
+    // A file taken while the face slept waits on a person: the house brings it back by itself no more than it lets the page go.
+    expect(await reads(taken), "the page stays").toContain("one keeps this in the wiki");
+    // barrier: the poll above read this same wake's own pour, and the looks it asked ended before the wake answered
+    expect(existsSync(gone), "the file stays away").toBe(false);
   });
 
   test("P7 RED: a face worn beside the seat writes its other wikis in place, at the door and on disk", async () => {

@@ -1782,7 +1782,8 @@ export function joinPours(a: PourReading, b: PourReading): PourReading {
 }
 
 /** What one folder's wave owes the shore, whether a carrier newly vanished, and what the wave poured. */
-type FolderWaveReading = { readonly sense: string[]; readonly vanishedNow: boolean; readonly pour: PourReading };
+/** `looks` rides a catch-up alone: the carriers whose file differs from its base (`looksOwed`), or null where no list covers them. */
+type FolderWaveReading = { readonly sense: string[]; readonly vanishedNow: boolean; readonly pour: PourReading; readonly looks?: readonly string[] | null };
 
 /** What a folder's waves remember between them: each carrier whose file left, and each path that would not open. */
 interface FolderMemory { readonly gone: Map<string, { syncedHash: string; file: string }>; readonly shut: Set<string> }
@@ -1809,7 +1810,7 @@ function openedAgain(shut: Set<string>): string[] {
  */
 async function folderWave(
   folder: WaveFolder, { gone, shut }: FolderMemory, touched: readonly string[],
-  o: { readonly submit: IngestSubmit; readonly did: string; readonly tree?: () => SyncedTree; readonly base?: (tree: SyncedTree) => BaseDoor; readonly heads?: BaseFromGit; readonly log: (line: string) => void },
+  o: { readonly submit: IngestSubmit; readonly did: string; readonly tree?: () => SyncedTree; readonly base?: (tree: SyncedTree) => BaseDoor; readonly heads?: BaseFromGit; readonly log: (line: string) => void; readonly whole?: boolean },
 ): Promise<FolderWaveReading> {
   const log = o.log;
   // Every wave re-stats each vanished file too: a lost event never leaves a returned file reading as gone.
@@ -1821,6 +1822,8 @@ async function folderWave(
   for (const line of skipLines(scan.skipped)) log(line);
   for (const { file } of scan.skipped) if (lockedAt(file) !== null) shut.add(file);
   const quiet = quietPourOf(scan);
+  // READ BEFORE THE WAVE LANDS, for the landing moves the bases these files differ from.
+  const owed = o.whole === true ? { looks: looksOwed(folder, [...files], scan, tree) } : {};
   const sense: string[] = scan.entries.filter((r) => r.status !== "deleted" && opened.has(r.file)).map((r) => r.uri);
   let vanishedNow = false;
   for (const r of scan.entries) if (r.status === "non-nfc") log(`refuses: ${r.file}: ${SPLIT_LETTERS}`);
@@ -1830,7 +1833,7 @@ async function folderWave(
   const candidates = all.filter(ridesInline);
   for (const c of all) if (!ridesInline(c)) { log(`${c.file} rides a pointer to its bytes, which the vessel's wave stages none of: the shore weighs it`); sense.push(c.uri); }
   const ride = pairedDeletions(gone, candidates);
-  if (candidates.length === 0 && ride.length === 0) return { sense, vanishedNow, pour: quiet };
+  if (candidates.length === 0 && ride.length === 0) return { ...owed, sense, vanishedNow, pour: quiet };
   // A FILE NO AGREEMENT COVERS (a house founded again over its folders) begins where the folder's last close says canon stood.
   const canonFloor = candidates.some((c) => c.syncedHash === null || c.headBase === true) ? canonDrawnOver(folder.dir, folder.bag) : null;
   // EVERY WATCHED WAVE READ ITS WORDS OFF DISK: the wave names its writer `disk`, so the records it lands carry that provenance.
@@ -1842,7 +1845,7 @@ async function folderWave(
     log(`a wave over ${folder.label} refused (${settled.first.errorMessage ?? "the island named no reason"}): the shore weighs its ${candidates.length} carrier(s)`);
     sense.push(...candidates.map((c) => c.uri));
     const reason = settled.first.refusal?.reason;
-    return { sense, vanishedNow, pour: { ...quiet, waveRefused: { why: settled.first.errorMessage ?? "the island named no reason", ...(typeof reason === "string" ? { reason } : {}) } } };
+    return { ...owed, sense, vanishedNow, pour: { ...quiet, waveRefused: { why: settled.first.errorMessage ?? "the island named no reason", ...(typeof reason === "string" ? { reason } : {}) } } };
   }
   const relinked = renamedSources(settled.deletions);
   const absent = absentSources(settled.deletions);
@@ -1882,7 +1885,7 @@ async function folderWave(
   if (landed.length > 0) log(`lands ${landed.length} carrier(s) from ${folder.label} into ${folder.bag}: ${landed.join(", ")}`);
   if ((settled.roads?.["changes"] ?? 0) > 0) log(`enters ${roadLine(folder.bag, settled.roads!)}`);
   return {
-    sense, vanishedNow,
+    ...owed, sense, vanishedNow,
     pour: {
       ...quiet, landed: landed.length, refused: settled.refused.map((r) => ({ uri: r.uri, why: r.why })),
       standsOff: whole ? [] : settled.conflicts.map((c) => ({ uri: c.uri, why: c.why })), unanswered: settled.unanswered.length, ...(left.length > 0 ? { left } : {}),
@@ -1901,9 +1904,9 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
   const serial = serialLane();
 
   /** One plane's wave: what it owes the shore, and whether a carrier newly vanished. */
-  const planeWave = (plane: PoolWavePlane, bag: string, touched: readonly string[]): Promise<FolderWaveReading> => folderWave(
+  const planeWave = (plane: PoolWavePlane, bag: string, touched: readonly string[], whole: boolean): Promise<FolderWaveReading> => folderWave(
     { dir: join(o.pool, FACE_PLANES[plane]), bag, site: (file, tree) => siteFaceFile(o.pool, file, tree), label: `${FACE_PLANES[plane]}/` },
-    remembered.get(plane)!, touched, { submit: o.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(o.base ? { base: o.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log },
+    remembered.get(plane)!, touched, { whole, submit: o.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(o.base ? { base: o.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log },
   );
 
   // EACH PRIVATE LAYER POURS IN ITS OWN WIKI'S ISLAND: `<realm>/wikis/<slug>/personal/` lands in that wiki's personal
@@ -1912,7 +1915,7 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
   const privateMemory = new Map<string, FolderMemory>();
   const placeOf = new Map<string, FacePrivatePlace>();
   const wikiAt = (at: FacePrivatePlace): WikiAtPlace => o.wikiAt?.(at) ?? { slug: at.slug };
-  const privateWave = (at: FacePrivatePlace, slug: string, touched: readonly string[]): Promise<FolderWaveReading> => {
+  const privateWave = (at: FacePrivatePlace, slug: string, touched: readonly string[], whole: boolean): Promise<FolderWaveReading> => {
     const rel = facePrivateRel(at);
     const ports = o.personal!(slug);
     const memory = privateMemory.get(rel) ?? folderMemory();
@@ -1920,7 +1923,7 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
     // The daemon wiki runs in the daemon island, so its wave names no wiki to be carried into.
     return folderWave(
       { dir: join(o.pool, rel), bag: wikiSlotUri(slug, "personal"), ...(slug === "daemon" ? {} : { wiki: slug }), site: (file, tree) => siteFaceFile(o.pool, file, tree), label: `${rel}/` },
-      memory, touched, { submit: ports.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(ports.base ? { base: ports.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log },
+      memory, touched, { whole, submit: ports.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(ports.base ? { base: ports.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log },
     );
   };
 
@@ -1928,7 +1931,7 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
     const byPlane = new Map<PoolWavePlane, string[]>();
     const byPlace = new Map<string, { readonly at: FacePrivatePlace; readonly files: string[] }>();
     const shoreTitles = new Set<string>();
-    let look = whole;
+    let look = false;
     for (const file of files) {
       const rel = relative(o.pool, file).split(sep);
       const plane = facePlaneOf(rel.join("/"));
@@ -1948,14 +1951,15 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
       if ("title" in sited) shoreTitles.add(sited.title);
       else log(`a wave reads no carrier from ${rel.join("/")}: ${sited.why}`);
     }
+    // A CATCH-UP READS EVERY PLANE, one whose last file left too.
+    if (whole) for (const plane of POOL_WAVE_PLANES) if (o.bags[plane] !== undefined && !byPlane.has(plane)) byPlane.set(plane, []);
     // A plane with a vanished carrier re-stats it at each wave, touched or not.
     for (const plane of POOL_WAVE_PLANES) if (o.bags[plane] !== undefined && remembered.get(plane)!.gone.size > 0 && !byPlane.has(plane)) byPlane.set(plane, []);
     for (const [key, { gone }] of privateMemory) if (gone.size > 0 && !byPlace.has(key)) byPlace.set(key, { at: placeOf.get(key)!, files: [] });
     let pour = QUIET_POUR;
     for (const [plane, list] of byPlane) {
-      const r = await planeWave(plane, o.bags[plane]!, list);
-      for (const uri of r.sense) shoreTitles.add(uri);
-      if (r.vanishedNow) look = true;
+      const r = await planeWave(plane, o.bags[plane]!, list, whole), looks = looksOf(r);
+      if (looks === null) look = true; else for (const uri of looks) shoreTitles.add(uri);
       pour = joinPours(pour, r.pour);
     }
     // ONE WIKI'S FOLDER NEVER HOLDS ANOTHER'S: a folder whose wiki stands nowhere yet waits by name on the disk, its files whole
@@ -1970,13 +1974,13 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
       };
       try {
         const wiki = wikiAt(at), runs = "slug" in wiki ? wiki.slug : slug;
-        const r = await privateWave(at, runs, list);
+        const r = await privateWave(at, runs, list, whole);
         const refused = r.pour.waveRefused;
         if (refused !== undefined && (refused.reason === "no-such-bag" || NO_WIKI_STANDS.test(refused.why))) { waits(refused.why); continue; }
         for (const file of list) waiting.get(slug)?.delete(file);
-        const wikiSense = o.personal!(runs).sense;
-        if (whole || r.vanishedNow) await wikiSense();
-        else if (r.sense.length > 0) await wikiSense([...new Set(r.sense)]);
+        const wikiSense = o.personal!(runs).sense, looks = looksOf(r);
+        if (looks === null) await wikiSense();
+        else if (looks.length > 0) await wikiSense(looks);
         pour = joinPours(pour, r.pour);
       } catch (e) {
         const why = e instanceof Error ? e.message : String(e);
@@ -2055,6 +2059,33 @@ export function standsAsMirrored(dir: string, tree: SyncedTree = openSyncedTree(
 }
 
 /**
+ * THE CARRIERS A CATCH-UP OWES A LOOK: each whose file, or whose shadow's file, differs from the base the house holds, and each whose
+ * file left. A file equal to its base owes none: its wiki's own start looks at what moved in the document (`settled.ts`). Null where a
+ * shadow refused its read, since no name covers it, and the wiki then looks at every carrier.
+ */
+function looksOwed(folder: WaveFolder, files: readonly string[], scan: ReturnType<typeof scanFiles>, tree: SyncedTree, skip: (file: string) => boolean = () => false): readonly string[] | null {
+  if ((scan.refusedShadows?.length ?? 0) > 0) return null;
+  const root = resolve(folder.dir) + sep, looks = new Set<string>();
+  const inside = (path: string): boolean => path.startsWith(root) && !skip(path);
+  for (const r of scan.entries) if (r.status !== "unchanged") looks.add(r.uri);
+  const shadowTree = tree.shadows();
+  for (const file of files) {
+    if (extname(file) !== KAPAE_EXT) continue;
+    const title = titleOf(folder.site(file, tree));
+    let text: string;
+    try { text = readFileSync(file, "utf8"); } catch { continue; }
+    if (typeof title !== "string") return null;
+    if (shadowTree.baseAt(syncedTreeKey(folder.bag, title), file)?.disk !== carrierHash(text)) looks.add(title);
+  }
+  for (const held of [tree, shadowTree]) for (const entry of held.entries()) if (entry.bagId === folder.bag && inside(entry.base.path) && !standsAt(entry.base.path)) looks.add(entry.uri);
+  return [...looks];
+}
+
+/** The carriers a wave leaves for the shore's look, or null for every carrier: a watched wave that saw a file leave names none. */
+const looksOf = (r: FolderWaveReading): readonly string[] | null =>
+  r.looks === null || r.looks === undefined && r.vanishedNow ? null : [...new Set([...r.looks ?? [], ...r.sense])];
+
+/**
  * DOES THE FOLDER STAND AS THE LAST SYNC LEFT IT? The catch-up's question, answered from what the house already holds of the
  * mirror (the Synced tree's entries, and its `kapae/` shadow entries) and the files on disk, so no island wakes to ask it. A file
  * the tree holds no base for, or holds another hash for, is an add or an edit; a base whose file stands no more, or a shadow
@@ -2065,21 +2096,8 @@ export function standsAsMirrored(dir: string, tree: SyncedTree = openSyncedTree(
 function quietFolder(
   folder: WaveFolder, files: readonly string[], tree: SyncedTree, skip: (file: string) => boolean, heads: BaseFromGit | undefined,
 ): PourReading | null {
-  const root = resolve(folder.dir) + sep;
-  const inside = (path: string): boolean => path.startsWith(root) && !skip(path);
   const scan = scanFiles(folder.dir, files, folder.bag, tree, (_r, file) => titleOf(folder.site(file, tree)), heads);
-  if (scan.entries.some((r) => r.status !== "unchanged") || (scan.refusedShadows?.length ?? 0) > 0) return null;
-  const shadowTree = tree.shadows();
-  for (const file of files) {
-    if (extname(file) !== KAPAE_EXT) continue;
-    const title = titleOf(folder.site(file, tree));
-    let text: string;
-    try { text = readFileSync(file, "utf8"); } catch { continue; }
-    if (typeof title !== "string" || shadowTree.baseAt(syncedTreeKey(folder.bag, title), file)?.disk !== carrierHash(text)) return null;
-  }
-  for (const entry of tree.entries()) if (entry.bagId === folder.bag && inside(entry.base.path) && !standsAt(entry.base.path)) return null;
-  for (const entry of shadowTree.entries()) if (entry.bagId === folder.bag && inside(entry.base.path) && !standsAt(entry.base.path)) return null;
-  return quietPourOf(scan);
+  return looksOwed(folder, files.filter((file) => !skip(file)), scan, tree, skip)?.length === 0 ? quietPourOf(scan) : null;
 }
 
 /**
@@ -2113,9 +2131,10 @@ export function workspaceIngestPorts(o: WorkspaceIngestOptions): Pick<FacePoolPo
       for (const { file } of quiet.left ?? []) if (lockedAt(file) !== null) shut.add(file);
       return quiet;
     }
-    const r = await folderWave(folder, memory, touched, { submit: o.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(o.base ? { base: o.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log });
-    if (whole || r.vanishedNow) await o.sense();
-    else if (r.sense.length > 0) await o.sense([...new Set(r.sense)]);
+    const r = await folderWave(folder, memory, touched, { whole, submit: o.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(o.base ? { base: o.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log });
+    const looks = looksOf(r);
+    if (looks === null) await o.sense();
+    else if (looks.length > 0) await o.sense(looks);
     return r.pour;
   };
   return {

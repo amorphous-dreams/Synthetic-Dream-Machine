@@ -146,6 +146,28 @@ describe("I3 — a vanished file tombstones nothing", () => {
   });
 });
 
+describe("I12 — a catch-up looks at what differs", () => {
+  test("RED: a face's folder that stands as the last sync left it asks for no look; an edit, an arrival and a removal each get one by name", async () => {
+    const [kept, edited] = [put("wikis/daemon/Kept.tid", tid("Kept")), put("wikis/daemon/Edited.tid", tid("Edited"))];
+    for (const [title, file] of [["Kept", kept], ["Edited", edited]] as const) agreed(WORKING, title, file, tid(title));
+    const { submit } = island(), { looks, sense } = shore();
+    const caughtUp = (): Promise<unknown> => is.poolIngestPorts({ pool, bags: { wiki: WORKING }, submit, sense, did: "did:vessel", tree: () => tree, log: () => {} }).catchUp();
+    await caughtUp();
+    expect(looks, "nothing moved on disk").toEqual([]);
+    put("wikis/daemon/Edited.tid", tid("Edited", "other words")); put("wikis/daemon/Arrived.tid", tid("Arrived"));
+    agreed(WORKING, "Left", join(pool, "wikis/daemon/Left.tid"), tid("Left"));
+    await caughtUp();
+    expect(looks.map((uris) => [...uris ?? ["every carrier"]].sort())).toEqual([["Arrived", "Edited", "Left"]]);
+  });
+
+  test("RED: a folder whose last file left while nobody watched still gets that file's look", async () => {
+    agreed(WORKING, "Left", join(pool, "wikis/daemon/Left.tid"), tid("Left"));
+    const { submit } = island(), { looks, sense } = shore();
+    await is.poolIngestPorts({ pool, bags: { wiki: WORKING }, submit, sense, did: "did:vessel", tree: () => tree, log: () => {} }).catchUp();
+    expect(looks).toEqual([["Left"]]);
+  });
+});
+
 describe("I4 — a personal layer rides no daemon wave", () => {
   test("with no wiki ports lent, a personal-layer file's title goes to the shore's sense", async () => {
     const aside = put("elyncia/wikis/elyncia/personal/Aside.tid", tid("Aside"));
