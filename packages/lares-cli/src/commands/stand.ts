@@ -23,7 +23,7 @@ import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { builtRoot, repoRoot } from "@lararium/mesh/node";
 import { fatalLine, derivePronaosDeskInputs, larContentDir } from "@lararium/node";
-import { faceStandsOnDisk } from "../floor-cure.js";
+import { faceStandsOnDisk } from "../face-on-disk.js";
 import { engineHeldByHost } from "../port-control.js";
 import { standingVerdict } from "@lararium/mesh/rendezvous-path";
 import { readStandingMarker } from "../standing-report.js";

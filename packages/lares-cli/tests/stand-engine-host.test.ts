@@ -20,7 +20,7 @@ const spawn = vi.fn((_command: string, _args: string[], options: { stdio: [strin
 
 vi.mock("@lararium/mesh/node", () => ({ get repoRoot() { return base; }, get builtRoot() { return base; } }));
 vi.mock("@lararium/node", () => ({ fatalLine: () => null, larContentDir: () => "/nonexistent-content-dir" }));
-vi.mock("../src/floor-cure.js", () => ({ faceStandsOnDisk: () => true }));
+vi.mock("../src/face-on-disk.js", () => ({ faceStandsOnDisk: () => true }));
 vi.mock("@lararium/mesh/rendezvous-path", () => ({ standingPath: () => join(base, "marker"), standingVerdict: () => verdict }));
 vi.mock("../src/env.js", () => ({
   larRoot: () => base,

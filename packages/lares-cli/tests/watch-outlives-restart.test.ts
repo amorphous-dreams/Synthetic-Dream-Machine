@@ -34,7 +34,7 @@ async function raise(answer: Record<string, unknown> | null, asked: (args: unkno
   composite.addLayer({ bagId: wikiSlotUri("daemon", "personal"), store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), wikiSlotUri("daemon", "personal")), writable: true });
   const claim = await claimStore(larDataDir(), { holder: "vessel" });
   const front = serveUdsFront({ claim });
-  front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo, switchActs: { write: async () => {} },
+  front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo, switchActs: { write: async () => {} }, composedOrdinals: () => [0],
     sessions: { anchorNow: async () => ({ kind: "place" as const, aid: "place-fixture", head: "place-head" }), open: async () => refuse !== undefined
       ? { ok: false as const, refusal: refuse }
       : { ok: true as const, supply: { face, ordinal: 0, profile: "seat", presenter: "verified-a", anchor: { kind: "place" as const, aid: "place-fixture", head: "place-head" },
