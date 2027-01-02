@@ -9,6 +9,7 @@
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
+import { unlockedFaceOrdinals } from "../../dist/src/custody-seat.js";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
@@ -107,16 +108,13 @@ describe("the herm stands, each face runs in its own place, and no act takes one
       setMountedFace(0);
       vessel = await openNodeVessel({
         hostId: "lararium-node", wikiId: "lararium", storageDir: STORAGE, genesisDir: GENESIS,
-        seatAsked: () => { void vessel.seatWorn(); },
       });
       front = serveUdsFront({ claim: vessel.storeClaim });
       front.attach(makeUdsSeat({
         standing: vessel.daemon.standing, answers: vessel.daemon.answers, placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo,
         floorVerbs: floorVerbsFor(vessel.floorKey === "stands"), faceLife: vessel.faceLife, peerKind: async () => "hand", siblingFaceOf: (p) => vessel.siblingFaceOf(p),
         mountOrdinal: () => vessel.mountOrdinal(), composedOrdinals: () => vessel.composedOrdinals(),
-        wornOrdinal: () => vessel.wornOrdinal(), wornBeside: () => vessel.wornBeside(),
-        wornCarries: (slug) => vessel.wornCarries(slug),
-        seatWorn: async () => { const out = await vessel.seatWorn(); if (!("turned" in out && out.turned)) throw new Error(`face-not-seated: ${JSON.stringify(out)}`); },
+        litOrdinals: () => unlockedFaceOrdinals(), wornOrdinal: () => vessel.wornOrdinal(), faceKey: (ordinal) => vessel.faceKey(ordinal),
       }));
     })).release;
   });

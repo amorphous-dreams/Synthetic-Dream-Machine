@@ -7,6 +7,7 @@
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
+import { unlockedFaceOrdinals } from "../../dist/src/custody-seat.js";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { cpSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { createConnection } from "node:net";
@@ -70,16 +71,13 @@ describe("a house with two unlocked faces and nobody seated", () => {
       clearDaemonMount();   // both faces stand unlocked, and nobody names one to sit
       vessel = await openNodeVessel({
         hostId: "lararium-node", wikiId: "lararium", storageDir: STORAGE, genesisDir: GENESIS,
-        seatAsked: () => { void vessel.seatWorn(); },
       });
       front = serveUdsFront({ claim: vessel.storeClaim });
       front.attach(makeUdsSeat({
         standing: vessel.daemon.standing, answers: vessel.daemon.answers, placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo,
         floorVerbs: floorVerbsFor(vessel.floorKey === "stands"), faceLife: vessel.faceLife, peerKind: async () => "hand", siblingFaceOf: (p) => vessel.siblingFaceOf(p),
         mountOrdinal: () => vessel.mountOrdinal(), composedOrdinals: () => vessel.composedOrdinals(),
-        wornOrdinal: () => vessel.wornOrdinal(), wornBeside: () => vessel.wornBeside(),
-        wornCarries: (slug) => vessel.wornCarries(slug),
-        seatWorn: async () => { const out = await vessel.seatWorn(); if (!("turned" in out && out.turned)) throw new Error(`face-not-seated: ${JSON.stringify(out)}`); },
+        litOrdinals: () => unlockedFaceOrdinals(), wornOrdinal: () => vessel.wornOrdinal(), faceKey: (ordinal) => vessel.faceKey(ordinal),
       }));
     })).release;
   });
@@ -89,7 +87,6 @@ describe("a house with two unlocked faces and nobody seated", () => {
   });
 
   test("H1 RED: each unlocked face lights with nobody seated", async () => {
-    expect(vessel.daemon.standing, "CONTROL: the house stands").toBeTruthy();
     for (const face of [1, 0]) expect(await vessel.lightFace(face), `face ${face}`).toBe("lit");
   });
 

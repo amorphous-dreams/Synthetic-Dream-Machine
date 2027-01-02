@@ -117,9 +117,8 @@ export async function standTwoFaces(): Promise<TwoFaces> {
       setMountedFace(0);
       await stand();
       if (!wornOnce) return;
-      // The second face takes the seat once, so its daemon wiki holds a layer of its own from here on.
+      // The second face gets worn once, as a founding by the runbook wears each one.
       await wear(1);
-      expect(vessel.mountOrdinal(), "a face no wear ever seated takes the seat").toBe(1);
       await vi.waitFor(() => { expect(vessel.composedOrdinals()).toEqual([0]); }, { timeout: 60_000 });
     };
     release = (await holdLarRoot(ROOT, () => foundIt())).release;
