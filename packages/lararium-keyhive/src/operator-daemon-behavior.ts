@@ -343,7 +343,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     seatsMoved: (slugs, left) => seatsPost?.(mkDaemonWikiSeatsMoved(slugs, left)),
     onStop: (stop) => { stops.push(stop); },
   });
-  const { callingFace, signsAs, wikisOfFace, wordsOfFaces, slugAtFace, canonHomeAt, wornCanonHome, asLit, litSiblingFaces, litFaceOf, doorOf, restsWith, hatSlotsOf, litDaemonDocs, recipeAtFace, layerOfFace,
+  const { callingFace, catalogOfFace, signsAs, wikisOfFace, wordsOfFaces, slugAtFace, canonHomeAt, wornCanonHome, asLit, litSiblingFaces, litFaceOf, doorOf, restsWith, hatSlotsOf, litDaemonDocs, recipeAtFace, layerOfFace,
     announced, slotDocsOf, ownSlotsOf, standSeat, seatOver, faceComposed } = bindings;
   const asks = faceAsks(daemonAuth, callingFace, lightAFace);
 
@@ -581,6 +581,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     if (/\/wikis\//.test(bag)) return null;
     const own = await litFaceTargetOf(ctx)(face, bag);
     return own !== null && own.owner === face ? own.store : null;
+  };
+  /** A bag the face's own catalog names, one it made or took in: its store, and that face's own reach still decides each read and write. Null for a wiki's layers. */
+  const madeBagOf = async (ctx: IslandContext, face: number, bag: string): Promise<LarTiddlerStore | null> => {
+    if (!ctx.catalogUrl || /\/wikis\//.test(bag)) return null;
+    const own = litFaceOf(ctx, face), held = ownEntry((await catalogOfFace(ctx, own))?.doc()?.tiddlers, bag) as StoredLarRecord | undefined;
+    return held === undefined || storedDeleted(held) ? null : await makeCatalogAccessor(ctx.repo, ctx.catalogUrl, own.catalogUrl).storeOf(bag);
   };
   const litFaceTargetOf = (ctx: IslandContext) => {
     return makeLitFaceTarget({
@@ -892,8 +898,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         lit: (key) => { const face = litSiblings.get(key); return face && typeof face.handleIndex === "number" ? { handleIndex: face.handleIndex } : null; },
         waking: (face) => (typeof face === "number" ? wakingByHandle(face) : lighting.get(face)),
         target: async (face, bag) => {
-          const resolved = await litFaceTargetOf(ctx)(face, bag);
-          return resolved ? { store: resolved.store, owner: resolved.owner } : null;
+          const resolved = await litFaceTargetOf(ctx)(face, bag), store = resolved ? null : await madeBagOf(ctx, face, bag);
+          return resolved ? { store: resolved.store, owner: resolved.owner } : store && { store, owner: face };
         },
       };
       // A LIT FACE RECEIVES VISITS: a read naming another lit face as its `target` answers from that face's cross-face view,
@@ -1006,8 +1012,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         return docs.some((half) => { const held = ownEntry(half?.doc()?.tiddlers, uri) as StoredLarRecord | undefined; return held !== undefined && !storedDeleted(held); });
       };
       const bagsCalled = async (word: string, vctx: VerbContext): Promise<readonly string[]> => {
-        const bags = wearsMount(vctx) ? await wornCanonHome(ctx).book?.bags().catch(() => null) : null;
-        return idsCalled(bags ?? [], word);
+        // THE FACE THAT ASKS LENDS ITS OWN BOOK, whoever gets worn.
+        const face = callingFace(vctx), atom = face?.atom;
+        const book = !face ? undefined : face === daemonAuth ? wornCanonHome(ctx).book : atom && canonHomeAt(ctx, atom.key, () => face.faceAddressSecret).book;
+        return idsCalled(await book?.bags().catch(() => null) ?? [], word);
       };
       // The worn face alone reads its names off this engine; a sibling that asks brings its own.
       const visitsNow: NonNullable<typeof faceRealmsNow>["visits"] = (vctx) => {
