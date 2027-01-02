@@ -51,6 +51,15 @@ export const isPlaceAct = (verb: string): boolean => Object.hasOwn(CHORE_FREE_VE
  */
 export const FACE_LANE_CHORES: ReadonlySet<string> = new Set(["tiddler-put", "tiddler-delete", "tiddler-rename", "msg", "oracle-cast", "init-wiki", "place-make", "place-turn", "retire-wiki", "leave-wiki", "share-set", "share-apply", "circle-add", "circle-remove"]);
 
+/** THE CHORES WHOSE `face=` NAMES THE FACE THEY WORK ON, each with its reason; on every other verb it names who asks ({@link asksAsNamed}). */
+const WORKS_ON_A_FACE: Readonly<Record<string, string>> = Object.freeze({
+  "INGEST": "a seed or an import names the face whose folder it reads in",
+  "shore": "a list names the face whose shore it reads",
+  ...Object.fromEntries([...STORE_DOOR_FACE_VERBS].map((verb) => [verb, "a store record's own face; its entry refuses a line that rides no session of it"])),
+});
+/** Whether `face=` on this verb names who asks, so the call runs in that face's engine or refuses. */
+export const asksAsNamed = (verb: string): boolean => !Object.hasOwn(WORKS_ON_A_FACE, verb);
+
 /**
  * The chore-free verbs that still write into a face's daemon layer, each with its reason. A chore-free verb passes the chore
  * gate (it spends no mounted face's material), but a write into the daemon layer can still enter that face's drain, so the

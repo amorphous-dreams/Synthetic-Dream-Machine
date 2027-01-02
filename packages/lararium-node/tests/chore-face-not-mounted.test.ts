@@ -576,6 +576,31 @@ describe("EVERY FACE IN ITS OWN ENGINE: the worn one answers the outside, and th
     expect(await v.peer.ask({ op: "session:call", ...env, requestId: "sweep-h1", verb: "sweep", args: {} })).toMatchObject({ kind: "session:refused", refusal: "chore-face-not-mounted" });
     expect(v.placed).toEqual([]);
   });
+  test("RED: a read that names a lit face reads in that face's engine; the house's own readings that name one stay the house's", async () => {
+    const v = await stand({ ...each, worn: 1 });
+    expect(await v.oneShot({ verb: "tiddler-get", args: { title: MEME.title, face: 0 }, requestedBy: "0xcli" })).toMatchObject({ status: "done" });
+    expect(await v.oneShot({ verb: "residency", args: { face: 0 }, requestedBy: "0xcli" })).toMatchObject({ status: "done" });
+    expect(v.placed.map((p) => [p.verb, p.requestedBy])).toEqual([["tiddler-get", "0xatom-h0"], ["residency", "0xcli"]]);
+  });
+  test("RED: a read or a write that names a dark face refuses by name, and never answers as though that face held nothing", async () => {
+    const v = await stand({ mount: null, composed: [1], worn: 1 });
+    for (const verb of ["tiddler-get", "tiddler-put"]) {
+      expect(await v.oneShot({ verb, args: { ...MEME, face: 0 }, requestedBy: "0xcli" }), verb).toMatchObject({ status: "error", refusal: { reason: "face-not-open" } });
+    }
+    expect(v.placed).toEqual([]);
+  });
+  test("RED: a chore that names who asks refuses where that face's engine carries it not, by a person's hand too", async () => {
+    const v = await stand({ ...each, worn: 1 });
+    for (const face of [0, 1]) expect(await v.oneShot({ verb: "sweep", args: { face }, requestedBy: "0xcli" }), `h${face}`).toMatchObject({ status: "error", refusal: { reason: "chore-face-not-mounted" } });
+    expect(v.placed).toEqual([]);
+  });
+  test("CONTROL: a seed, an import and a shore's list name the face they work on, so a person's hand passes; RED: an AI's import refuses", async () => {
+    const v = await stand({ ...each, worn: 1 });
+    for (const verb of ["INGEST", "shore", "handle-publish"]) expect(await v.oneShot({ verb, args: { face: 0 }, requestedBy: "0xcli" }), verb).toMatchObject({ status: "done" });
+    expect(v.placed.map((p) => [p.verb, p.requestedBy])).toEqual([["INGEST", "0xcli"], ["shore", "0xcli"], ["handle-publish", "0xcli"]]);
+    expect(await v.oneShot({ verb: "INGEST", args: { face: 0 }, requestedBy: "0xcli", seat: "ai" })).toMatchObject({ status: "error", refusal: { reason: "chore-face-not-mounted" } });
+    expect(v.placed.length).toBe(3);
+  });
   test("RED: a worn face that stands dark refuses by name; its words reach no other engine", async () => {
     const v = await stand({ mount: null, composed: [0], worn: 1 });
     expect(await v.oneShot({ verb: "tiddler-put", args: MEME, requestedBy: "0xcli" })).toMatchObject({ status: "error", refusal: { reason: "face-not-open" } });

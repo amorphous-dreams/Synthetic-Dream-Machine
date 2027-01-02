@@ -12,7 +12,7 @@ import { faceRefOrdinal, namedFaceOf, seatFaceRefusal, seatKindOf, seatRefusalCl
 import { peerKindOf, peerSeatOf, type PeerKind } from "../uds-peer.js";
 import { handRefusalOf } from "../hand-act-gate.js";
 import { HEARTH_CLOSING, HEARTH_ROSTER_VERB, hearthRosterOf } from "../hearth-roster-read.js";
-import { choreAtDoor, entersADrain, FACE_LANE_CHORES, isChore } from "../chore-face.js";
+import { asksAsNamed, choreAtDoor, entersADrain, isChore } from "../chore-face.js";
 import { pourRefusal } from "../pour-mount.js";
 import { litFacesOf, wearInside } from "@lararium/mesh/lit-faces";
 import { bindsAlone, readsByName, runsAsHouse } from "../worn-reach.js";
@@ -827,7 +827,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         let road: Awaited<ReturnType<typeof faceRoad>> = null;
         try {
           if (unaddressed && standing === null) road = await faceRoad(null, inv.verb, inv.args);
-          else if (sessionRequestId === undefined && standing === null && named !== null && (!isChore(callInnerVerbOf(inv.verb, inv.args)) || FACE_LANE_CHORES.has(callInnerVerbOf(inv.verb, inv.args))) && (opts.composedOrdinals?.() ?? []).includes(named)) road = await faceRoad(named, inv.verb, inv.args);
+          else if (sessionRequestId === undefined && standing === null && named !== null && opts.composedOrdinals !== undefined && asksAsNamed(callInnerVerbOf(inv.verb, inv.args))) road = await faceRoad(named, inv.verb, inv.args);
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           return fail(message, message.slice(0, Math.max(0, message.indexOf(":"))) || "face-not-open");
@@ -837,9 +837,9 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         if (pours !== null) return fail(pours, "mount-pours");
         // NO SILENT STEWARD (`chore-face`): a one-shot chore designates its face (the face it names, or with none named the
         // mount, as `face.resolve` answers a seat) and meets `actingFaceOf` on the lit set the seat wall reads, one read for
-        // both. The seat naming a lit face other than the mount refuses `chore-face-not-mounted`, naming both. The operator's own
-        // hand naming another open face (a seed, an import) keeps its path and carries no mark.
-        const oneShotChore = sessionRequestId === undefined && standing === null && (mount !== null || road !== null) && isChore(inv.verb) && !bindsAlone(inv.verb, inv.args) && (seat !== null || named === null || named === mount || road !== null);
+        // both. A chore naming who asks, where that face's engine carries it not, refuses `chore-face-not-mounted`. The operator's
+        // own hand naming the face an act works on (a seed, an import: `asksAsNamed`) keeps its path and carries no mark.
+        const oneShotChore = sessionRequestId === undefined && standing === null && (mount !== null || road !== null || (seat !== null && named !== null)) && isChore(inv.verb) && !bindsAlone(inv.verb, inv.args) && (seat !== null || named === null || named === mount || road !== null);
         const lit = (seat !== null && named !== null) || oneShotChore ? await litOf() : null;
         const seatRefused = seat === null || named === null ? null : seatFaceRefusal({ seat, named, worn: wornOf(), lit });
         if (seatRefused !== null) return fail(seatRefused, seatRefusalClass(seatRefused));

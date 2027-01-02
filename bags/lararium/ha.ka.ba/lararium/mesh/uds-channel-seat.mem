@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/uds-channel-seat"
 role          = "code-meme: seats one composition on the verb socket: gates each line and session frame, arbitrates its id in the ask book, dispatches to the island and answers once the outcome lands"
 source-file   = "packages/lararium-node/src/uds-channel/seat.ts"
-source-sha256 = "sha256:f62bd9c6f188304ddc51a6fcddb24c76e770c3cdb40e7a9d11680035f49fbda0"
+source-sha256 = "sha256:9c062b463bb780c7234fc4ceb8c61f41ab80f9bbc103e45165b81e27851822dd"
 title         = "lar:///ha.ka.ba/lararium/mesh/uds-channel-seat"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/uds-channel-seat"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/uds-channel-seat"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;BD32hry9wp57c1lpxro7R43JH__M8QpeHYjqBLH67w4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Y-J4izU9bvkDCsUh3o3hK08m-f6jee9nr0YZzs-Bg08`>>
 
 <<^ code=`&#x0004;` to=`?`>>
