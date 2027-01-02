@@ -242,13 +242,17 @@ import {appendFile} from 'node:fs/promises';
 process.once('message', ({open}) => void runSupervisor(open, {pin:${JSON.stringify(pin)}, answer:async (_t,f)=>{while(!existsSync(${JSON.stringify(gate)})) await new Promise(r=>setTimeout(r,20)); await appendFile(${JSON.stringify(events)},JSON.stringify(f)+'\\n');}, act:(o,p,opts)=>actOn(o,p,{...opts,probe:async()=>({ok:true}),launch:async (_a,{out,exited})=>{const c=spawn(process.execPath,['-e','setTimeout(()=>process.exit(7),1500)'],{stdio:'ignore'}); c.once('exit',exited); out(JSON.stringify({ok:true,pid:c.pid}));}, standing:async()=>({breath:'om'}), tail:async()=>'', readies:async()=>({why:''}), rests:async()=>{}, say:()=>{}})}));`);
     writeFileSync(driver, `import {fork} from 'node:child_process';
 const c=fork(${JSON.stringify(worker)},[],{detached:true,stdio:['ignore','ignore','ignore','ipc']});
-c.on('message',()=>{c.disconnect();c.unref();process.execve(process.execPath,[process.execPath,'-e',''],process.env);});
+c.on('message',()=>{console.log(c.pid);c.disconnect();c.unref();process.execve(process.execPath,[process.execPath,'-e',''],process.env);});
 c.send({open:{kind:'launch',title:'wake',ask:{cap:'claude-cli',prompt:'p',cwd:'/tmp',model:null,log:null}}});`);
-    await run(process.execPath, [driver]);
+    const supervisorPid = Number((await run(process.execPath, [driver])).stdout);
+    assert.ok(supervisorPid > 0, "the driver names its supervisor");
     assert.ok(existsSync(join(pin, ".forge-supervisors")), "the old pin carries the supervisor lease");
     assert.equal(existsSync(events), false, "exec does not wait for the start answer");
     writeFileSync(gate, "open");
-    for (let i = 0; i < 100 && (!existsSync(events) || !readFileSync(events, "utf8").includes('"breath":"refused"')); i++) await new Promise(r => setTimeout(r, 50));
+    // The supervisor owes the end, so the wait closes on its record or on the supervisor's own death.
+    const lives = () => { try { process.kill(supervisorPid, 0); return true; } catch { return false; } };
+    const ended = () => existsSync(events) && readFileSync(events, "utf8").includes('"breath":"refused"');
+    while (lives() && !ended()) await new Promise(r => setTimeout(r, 50));
     assert.match(readFileSync(events, "utf8"), /"breath":"om"/);
     assert.match(readFileSync(events, "utf8"), /"refused":"forge-body-died"/);
   } finally { rmSync(root, { recursive: true, force: true }); }
