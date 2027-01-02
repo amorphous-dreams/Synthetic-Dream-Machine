@@ -1114,8 +1114,6 @@ async function prepareNodeBootOn(
     for (const [ordinal, entry] of key === null ? [] : faceEntries) if (bareFaceKey(entry.atom.key) === bareFaceKey(key!)) return { ordinal, group: entry.personaGroupId };
     return null;
   };
-  /** The house asks the daemon island in its own name, never a face's: an ask made as it closes must pass whoever wears, or nobody. */
-  const HOUSE_ASKS = "vessel";
   /** How an ask of this vessel's own carries the face it asks for into the island: its key, and the session its door would bind. */
   const askedFor = (key: string): { readonly requestedBy: string; readonly face?: string } => {
     const open = openAs(key);
@@ -2478,9 +2476,13 @@ async function prepareNodeBootOn(
     listed.delete(group);
     if (gatesArmed) void refoldGates().catch(() => {});   // its devices' sessions end with it
     if (!keepPlanes) dropSiblingPlanes(group);
-    // WHAT ITS LIGHT OPENED LEAVES WITH IT: the list of its devices, and its own names.
-    const identities = faceBootTiddlers ? bootFacePlanes(faceBootTiddlers, group)?.identitiesUrl : undefined;
-    void leaveDocuments([identities, selvesRecordOf(group).url].flatMap((url) => url === undefined || url === null ? [] : documentIdOfUrl(url) ?? [])).catch(() => {});
+    // WHAT ITS LIGHT OPENED LEAVES WITH IT: the list of its devices, and its own names. Its next light hears a fresh copy of each.
+    if (!keepPlanes) {
+      abroadHeard.get(group)?.(); abroadHeard.delete(group);
+      const identities = faceBootTiddlers ? bootFacePlanes(faceBootTiddlers, group)?.identitiesUrl : undefined;
+      void leaveDocuments([identities, selvesRecordOf(group).url].flatMap((url) => url === undefined || url === null ? [] : documentIdOfUrl(url) ?? []))
+        .catch((e: unknown) => { console.warn(`[faces] what ${faceWho(expected.ordinal)}'s light opened stayed open past its lock: ${e instanceof Error ? e.message : String(e)}`); });
+    }
     // THE VISIT'S READ LEAVES WITH THE FACE: its daemon layers and its catalog half drop from this Repo's cache with its light.
     for (const id of [...expected.daemonDocs, ...(expected.catalogDoc === null ? [] : [expected.catalogDoc])]) void repo.removeFromCache(id as never).catch(() => {});
     endSiblingSession(expected);
@@ -2550,7 +2552,7 @@ async function prepareNodeBootOn(
     const requestedBy = `0x${vesselAsker()}`, args = {};
     const wikis = (vmManager?.inspect() ?? []).filter(({ wikiId, temperature }) => temperature === "wela" && closes(hatOfWikiId(wikiId)));
     return [
-      ...(daemonHolder ? [{ island: "daemon", ask: () => islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: WORDS_OWED_VERB, args, requestedBy: HOUSE_ASKS, requestId: newRequestId() })).answer }] : []),
+      ...(daemonHolder ? [{ island: "daemon", ask: () => askHouse(WORDS_OWED_VERB, args) }] : []),
       ...wikis.map(({ wikiId }) => ({ island: wikiId, ask: () => vmManager.placeWikiVerb(wikiId, { verb: WORDS_OWED_VERB, args, requestedBy }) })),
       { island: "the vessel", ask: async () => ({ owed: (await Promise.all([repo, ...abroadRepos()].map((one) => wordsOwed(one, [], "the house's own record")))).flat() }) },
     ];
@@ -2691,6 +2693,9 @@ async function prepareNodeBootOn(
   const askAs = (asker: () => string) => (verb: string, args: Record<string, unknown>): Promise<unknown> => islandAsk(daemonHolder)((ports) => askIslandVerb({
     ...ports, verb, args, ...askedFor(asker()), requestId: newRequestId(),
   })).answer;
+  /** What the house asks for its own upkeep, in its own name and no face's: whoever wears, or nobody, its worker answers. */
+  const askHouse = (verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> =>
+    islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb, args, requestedBy: "vessel", requestId: newRequestId() })).answer;
   const hermAsk = askAs(vesselAsker);
   const holdBudgetCell = makeHoldBudgetCell(hermAsk);
   // THE HERM'S LANDING DOORS (herm-landings.ts): the restand proposal, the lei board and the load bill each put through the
@@ -4642,7 +4647,7 @@ async function prepareNodeBootOn(
       // The floor cut and the offer's retire read canon as the daemon island mounts it.
       canon: (args) => {
         if (!daemonVm) throw new Error("the daemon island does not stand yet");
-        return islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: "canon-layer", args: { ...args }, ...askedFor(vesselAsker()), requestId: newRequestId() })).answer as unknown as Promise<CanonLayerAnswer>;
+        return askHouse("canon-layer", { ...args }) as unknown as Promise<CanonLayerAnswer>;
       },
       // A feed asks the island's `realm-feed` as the face, from this thread, over the host channel.
       askIsland: (verb, args, requestedBy, requestId) => {
@@ -5152,7 +5157,7 @@ async function prepareNodeBootOn(
     // EACH ISLAND NAMES THE HEADS IT HOLDS FIRST (`heads`), and each flush waits until its view landed every writer's: a put
     // lands through the daemon island's engine and reaches a wiki island's projector only by sync.
     if (daemonHolder && only === undefined) {
-      const daemonShore = (args: Record<string, unknown>) => islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: "shore", args, requestedBy: HOUSE_ASKS, requestId: newRequestId() })).answer;
+      const daemonShore = (args: Record<string, unknown>) => askHouse("shore", args);
       asks.push({ island: "daemon", heads: () => daemonShore({ op: "heads" }), ask: (holds) => daemonShore({ op: "flush", holds, leaving: leaving !== "none" }) });
     }
     for (const wikiId of mirroredWikis().filter((id) => only?.(id) ?? true)) {
