@@ -62,7 +62,7 @@ describe.skipIf(!stagedTarget)("a guest sent away at one device leaves every dev
     const line = await tablet.cli(["wiki", "share", "garden", "read-remove=h1"]);
     expect(said(line)).not.toMatch(/On that device, run/);
     await did(desk, "put", "title=lar://garden/#After", "text=ana digs alone", "create=true");
-    await until("the desk says another device ended his seat", () => did(desk, "wiki", "share", "garden", "write="), (text) => text.includes("another device ended"));
+    await until("the desk says his seat got ended", () => did(desk, "wiki", "share", "garden", "write="), (text) => text.includes("got ended, and it stays ended"));
     for (const lar of [desk, tablet]) expect(await bensView(lar, "After")).not.toContain("ana digs alone");
   });
 
