@@ -1073,7 +1073,7 @@ async function prepareNodeBootOn(
   // certificate, a ward act, under the route the person typed for the unlock that stands this composition. It drops once that
   // dial settles; a later dial (a take's) carries its own act's route (seat-harness#/the-ward).
   let bootWard = opts.bootWard;
-  // THE GATE: sovereign only when the node key stands held AND the mounted face stands unlocked; otherwise the floor composes.
+  // THE GATE: sovereign only when the node key stands held AND any face stands unlocked, worn or not; otherwise the floor composes.
   const sovereignOpen = sovereignStands();
   await sweepUnderTheGate(sovereignOpen, sweepFoundingSeeds);
   // ONE READING OF WHAT THIS COMPOSITION MAY OPEN. Handed readers, it reads the private entries through them; handed
@@ -1678,6 +1678,8 @@ async function prepareNodeBootOn(
   const carriedBoards = liveBoardOpener(repo, () => {
     void nexusMembershipHolder?.refold();
     void representIfMoved?.();
+    // A board that moved may answer a caller the gates met with silence, and no sweep follows it.
+    gateServer.recordsMoved();
   });
   stood.push({ what: "the carried boards", down: () => carriedBoards.dispose() });
   const readCarried = (): Promise<readonly CarriedNexusReading[]> =>
@@ -2099,6 +2101,8 @@ async function prepareNodeBootOn(
   let registerRelayPlanes: (() => Promise<void>) | null = null;
   /** After each sweep turn: the same-operator sweep, then (armed and sovereign) the intent relay beside the sync gates. */
   const afterGateSweep = async (): Promise<void> => {
+    // A call that came while a face still opened met records that could not answer it: it calls again under the ones just read.
+    gateServer.recordsMoved();
     // The book just read again: a binding it drops ends the same-operator session that stood on it.
     sweepSameOperator?.();
     if (!gatesArmed || !sovereign) return;

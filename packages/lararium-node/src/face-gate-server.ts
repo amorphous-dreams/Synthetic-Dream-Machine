@@ -306,6 +306,12 @@ export interface FaceGateServer {
   handleUpgrade(req: IncomingMessage, socket: Duplex, head: Buffer): boolean;
   /** The pathnames stood now. */
   paths(): readonly string[];
+  /**
+   * THE RECORDS A GATE JUDGES BY JUST READ AGAIN: cut every line left in silence, so its caller reads a close and calls again under them.
+   * A call still in hand that falls silent afterwards judged by the older records, so its line gets cut as it falls. The refusal itself
+   * tells a caller nothing, and a line refused since this read rests until the next.
+   */
+  recordsMoved(): void;
   /** Stand every gate down and cut every socket this server upgraded. */
   close(): void;
 }
@@ -332,6 +338,9 @@ export function faceGateServer<Outcome extends GateOutcome | IntentRelayOutcome 
   // Upgrades claimed and not yet handed a socket: they count against the bound too.
   let upgrading = 0;
   let closed = false;
+  // The lines left in silence, and the read of the records each call in hand began under.
+  const silent = new Map<WebSocket, () => void>();
+  let recordsRead = {};
   const wss = new WebSocketServer({
     noServer: true, clientTracking: false, perMessageDeflate: false, maxPayload: NOISE_MAX_MESSAGE_BYTES,
     // The 101 selects the gate's one protocol and never the token beside it.
@@ -388,11 +397,17 @@ export function faceGateServer<Outcome extends GateOutcome | IntentRelayOutcome 
         ws.once("close", () => stood.seated.delete(ws));
         ws.once("close", () => sockets.delete(ws));
         const gateSocket = wsGateSocket(ws as unknown as GateWire, { knock: stood.knock, message1: flight.message1 }, bound, byteBound);
+        ws.once("close", () => silent.delete(ws));
+        const began = recordsRead;
         let accepting: Promise<GateOutcome | IntentRelayOutcome>;
         try { accepting = Promise.resolve(stood.gate.accept(gateSocket)); } catch (error) { accepting = Promise.reject(error); }
         accepting.then((outcome) => {
           // A socket the gate turned away for want of a pending place holds nothing for it: cut it now.
-          if (outcome.outcome === "silence" && outcome.reason === "pending-full") gateSocket.cut();
+          // One judged by records read again since calls once more under the newer.
+          if (outcome.outcome === "silence") {
+            if (outcome.reason === "pending-full" || began !== recordsRead) gateSocket.cut();
+            else if (sockets.has(ws)) silent.set(ws, () => gateSocket.cut());
+          }
           try { (opts.onOutcome as ((path: string, outcome: GateOutcome | IntentRelayOutcome) => void) | undefined)?.(path, outcome); } catch { /* a log never decides */ }
         }, () => {
           // A gate whose accept threw reads as silence: its socket is cut, never left open.
@@ -402,6 +417,12 @@ export function faceGateServer<Outcome extends GateOutcome | IntentRelayOutcome 
       return true;
     },
     paths() { return Object.freeze([...gates.keys()]); },
+    recordsMoved() {
+      recordsRead = {};
+      const lines = [...silent.values()];
+      silent.clear();
+      for (const cut of lines) cut();
+    },
     close() {
       if (closed) return;
       closed = true;
