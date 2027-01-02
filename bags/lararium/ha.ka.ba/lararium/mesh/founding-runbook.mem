@@ -46,6 +46,8 @@ Set `LARES_HOUSE` to the first operator's house root (an absolute path; its `hea
 
 ''Pushes want one login agent at a fixed place.'' The forge starts and works with none; only its pushes and landings wait. One line in the host's shell profile, in place of any `eval "$(ssh-agent)"` and before whatever loads the key, gives the house its agent: `eval "$(<checkout>/tools/house-agent.sh env house=<house root>)"`. After each restart of the machine a person runs `ssh-add` once, and the forge sends what it kept.
 
+''After each restart of the machine, `lares rite hoala`.'' Docker may bring the containers back by itself, and the house then answers while its porch keeper stays down: no branch lands, no helper wakes, and nothing says so. hoʻāla wakes what rests: the key keeper, the vessel, the face last worn, and the porch keeper last. `lares up` stands the porch keeper too.
+
 ''Workspaces receive the house's projection.'' The operator names each workspace, and the house projects bags, wikis and rendered artifacts into it; `LARES_WORKSPACE` names the one the vessel binds at `/workspace`, where it cuts its canon floor from and where its disk mirror writes canon edits back. For the Kahu cabal that workspace names the repo checkout: the working surface, with a live Lararium projecting into it and canon edits landing in the tracked `bags/` and `wikis/` as source-control write-back. No carve-out, no flag and no required canon clone stand; another operator names a corpus directory of their own. `node tools/house-canon.mjs` stays as a tool where a separate pinned clone serves a house, never a requirement.
 
 ''Read-back follows descent.'' The house follows the checkout commit whose canon floor it cut. A fast-forward of the workspace's commit flows in with no ingest act; a fork (a branch switch, a rebase, a reset) holds the house's canon and asks one plain question: take the workspace's canon, or re-project the house's over it? Uncommitted edits meet the projector's hash before the write, which hands each moved file to the capture door, and a vanished file waits as a pending removal until a person answers. The checkout watch hints each move under `bags/` into a fresh floor cut, so moved canon reads with no act.
@@ -634,6 +636,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Bltc49dpVvsInVTRa_7EG_ILIgRj7RF_WcHPvaEsktA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_wa0e06CJ09XydmpNKt_SlIYliRobP9EjEDwPrsFxIs`>>
 
 <<^ code=`&#x0004;` to=`?`>>
