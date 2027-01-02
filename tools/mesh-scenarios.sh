@@ -1465,7 +1465,11 @@ run_meme() {
   # CONTROL: before she asks, B's put refuses — a member at the read tier writes nothing.
   if $COMPOSE exec -T lararium-b $LARES put "title=lar://$SHORE/${URI#lar:///}" "bag=$SHARED_BAG" "because=realm-book" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1 | grep '"ok":true' >/dev/null; then
     bad "B's put --bag <book> LANDED BEFORE she asked — the read tier must refuse a placement"; clear_all; return; fi
-  ASK=$($COMPOSE exec -T lararium-b $LARES nexus realm-bag "$BOOK" join=true realm="$AID_A" json=true 2>&1)
+  # THE WORD IS A'S OWN NAME FOR THE BOOK, so B asks by the address the realm lists it under.
+  ASK=$($COMPOSE exec -T lararium-b $LARES nexus realm-bag "$SHARED_BAG" join=true realm="$AID_A" json=true 2>&1)
+  # A refused ask ends here: no consent can answer it, and the holds below would wait on an event that never comes.
+  if ! grep -q '"ok":true' <<<"$ASK"; then
+    bad "B's ask to keep the book refused"; printf '      B asks:     %s\n' "$(printf '%s' "$ASK" | tail -1 | cut -c1-320)"; clear_all; return; fi
   # THE RECORD CROSSES BEFORE EACH NEXT HAND CAN ACT ON IT. B's ask rides the realm doc to A, and A's consent
   # rides it back; neither vessel reads the other's seal before the doc syncs. So each next act asks again on each
   # line the mesh prints, and the verb's own answer ends the hold.
