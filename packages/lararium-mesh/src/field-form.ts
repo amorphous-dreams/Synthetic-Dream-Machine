@@ -133,7 +133,8 @@ export function parseDate(value: unknown): Date | null {
 
 /** `$tw.utils.stringifyDate`. */
 export function stringifyDate(d: Date): string {
-  return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}${pad(d.getUTCMilliseconds(), 3)}`;
+  const year = d.getUTCFullYear();
+  return `${year < 0 ? "-" : ""}${pad(Math.abs(year), 4)}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}${pad(d.getUTCMilliseconds(), 3)}`;
 }
 
 /**
