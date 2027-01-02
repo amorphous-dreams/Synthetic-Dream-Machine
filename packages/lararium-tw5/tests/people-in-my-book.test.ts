@@ -97,10 +97,27 @@ describe.skipIf(wikiSkip)(`the people in my own names book${skipNote}`, () => {
     wiki.addTiddler({ title: `$:/status/lares/names/${BEN.slice(SHELF.length)}`, nym: BEN.slice(SHELF.length), stands: "stands", word: "Kiln" });
     expect(at().html.match(/Benny/g)).toHaveLength(2); expect(at().html).toContain("goes by Kiln");
     expect(at().buttons("lares-circle-unfollow"), "Ben twice, Cy under the block alone").toHaveLength(3);
-    const first = at().buttons("lares-circle-unfollow")[0]!; first.invokeActions(first, {});
+    expect([...at().html.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map((title) => title[1]), "the people I follow lead, and a block closes the page").toEqual(["following", expect.any(String), expect.any(String), "blocked"]);
+    const second = at().buttons("lares-circle-unfollow")[1]!; second.invokeActions(second, {});
     expect([inside("following"), inside("family"), inside("blocked")]).toEqual([[BEN], [], [CY]]);
     const follow = (typed: string): string => { wiki.addTiddler({ title: "$:/temp/lares/circles/typed", text: typed }); const button = at().buttons("lares-circle-follow")[0]!, shut = button.getAttribute("disabled"); if (shut === "no") button.invokeActions(button, {}); return shut; };
     expect([follow("handle-abc"), follow(` ${DEE.slice(SHELF.length)} `), inside("following")]).toEqual(["yes", "no", [BEN, DEE]]);
+  });
+
+  test("an id typed wrong keeps the button shut and the panel says what it lacks; a whole one in capitals, or one followed already, reads for what it holds", () => {
+    const why = (typed: string): [string, string] => {
+      wiki.addTiddler({ title: "$:/temp/lares/circles/typed", text: typed });
+      const box = doc.createElement("div"); wiki.makeTranscludeWidget("$:/lares/ui/circle-surface", { document: doc, importPageMacros: true }).render(box, null);
+      return [/<button class="lares-circle-follow"[^>]*disabled/.test(box.innerHTML) ? "shut" : "open", (/<p class="lares-circle-why">(.*?)<\/p>/.exec(box.innerHTML)?.[1] ?? "").replace(/<[^>]+>/g, "")];
+    };
+    expect(why("")).toEqual(["shut", ""]);
+    expect(why("Kiln")).toEqual(["shut", "No lasting id reads that way. One starts with handle- and goes on for 64 more letters and digits."]);
+    expect(why("handle-abc")).toEqual(["shut", "This id runs short: 3 of the 64 letters and digits after handle- stand here."]);
+    expect(why(`handle-${"a".repeat(65)}`)).toEqual(["shut", "This id runs long: 65 letters and digits stand after handle-, and a lasting id holds 64."]);
+    expect(why(`handle-${"z".repeat(64)}`)).toEqual(["shut", "A lasting id holds only 0 to 9 and a to f after handle-."]);
+    expect(why(` HANDLE-${"D".repeat(64)} `)).toEqual(["open", ""]);
+    page(BEN, [FOLLOWING], "Benny");
+    expect(why(BEN.slice(SHELF.length))).toEqual(["shut", "You follow Benny already."]);
   });
 
   test("one box writes one tag and leaves the rest of the page, and no other page draws the boxes", () => {
