@@ -52,8 +52,13 @@ const write = async (page: Page, fields: Record<string, string>): Promise<void> 
   await page.evaluate((f) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler($tw.wiki.getTiddler(f["title"]) ?? {}, f, $tw.wiki.getModificationFields())); }, fields);
   await rested(page);
 };
-const show = (page: Page, title: string): Promise<void> => page.evaluate((t) => { const { $tw } = window as unknown as Tw;
-  $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/StoryList", text: "", list: $tw.utils.stringifyList([t]) })); }, title);
+/** The river shows `title` alone. A frame that leaves goes on fading for a moment, so a draft opened again meanwhile would stand there twice. */
+const show = async (page: Page, title: string): Promise<void> => {
+  await page.evaluate((t) => { const { $tw } = window as unknown as Tw;
+    $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/StoryList", text: "", list: $tw.utils.stringifyList([t]) })); }, title);
+  await page.waitForFunction((t) => { const drawn = [...document.querySelectorAll(".tc-story-river .tc-tiddler-frame")].map((frame) => frame.getAttribute("data-tiddler-title"));
+    return drawn.length === 1 && drawn[0] === t; }, title, { timeout: LIMIT });
+};
 const frameOf = (page: Page, title: string) => page.locator(`.tc-tiddler-frame[data-tiddler-title="${title}"]`);
 const press = (page: Page, title: string, button: "edit" | "save") => frameOf(page, title).locator(`button[class*="Buttons%2F${button}"]`).first().click({ timeout: LIMIT });
 /** The person opens `title` and presses its Edit button; the answer names the draft the pencil opened. */
