@@ -58,17 +58,14 @@ import { seatGrantee, unseatGrantee, type SharedSeat } from "./share-seat.js";
 import type { SlotNoticeDoor } from "./slot-announcer.js";
 import { wikiShellPorts, type ShellLayerKind } from "./wiki-shell-ports.js";
 
-// A FACELESS FLOOR NAMES THE LIFT — the one refusal every face-scoped verb hands back.
-//
-// The floor is a state a vessel LIFTS out of, so a refusal there carries the act that lifts it
-// (the law `holdings-witness` keeps for its own corrections: a refusal says what would change the
-// answer). The closure reaches for no face, so standing it costs the boot nothing.
+// AN ASK THAT NAMES NO FACE — the one refusal every face-scoped verb hands back, in a house with many faces open and in one with
+// none alike. It names what changes the answer there: a face named or worn. It never counsels a founding, which would clear a house.
 // The refusal is the house's named `VerbRefusal` (reason `waking-floor`), so a caller routes on the
 // reason and never on the prose.
 export const lightAFace = (verb: string): VerbReactor => async () => {
   throw new VerbRefusal("waking-floor",
-    `[daemon] ${verb}: this vessel stands at the WAKING FLOOR and holds no face — ` +
-    "stop the vessel and lift the place with `lares found hearth=true name='<label>'`, then stand the vessel again.",
+    `waking-floor: ${verb}: no open face asks for this, so nothing ran. Name one (\`face=<pet-name>\`), or wear one (\`lares wear <pet-name>\`); ` +
+    "where every face stands shut, open one first.",
   );
 };
 

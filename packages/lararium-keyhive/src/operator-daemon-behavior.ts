@@ -762,10 +762,15 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // `where` reaches every registered bag across both oracle planes by ACCESS
       // (access≠load) — the daemon queries all bags, mounts none. resolve stays
       // cascade-scoped.
-      registry.register("where",      makeWhereReactor(ctx.composite, {
-        repo: ctx.repo, catalogUrl: ctx.catalogUrl, faceCatalogUrl: ctx.faceCatalogUrl ?? null, floorUrl: ctx.floorUrl,
-        slotDocUrl: async (slug, kind, opts) => (await slotDocsOf(ctx).slotDoc(slug, kind, opts))?.url ?? null,
-        systemCanonUrl: realmCanonUrlOf(ctx),
+      // THE FACE THAT ASKS LENDS ITS OWN CATALOG AND LAYERS, its daemon wiki's among them; an ask with no face reads what the place holds.
+      registry.register("where",      makeWhereReactor(ctx.composite, (vctx) => {
+        const face = callingFace(vctx), own = face?.atom && typeof face.handleIndex === "number" ? { key: face.atom.key, at: litFaceOf(ctx, face.handleIndex) } : null;
+        const slots = () => own === null ? slotDocsOf(ctx) : ownSlotsOf(ctx, own.key);
+        return {
+          repo: ctx.repo, catalogUrl: ctx.catalogUrl, faceCatalogUrl: own === null ? ctx.faceCatalogUrl ?? null : own.at.catalogUrl, floorUrl: ctx.floorUrl,
+          slotDocUrl: async (slug, kind, opts) => (await slots().slotDoc(slug, kind, opts))?.url ?? null,
+          systemCanonUrl: realmCanonUrlOf(ctx), ...(own === null ? {} : { ownWikis: [DAEMON_WIKI_SLUG] }),
+        };
       }, async (args, vctx) => {
         const title = args["tiddler"];
         if (typeof title !== "string") return args;
@@ -809,33 +814,32 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         nexus: async () => { try { return (await kahuCabal?.(ctx)?.())?.nexus ?? null; } catch { return null; } },
         canon: offerCanonOf({ composite: ctx.composite, reach: readReach, tw5: makeTw5Deserializer(ctx.tw5), ...(kahuReach ? { kahuReach } : {}), ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}) }),
       });
-      const reachOfFace = (face: NonNullable<IslandMsg_Manifest["daemonAuth"]> | JoinedFaceAuth) => {
+      /** `begins`: an act that lands begins the asking face's own daemon layer where no word ever rested in it; a read or a preview begins none. */
+      const reachOfFace = (face: NonNullable<IslandMsg_Manifest["daemonAuth"]> | JoinedFaceAuth, begins: boolean) => {
         if (!face.atom || typeof face.handleIndex !== "number") throw new VerbRefusal("face-not-open", "face-not-open: this act requires an open face with an ordinal");
         const at = litFaceOf(ctx, face.handleIndex), key = face.atom.key;
         return { ...readReach, faceCatalogUrl: at.catalogUrl,
           slotDocUrl: async (slug: string, kind: Parameters<ReturnType<typeof slotDocsOf>["slotDoc"]>[1], opts?: Parameters<ReturnType<typeof slotDocsOf>["slotDoc"]>[2]) =>
-            (await ownSlotsOf(ctx, key).slotDoc(slug, kind, opts))?.url ?? null,
+            (await ownSlotsOf(ctx, key).slotDoc(slug, kind, begins && slug === DAEMON_WIKI_SLUG ? { mint: true } : opts))?.url ?? null,
           ...canonHomeAt(ctx, key, () => face.faceAddressSecret),
         };
       };
-      const contentOfFace = (face: NonNullable<IslandMsg_Manifest["daemonAuth"]> | JoinedFaceAuth) => ({
-        composite: new CompositeStore(), reach: reachOfFace(face), tw5: makeTw5Deserializer(ctx.tw5),
+      const contentOfFace = (face: NonNullable<IslandMsg_Manifest["daemonAuth"]> | JoinedFaceAuth, begins = false) => ({
+        composite: new CompositeStore(), reach: reachOfFace(face, begins), tw5: makeTw5Deserializer(ctx.tw5),
         ...(kahuReach ? { kahuReach } : {}), ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}),
       });
-      for (const verb of ACTION_VERBS) registry.register(verb, faceAction(verb, asks, (face) => ({
-        ...contentOfFace(face), ...(ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {}),
+      for (const verb of ACTION_VERBS) registry.register(verb, faceAction(verb, asks, (face, args) => ({
+        ...contentOfFace(face, args["dry-run"] !== true), ...(ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {}),
         ...(bagTier ? { bagTier } : {}), faceTarget: litFaceTargetOf(ctx),
         ...(faceRealms ? { namesOwnFace: (word: string) => faceNamesOf({ auth: daemonAuth, siblings: () => handed, faceRealms, callingFace })!.ownFace(word) } : {}),
       })));
-      registry.register("override-bases", faceOverrideBases(asks, contentOfFace),
+      registry.register("override-bases", faceOverrideBases(asks, (face) => contentOfFace(face)),
         { summary: "Read the asking face's working-layer override bases.", surfaces: [VERB_SURFACE.cli] });
       registry.register("offer-make", faceOffer(asks, (face) => {
         const offers = contentOfFace(face), key = face.atom!.key;
         const nexus = async (): Promise<string | null> => { try { return (await kahuCabal?.(ctx)?.())?.nexus ?? null; } catch { return null; } };
         return { ...offers, nexus, canon: offerCanonOf(offers), board: offerBoardOver(ctx.repo), signer: () => handOf(key).offers };
       }), { summary: "Offer records from the asking face's working layer toward house canon.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
-      // draft needs no catalog — register it regardless of slot.
-      registry.register("draft", makeDraftReactor({ composite: ctx.composite, tw5: ctx.tw5, ...(kahuReach ? { kahuReach } : {}) }));
 
       // THE FAMILY READS AND THE BAG REACH — the options every content door shares: the anchor rides the daemon's own
       // $tw.wiki; a named recipe or bag reaches its store by access (access≠load).
@@ -1059,6 +1063,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       registry.register("ewer-pour", engineVerb("ewer-pour", makeEwerPourReactor), { summary: "Hear one stream in the wiki's own engine (lar:///ha.ka.ba/course/the-ewer-pours-in-wikitext): the ewer's act (`$:/lares/ewer/pour`) compares the pins to their marks at `$:/state/lares/ewer/<key>`, moves them and answers `heard` (what moved, or null) and `pending`; `count: true` counts and moves nothing.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       registry.register("tiddler-put", carriesCrossings(engineOpts, engineVerb("tiddler-put", makeTiddlerPutReactor)), { summary: "Patch one tiddler: set fields, unset fields, add and remove tags, and move the text only where named (`text` whole); `base` = the hash last read (stale answers `conflict`), `create` lands only where no tiddler stands. `recipe` lands in that wiki's working layer through its engine; `bag` lands in that one bag through its store. A meme family's text (a root's carrier, a slot `<root>#/<slot>`, a `cut` of named slots) lands through the three-way gate and reseals: a slot the text omits stays (`kept`), and a partial base guards a slot within the span it read.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       registry.register("tiddler-delete", engineVerb("tiddler-delete", makeTiddlerDeleteReactor), { summary: "Remove one tiddler by the family law: with no `mode` a delete deletes plainly (each record leaves its own layer, no tombstone; `mode: plain` in the answer) and retracts a kāpae that hides nothing; a meme root or slot answers its `consequence` and `decision: refused` (`tiddler-delete-in-a-family`) unless `family: true` names the family act, which lands every member as one change; where a lower layer holds the title too, no mode refuses `delete-mode-needed` and the caller names one: `kapae` tombstones in a writable layer and shadows the records beneath, `reveal` retracts the topmost record so the one beneath surfaces; each act names `holds` and `shadowed` or `reveals`; `base` = the hash last read. A slot (`<root>#/<slot>`) leaves by the explicit cut of its parent's text (`mode: cut`), and the answer names what the cut tombstoned; `bag` removes a record, or with `family: true` a family, from that one bag through its store.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
+      // A DRAFT LIFTS IN THE DAEMON WIKI OF THE FACE THAT ASKS, and its caller names no wiki.
+      const drafts = engineVerb("draft", (opts) => makeDraftReactor(opts as Parameters<typeof makeDraftReactor>[0]));
+      registry.register("draft", (args, vctx) => drafts({ ...args, recipe: "default" }, vctx));
       registry.register("tiddler-rename", engineVerb("tiddler-rename", makeTiddlerRenameReactor), { summary: "Rename one tiddler (or a meme root, its slots following) over TiddlyWiki's own relink: every reference the engine's relinkers rewrite (core: tags and list fields; text links only where a relink plugin mounts) follows to `to`, and the old title stays as a forwarder (a pointer tiddler whose `forward-to` names the new title and whose text transcludes it). The move lands in the working layer alone: a record resting elsewhere refuses `rename-source-layer`, referrers outside it refuse `rename-referrers-unreachable` (a count, never titles), a standing target refuses `rename-target-stands`, a slot refuses `slot-without-root`, a `lar:` title another layer holds takes a hand alone, a `$:/` title on either side refuses `rename-system-title`; an answer names only records the face reads and counts the rest (`withheld`); `base` = the hash last read.", surfaces: [VERB_SURFACE.cli] });
       registry.register("course-leave", engineVerb("course-leave", makeCourseLeaveReactor), { summary: "Cut one course item out of state/course by the bold title its words lead with (`title`), in one change under the course's base guard; a founding om calls it once the shrine its `intent=` seeds stands, so the item leaves the course as it becomes a spirit's work (rulings/om-founds-with-intent). A title no item carries answers `absent` and moves nothing; `dry` previews the item.", surfaces: [] });
       registry.register("wiki-status", statusByAddress(engineOpts, engineVerb("wiki-status", makeWikiStatusReactor)), { summary: "Name each layer the wiki composes (the daemon wiki, or any wiki this face reaches) and whether the session's face reads and writes it; `working` names the layer a write lands in.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });

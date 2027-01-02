@@ -50,7 +50,7 @@ const wire = (face: boolean) => {
   return registry;
 };
 
-const FLOOR = /waking floor|found hearth=true/i;
+const FLOOR = /no open face asks/i;
 const capCalls: unknown[] = [];
 const verbCtx = () => ({
   daemon: {} as never,

@@ -25,7 +25,7 @@ import { MemoryTiddlerStore, VerbTable } from "@lararium/tw5";
 import { operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
 
 const PLACE = "a".repeat(64);
-const FLOOR = /waking floor|persona new 0/i;
+const FLOOR = /no open face asks/i;
 
 /** A faceless place's daemon island: its answer store stands in memory, and `floorKey` reads the vessel's grant. */
 async function floor(floorKey: "stands" | "vessel-locked" | "floor-unkeyed" | undefined) {
