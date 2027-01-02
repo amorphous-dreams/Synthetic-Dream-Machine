@@ -1,9 +1,10 @@
 /**
  * A PUBLISHED NAME REACHES ITS READER. Ana shares the wiki she calls `garden` as "Ana's Garden". Ben opens it by that name, hears that
- * name back, and finds nothing under her own word. She publishes another name, and his next landing brings it, his pages untouched and his older links still open.
+ * name back, and his own list never learns her word. In this one house the folder on its disk still says it, so it opens here; with no such folder it leads nowhere.
+ * She publishes another name, and his next landing brings it, his pages untouched and his older links still open.
  */
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ShareEntry, ShareFace } from "@lararium/mesh/share-config";
 import { landShares, layShareEntry, shareFileText } from "../../../lares-cli/src/share-doors.js";
@@ -44,7 +45,9 @@ test("Ben opens Ana's garden by the name she published, writes in it, and follow
   };
   await share("Ana's Garden");
   expect(await read(BEN, "lar://anas-garden/#Rose")).toContain("ana grows a rose");
-  expect(await read(BEN, "lar://garden/#Rose"), "her own word opens nothing of hers for him").not.toContain("ana grows a rose");
+  const his = ((await ask("list-wikis", {}))["wikis"] as Array<Record<string, unknown>>).filter((one) => one["handed"] === true);
+  expect(his.map((one) => one["word"]), "his list says the name she published").toEqual(["anas-garden"]);
+  expect(JSON.stringify(his), "and never her own word").not.toContain('"garden"');
   const wrote = await put(BEN, "lar://anas-garden/#Bean", "ben plants a bean");
   expect(wrote).toContain('"status":"done"');
   expect(wrote, "the answer speaks the name he knows").not.toMatch(/lar:\/\/[a-z0-9-]*-?garden-[0-9a-f]{10}/);
@@ -54,4 +57,9 @@ test("Ben opens Ana's garden by the name she published, writes in it, and follow
   expect(await read(BEN, "lar://the-rose-yard/#Bean")).toContain("ben plants a bean");
   expect(await read(BEN, "lar://anas-garden/#Rose"), "a link he wrote under the earlier name still opens").toContain("ana grows a rose");
   expect(await read(ANA, "lar://garden/#Rose")).toContain("ana grows a rose");
+
+  expect(await read(BEN, "lar://garden/#Rose"), "the folder on this house's disk says her word").toContain("ana grows a rose");
+  rmSync(join(two.root, "config", "realm-labels"), { recursive: true });
+  expect(await read(BEN, "lar://garden/#Rose"), "where no folder says it, her word leads nowhere for him").toContain("address-out-of-reach");
+  expect(await read(ANA, "lar://garden/#Rose"), "her own book still leads her there").toContain("ana grows a rose");
 });
