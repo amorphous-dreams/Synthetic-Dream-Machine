@@ -827,7 +827,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         let road: Awaited<ReturnType<typeof faceRoad>> = null;
         try {
           if (unaddressed && standing === null) road = await faceRoad(null, inv.verb, inv.args);
-          else if (sessionRequestId === undefined && standing === null && named !== null && FACE_LANE_CHORES.has(callInnerVerbOf(inv.verb, inv.args)) && (opts.composedOrdinals?.() ?? []).includes(named)) road = await faceRoad(named, inv.verb, inv.args);
+          else if (sessionRequestId === undefined && standing === null && named !== null && (!isChore(callInnerVerbOf(inv.verb, inv.args)) || FACE_LANE_CHORES.has(callInnerVerbOf(inv.verb, inv.args))) && (opts.composedOrdinals?.() ?? []).includes(named)) road = await faceRoad(named, inv.verb, inv.args);
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           return fail(message, message.slice(0, Math.max(0, message.indexOf(":"))) || "face-not-open");
