@@ -132,7 +132,7 @@ describe("a wear turns the hat over a standing vessel", () => {
       pin = await hearthSovereignPin(nexus);
       url = `ws://127.0.0.1:${(http.address() as AddressInfo).port}${pin.route}`;
       front = serveUdsFront({ claim: vessel.storeClaim });
-      front.attach(makeUdsSeat({ standing: vessel.daemon.standing, answers: vessel.daemon.answers, placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo, mountOrdinal: () => vessel.mountOrdinal(), wornOrdinal: () => vessel.wornOrdinal(), wornBeside: () => vessel.wornBeside(), floorVerbs: floorVerbsFor(vessel.floorKey === "stands") }));
+      front.attach(makeUdsSeat({ standing: vessel.daemon.standing, answers: vessel.daemon.answers, placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo, mountOrdinal: () => vessel.mountOrdinal(), wornOrdinal: () => vessel.wornOrdinal(), faceKey: (face) => vessel.faceKey(face), floorVerbs: floorVerbsFor(vessel.floorKey === "stands") }));
       const boot = JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { entries: Record<string, { text?: string }> };
       const entries = boot.entries;
       for (const face of [0, 1]) {
