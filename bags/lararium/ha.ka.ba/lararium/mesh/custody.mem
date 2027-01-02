@@ -209,7 +209,7 @@ A cut that refuses writes no file, and a cut never writes over one: a standing f
 
 ''A stopped restore completes.'' A pending record that names the same root resumes at the landing, from the record and never from the bundle handed in. The key history check runs again first, over the record's log, the handed bundle's log and the board, so another cut of the face that carries a newer head refuses the resume. A pending record that names another face refuses, and so does another index named over a restore that stands pending.
 
-''A face always comes back with a book of names.'' A device that joined a moment before its cut holds that book blank, so the file brings nobody back and says so at the cut. The restore then opens a fresh book, since no other device may live to send one. Where a device that holds the older book returns, the two meet as one document: each friend and each wiki stands.
+''A face always comes back with a book of names.'' A device that joined a moment before its cut holds that book blank, so the file brings nobody back and says so at the cut. The restore then opens a fresh book, since no other device may live to send one. Where a device that holds the older book returns, the two meet as one document: each friend and each wiki stands. A founding over folders that stood before opens no fresh book where the face's folder holds the face's own page, read and checked: that book stays closed, answers `not-here-yet`, and opens as the folder pours at the face's first wear. Where no such page reads, the founding opens a fresh one.
 
 ''Restore lands additively.'' It never replaces a newer lockbox, record, key, name or label with a bundle's snapshot. A name fills only where the vessel holds none. An old bundle over a newer holder adds what the holder lacks and moves nothing it holds.
 
@@ -336,6 +336,6 @@ Every refusal of a restore lands before the commit record, so before any record 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0tYxykHOJinxgjl-Rx6TFMma9XSVB7vvUibcV_uPSUI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9YiK1UZsHUQ7hQ673ahgPB6PfN7srdFO1KWpDZT0WpE`>>
 
 <<^ code=`&#x0004;` to=`?`>>
