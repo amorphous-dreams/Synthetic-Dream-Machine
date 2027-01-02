@@ -190,13 +190,13 @@ export interface KeptBook { readonly url: string; readonly writers: ReadonlySet<
  * Seat each member's circle on every lock this keeper's circle holds: on the register to write, on a book to write where it names them
  * a keeper and to read elsewhere. A book this keeper registered nowhere gives nobody a new seat. End the seats of `gone` on them all. A
  * lock another circle holds stays that circle's to seat, so every hearth of a Nexus runs this over the same register. It reads what
- * stands and says only what differs, so any run may follow any other. `say` hears each document this keeper could seat nobody on, and why.
+ * stands and says only what differs, so any run may follow any other. `hears` takes each book this keeper could seat nobody on, and why.
  */
-export async function seatMembers(keeper: KeeperHome, register: string, books: readonly KeptBook[], members: Iterable<string>, gone: Iterable<string>, say: (line: string) => void = () => {}): Promise<boolean> {
+export async function seatMembers(keeper: KeeperHome, register: string, books: readonly KeptBook[], members: Iterable<string>, gone: Iterable<string>, hears: (line: string) => void = () => {}): Promise<boolean> {
   const door = doorOf(keeper), here = [...new Set(members)].filter((circle) => circle !== keeper.circle), left = [...new Set(gone)].filter((circle) => circle !== keeper.circle && !here.includes(circle));
   let moved = false;
   const refused: unknown[] = [];
-  const held = async (url: string): Promise<readonly string[]> => {
+  const held = async (url: string, say: (line: string) => void): Promise<readonly string[]> => {
     const id = documentIdOfUrl(url);
     if (!id || !await door.holds(id)) { say(`${url} rests in no home this keeper holds here, so nobody gets a seat on it`); return []; }
     const mine: string[] = [];
@@ -206,7 +206,7 @@ export async function seatMembers(keeper: KeeperHome, register: string, books: r
   };
   // The register comes first: a member seated there trusts the locks of the books.
   for (const { url, writers } of [{ url: register, writers: new Set(here) }, ...books]) {
-    const locks = await held(url);
+    const locks = await held(url, writers === null || url === register ? () => {} : hears);
     if (writers) for (const circle of here) if (await keeper.hive.knows(circle)) moved = await seatOnLocks(door, new Map(locks.map((lock) => [lock, writers.has(circle) ? "edit" : "read"] as const)), circle) || moved;
     // One seat this keeper cannot end holds no other ending back, and the first refusal speaks once the rest got told.
     for (const circle of left) try { moved = await unseatOnLocks(door, locks, circle) || moved; } catch (error) { refused.push(error); }
