@@ -284,10 +284,9 @@ export const wikiOwnerOf = (projections: string, slug: string): string | undefin
   return owner === undefined ? undefined : readFaceLabel(owner, projections)?.petname ?? owner;
 };
 
-/** The relation of the face a caller names by its pet name or its folder. A face that stands here answers before one of that name an earlier founding left. */
+/** The relation of the face a caller names by its pet name or its folder. */
 const relationOf = (projections: string, face: FolderFace): string | undefined => face.relation
-  ?? readFaceLabelsHere(projections).filter(({ petname }) => petname === face.petname || petname.normalize("NFC") === face.folder.normalize("NFC"))
-    .sort((a, b) => a.handleIndex - b.handleIndex).at(-1)?.relation;
+  ?? readFaceLabelsHere(projections).find(({ petname }) => petname === face.petname || petname.normalize("NFC") === face.folder.normalize("NFC"))?.relation;
 
 /**
  * THE FACE THAT FOUNDED A WIKI, written on the realm label that holds it (one minted now where none does). A wiki the place holds
