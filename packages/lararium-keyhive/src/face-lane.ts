@@ -178,8 +178,8 @@ export function faceEngineReactor(
     // A FACE'S OTHER WIKIS RUN IN ISLANDS OF THEIR OWN, as its daemon wiki does: its own layers, under its own catalog.
     if (typeof args["recipe"] === "string" && args["recipe"] !== "default" && args["realm"] === undefined && !asksAVisit(args)) {
       const slug = await ports.wikiOf?.(sibling.handleIndex, args["recipe"]) ?? null;
-      const inWiki = slug === null ? args : layerSpoken(args, slug), layer = typeof inWiki["bag"] === "string" ? bagUriOf(inWiki["bag"]) : null;
-      if (slug !== null && (layer === null || wikiSlotKindOf(slug, layer) !== null || layer === wikiBagUri(slug))) return withFace(await ports.run(sibling.handleIndex, verb, { ...inWiki, recipe: slug }, ctx, slug), sibling.handleIndex);
+      // The wiki knows its own stack, a bag a person added to it included, and refuses a layer it never took.
+      if (slug !== null) return withFace(await ports.run(sibling.handleIndex, verb, { ...layerSpoken(args, slug), recipe: slug }, ctx, slug), sibling.handleIndex);
     }
     if (args["recipe"] !== "default" || args["bag"] !== undefined || args["realm"] !== undefined) throw holds("this container names another");
     // A VISIT WALKS THE ROADS THAT STAND AT THIS DOOR, so its list of wikis reads here.

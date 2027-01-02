@@ -148,7 +148,7 @@ describe("each hat reached by name: a lit sibling's own island answers the tiddl
     await expect(reactor({ recipe: "garden", bag: LANE, title: "T" }, ctx)).rejects.toMatchObject({ reason: "face-lane-holds-its-own" });
   });
 
-  it("ANOTHER WIKI ITS CATALOG REACHES runs in that face's own island of it; a name it reaches none by, or a layer that wiki never mounts, refuses", async () => {
+  it("ANOTHER WIKI ITS CATALOG REACHES runs in that face's own island of it; a name it reaches none by refuses, and a layer goes along as named for that wiki to judge", async () => {
     const ran: unknown[] = [];
     const reactor = faceEngineReactor("tiddler-put", async () => ({}), () => async () => ({ via: "mounted" }), {
       mountedKey: () => MOUNT, mountedOrdinal: () => 0, lit: (key: string) => (key === SIB ? { handleIndex: 1 } : null), view: async () => null, target: async () => null,
@@ -159,10 +159,13 @@ describe("each hat reached by name: a lit sibling's own island answers the tiddl
     const working = "lar:///ha.ka.ba/wikis/garden/working";
     expect(await reactor({ recipe: "garden", title: "T" }, ctx)).toEqual({ decision: "put", face: 1 });
     expect(await reactor({ recipe: "garden", bag: working, title: "T" }, ctx)).toEqual({ decision: "put", face: 1 });
-    for (const args of [{ recipe: "orchard" }, { recipe: "garden", bag: "lar:///ha.ka.ba/wikis/orchard/working" }, { recipe: "garden", realm: "r" }]) {
+    for (const args of [{ recipe: "orchard" }, { recipe: "garden", realm: "r" }]) {
       await expect(reactor({ title: "T", ...args }, ctx), JSON.stringify(args)).rejects.toMatchObject({ reason: "face-lane-holds-its-own" });
     }
-    expect(ran).toEqual([[1, "garden", null], [1, "garden", working]]);
+    // A bag a person added stands in the wiki's own stack, which the wiki alone reads; `each-face-loads-its-own` shows it refuse a stranger's.
+    const added = "lar:///ha.ka.ba/bags/ford";
+    await reactor({ recipe: "garden", bag: added, title: "T" }, ctx);
+    expect(ran).toEqual([[1, "garden", null], [1, "garden", working], [1, "garden", added]]);
   });
 
   it("ITS OWN WIKI ALONE: a sibling naming another wiki, a bag or a realm refuses face-lane-holds-its-own before any engine runs", async () => {

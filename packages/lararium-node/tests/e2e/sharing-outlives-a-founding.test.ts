@@ -27,10 +27,10 @@ const doors = {
     write: (text: string) => { mkdirSync(inConfig(), { recursive: true }); writeFileSync(inConfig("share.tid"), text); },
   },
 };
-/** The two people as their labels name them now, each with the key this founding gave. */
+/** The two people as their labels name them now, each with the key this founding gave. A label an earlier founding left holds no place. */
 const faces = (): ShareFace[] => readdirSync(inConfig("face-labels"))
   .map((file) => JSON.parse(readFileSync(inConfig("face-labels", file), "utf8")) as { relation: string; petname: string; handleIndex: number })
-  .map((label) => ({ handleIndex: label.handleIndex, petname: label.petname, key: label.relation })).sort((a, b) => a.handleIndex - b.handleIndex);
+  .map((label) => ({ handleIndex: label.handleIndex, petname: label.petname, key: label.relation })).filter((face) => face.handleIndex >= 0).sort((a, b) => a.handleIndex - b.handleIndex);
 const read = async (face: number, title: string): Promise<string> => { await two.wear(face); return two.call({ title }); };
 const put = async (face: number, title: string, text: string): Promise<void> => { await two.wear(face); expect(await two.call({ title, text }, "put")).toContain('"status":"done"'); };
 /** How many pages of their own face a person's book of names holds on disk. */

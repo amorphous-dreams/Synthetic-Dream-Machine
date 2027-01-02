@@ -73,6 +73,13 @@ export const CABAL_REALM_RE = /^[0-9a-f]{64}$/;
 export function realmDocPointer(realmId: string): string { return `${REALM_DOC_URI}/doc/${encodeURIComponent(realmId)}`; }
 /** The oracle-plane key that names THIS vessel's own steward in one realm. */
 export function realmStewardPointer(realmId: string): string { return `${REALM_DOC_URI}/steward/${encodeURIComponent(realmId)}`; }
+/** WHOSE HAND THE STEWARD NAMES SPEAK FOR, by the face's index on this vessel: the realms' lists answer that face and no other. An index names nobody off this device. */
+export const REALM_HAND_POINTER = `${REALM_DOC_URI}/hand`;
+/** The index of the face this vessel's realms answer, or null where none stands. */
+export function realmHandOf(catalog: LarDoc | undefined | null): number | null {
+  const said = tiddlerText(ownEntry(catalog?.tiddlers, REALM_HAND_POINTER)) ?? "";
+  return /^\d+$/.test(said) ? Number(said) : null;
+}
 /** The oracle-plane key that carries one realm's STANDING registrations as this vessel's own plane folded them. */
 export function realmStandingPointer(realmId: string): string { return `${REALM_DOC_URI}/standing/${encodeURIComponent(realmId)}`; }
 /** The oracle-plane key that carries the pace, in rolls, this vessel judges one realm's leases by; absent where it hears no feed of that realm. */

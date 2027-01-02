@@ -31,9 +31,9 @@ async function ownLayers(wiki: string, addressSecret: () => Promise<Uint8Array |
  * IT READS WHAT RESTS AND OPENS NOTHING (`read`): a boot asks before the island names its layers' homes, and a document opened
  * then would wait at the place's home, where the face's own words must never rest.
  */
-export function promoteWikiItems(opts: { read: (url: string) => Promise<LarDoc | null>; catalog: () => LarDoc | null | undefined; place: () => Promise<LarDoc | null | undefined>; addressSecret: () => Promise<Uint8Array | null> }): (wiki: string) => Promise<PromoteItem[]> {
+export function promoteWikiItems(opts: { read: (url: string) => Promise<LarDoc | null>; catalog: () => LarDoc | null | undefined | Promise<LarDoc | null | undefined>; place: () => Promise<LarDoc | null | undefined>; addressSecret: () => Promise<Uint8Array | null> }): (wiki: string) => Promise<PromoteItem[]> {
   return async wiki => {
-    const catalog = opts.catalog();
+    const catalog = await opts.catalog();
     const items = new Map<string, PromoteItem>(), seen = new Set<string>();
     const working = wikiSlotUri(wiki, "working"), place = isHermWiki(wiki) ? await opts.place() : null;
     const own = isHermWiki(wiki) ? null : await ownLayers(wiki, opts.addressSecret);

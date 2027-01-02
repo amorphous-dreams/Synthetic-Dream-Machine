@@ -33,4 +33,4 @@ test.each([0, 1])("h%i exports its own wiki's page into that wiki's folder while
   const theirs = await ask(other);
   console.log(`[measured] the other face's ask answers ${theirs.slice(0, 400)}`);
   expect(theirs, "another face exports nothing of it").not.toContain('"status":"done"');
-}, 120_000);
+});

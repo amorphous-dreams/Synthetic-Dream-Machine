@@ -47,6 +47,10 @@ test.each([0, 1])("h%i loads, copies and moves inside a wiki of its own, whoever
   const act = (verb: string, args: Record<string, unknown>) => two.place("wiki-act", { face, wiki: id, verb, args: { "change-id": `${verb}-${face}`, ...args } });
   expect(await act("LOAD", { "source-uri": "soup.txt", "to-bag": working, carriers: [{ title, text: "leek" }] }), "LOAD").toContain('"status":"done"');
   expect(await two.call({ title: title.replace("lar:///", `lar://kitchen-${face}/`) }, "get", face), "its own face reads it").toContain("leek");
+  // The wiki knows its own stack: a layer it never took refuses, read and write alike, whoever owns it.
+  for (const bag of [wikiSlotUri("daemon", "personal"), wikiSlotUri("library", "working"), "lar:///ha.ka.ba/bags/a-strangers"]) for (const verb of ["get", "put"]) {
+    expect(await two.call({ title: title.replace("lar:///", `lar://kitchen-${face}/`), bag, ...(verb === "put" ? { text: "x" } : {}) }, verb, face), `${verb} through ${bag}`).toMatch(/wiki-layer-unstacked|face-lane-holds-its-own/);
+  }
   expect(await act("MOVE", { title, "from-bag": working, "to-bag": wikiBagUri(id) }), "MOVE").toContain('"status":"done"');
   await vi.waitFor(async () => expect(await two.place("where", { face, tiddler: title })).toContain(wikiBagUri(id)), { timeout: 60_000 });
   const daemonPage = `lar:///ha.ka.ba/memory/load-for-face-${face}`;
