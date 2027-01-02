@@ -588,6 +588,17 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
     expect((await r.call("delete", { title: "lar://shelf/ha.ka.ba/notes/gone" }))["mentions"]).toMatchObject({ count: 3, named: [], herm: expect.arrayContaining([HERMS]) });
   });
 
+  test("a delete that finds no copy here names where the page rests: the herm's address for canon, the plugin for a shipped page, and nothing for nobody's", async () => {
+    await lay(herm, LAW, "law", CANON);
+    const shipped = String(r.wiki.allShadowTitles()[0]), plugin = String(r.wiki.getShadowSource(shipped));
+    for (const way of [{}, { way: "kapae", family: "true" }]) {
+      expect(await r.call("delete", { title: LAW, ...way })).toMatchObject({ decision: "absent", miss: { hermHolds: HERMS, words: expect.stringContaining(HERMS) } });
+      expect(await r.call("delete", { title: shipped, ...way })).toMatchObject({ decision: "absent", miss: { shipped: plugin, words: expect.stringContaining(plugin) } });
+      expect(await r.call("delete", { title: "Nobody holds this", ...way })).not.toMatchObject({ miss: { hermHolds: expect.anything() } });
+    }
+    expect(herm.stands(LAW), "the herm keeps its page").toBe(true);
+  });
+
   test("a rename refuses while canon links the old title, in the herm alone or stacked here; a page that only speaks of it rides the answer", async () => {
     herm = await rig({ as: "herm linked", relink: true });
     r = await callRig({ relink: true, wikis: { shelf, herm } });
