@@ -26,12 +26,11 @@ describe("a read of another face's page right after a turn", () => {
     return line.results?.summary?.output ?? line.output ?? {};
   };
   const puts = async (title: string, text: string): Promise<void> => { const put = await two.call({ title, text }, "put"); expect(put, put.slice(0, 900)).toContain('"status":"done"'); };
-  /** Both faces lit, `face` at the seat. */
-  const seats = async (face: number): Promise<void> => {
+  /** Both faces lit, `face` worn. */
+  const wornBesideLit = async (face: number): Promise<void> => {
     await two.wear(face);
     await ask("circle-list", {});
-    expect(two.vessel.mountOrdinal()).toBe(face);
-    await expect.poll(() => two.vessel.composedOrdinals(), { timeout: 60_000 }).toEqual([1 - face]);
+    await expect.poll(() => [...two.vessel.composedOrdinals()].sort(), { timeout: 60_000 }).toEqual([0, 1]);
   };
 
   test("SETUP Ana makes notes and shares it with Ben, and each keeps a page", async () => {
@@ -48,14 +47,14 @@ describe("a read of another face's page right after a turn", () => {
   });
 
   test("T1 RED: Ben saves in the shared wiki, and Ana's turn moves the pointer alone", async () => {
-    await seats(BEN);
+    await wornBesideLit(BEN);
     await puts(`lar://notes/${PAGE}`, "ben writes in ana's notes");
     const restarts = two.vessel.daemonIslandState().restarts;
     for (let n = 0; n < 3; n += 1) {
       await two.wear(ANA);
       expect(await two.call({ title: `ben:lar:///${DAEMON_PAGE}` })).toContain("ben keeps this");
       await new Promise((r) => setTimeout(r, 4_000));
-      expect([two.vessel.wornOrdinal(), two.vessel.mountOrdinal()], "nothing on the disk waited for the seat").toEqual([ANA, BEN]);
+      expect(two.vessel.wornOrdinal()).toBe(ANA);
       await two.wear(BEN);
     }
     expect(two.vessel.daemonIslandState().restarts).toBe(restarts);
@@ -63,7 +62,7 @@ describe("a read of another face's page right after a turn", () => {
 
   test("T2 RED: a read placed as the seat turns waits for the other face's light", async () => {
     for (const [face, title, words] of [[ANA, `ben:lar:///${DAEMON_PAGE}`, "ben keeps this"], [BEN, `ana:lar://notes/${PAGE}`, "ben writes in ana's notes"], [ANA, `lar://ben@/${DAEMON_PAGE}`, "ben keeps this"]] as const) {
-      await seats(1 - face);
+      await wornBesideLit(1 - face);
       await two.wear(face);
      
       const read = await two.call({ title });
@@ -72,7 +71,7 @@ describe("a read of another face's page right after a turn", () => {
   });
 
   test("T3 a locked face still says so, and a put there rests", async () => {
-    await seats(ANA);
+    await wornBesideLit(ANA);
     await two.vessel.dropFace(BEN);
     await two.dropKey(BEN);
     expect(await two.call({ title: `ben:lar:///${DAEMON_PAGE}` })).toContain('"reason":"face-not-open"');

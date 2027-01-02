@@ -1388,8 +1388,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const restartWikiIsland = async (wiki: string) => {
     // A PAGE KEEPS ITS ENGINE until its person loads it again, so an approval moves nobody's words: the page hears that one waits.
     if ((hatSlugOf(wiki) ?? wiki) === DAEMON_SURFACE_ID) paintPanel(islands.ownerOf(wiki) ?? wornFace(), "reload-asked", {});
-    if (vmManager.has(wiki)) {
-      await vmManager.unmountWiki(wiki, "island-reloading");
+    if (await vmManager.remountWiki(wiki) === "down") {
       const refused = activationRefusal(await wikiActivation.ensureActive(wiki));
       if (refused !== null) throw new Error(`reload ${wiki}: the wiki did not come back: ${refused}`);
     }

@@ -184,12 +184,12 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
     await askOf(first.vessel)("init-wiki", { slug: "notes" });
     await first.down();
 
-    const warned = vi.spyOn(console, "warn");
+    const told = vi.spyOn(console, "log");
     let founded = "";
     for (const stand of [1, 2]) {
       const { vessel, down } = await compose(at, "gardn", false);
       expect([vessel.activeWikiId, vessel.activeWikiSource, ...vessel.composedOrdinals()], "the house stands on the herm, its face lit").toEqual([FLOOR_WIKI, "floor", 0]);
-      const said = warned.mock.calls.map((line) => String(line[0])).filter((line) => line.includes("wiki-not-founded"));
+      const said = told.mock.calls.map((line) => String(line[0])).filter((line) => line.includes("wiki-awaits-face"));
       expect(said, "each stand names the wiki once, with its cure").toHaveLength(stand);
       expect(said.at(-1)).toContain("lares put title=gardn:lar:/// create=true");
       await page(vessel, "notes");

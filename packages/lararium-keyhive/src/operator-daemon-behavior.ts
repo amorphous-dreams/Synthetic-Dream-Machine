@@ -567,6 +567,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // Only the shared working layer lays, the one this face stands in; the personal layer answers none.
         slotStore: async (_slug, kind, bag) => {
           if (kind !== "working") return null;
+          // A working layer nobody began holds no words, so the visit reads the wiki's canon alone.
+          if (layer.owner === null && !await restsWith(lit.key)(layer.url)) return null;
           const handle = await openVisitedWorkingLayer({
             handleIndex, slug, url: layer.url, announce: (w, url) => announced(w, "working", url), rests: restsWith(lit.key),
             open: (url) => findOrThrow(ctx.repo, url, `${bag} (the working layer ${faceWho(handleIndex)} holds of ${slug}, visited)`),

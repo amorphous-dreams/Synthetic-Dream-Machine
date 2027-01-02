@@ -10,7 +10,7 @@ import { readPlaceSessionCertificate } from "@lararium/mesh/face-proof-subjects"
 import { SessionTable, sessionBinding, type SessionFace } from "@lararium/mesh/session-contract";
 import { type GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 import { CustodyLocked, FaceLocked } from "../src/custody-holder.js";
-import { dialAnchorCell, nodeSessionDoor, readFaceHint } from "../src/uds-session-door.js";
+import { nodeSessionDoor, readFaceHint } from "../src/uds-session-door.js";
 
 const AID = "nexus-door.synthetic";
 const PIN = { nexus: Buffer.from(AID).toString("hex") } as unknown as GateBundlePin;
@@ -141,9 +141,8 @@ describe("the node session door", () => {
   });
 
   test("RED: a face lit beside the one that dialled meets its vessel at its place, and no proof of it reads at that Nexus", async () => {
-    const cell = dialAnchorCell(), groups = ["0x0a1b2c3d4e5f6070", "0x0a1b2c3d4e5f6071"];
-    cell.composed(PIN, { presented: true }, groups[0]);
-    const { d, asked } = door({ pin: cell.pin, groupOfFace: async (n) => groups[n] ?? null });
+    const groups = ["0x0a1b2c3d4e5f6070", "0x0a1b2c3d4e5f6071"];
+    const { d, asked } = door({ pin: (group) => (group === groups[0] ? PIN : null), groupOfFace: async (n) => groups[n] ?? null });
     expect(await d.open({ faceRef: "h0", hand: "cli" })).toMatchObject({ ok: true, supply: { anchor: { kind: "nexus", aid: AID } } });
     expect(await d.open({ faceRef: "h1", hand: "cli" })).toMatchObject({ ok: true, supply: { anchor: { kind: "place", aid: PLACE.place } } });
     expect(asked.map(({ personaGroup }) => personaGroup)).toEqual([groups[0]]);
@@ -158,17 +157,4 @@ describe("the node session door", () => {
     expect(await d.anchorNow("group-0")).toEqual({ kind: "place", aid: PLACE.place, head: PLACE.head });
   });
 
-  test("RED: the dial anchor sets only once the vessel's own presentation composed; a refusal or a failed re-dial leaves none (the place anchor)", () => {
-    const cell = dialAnchorCell();
-    cell.composed(PIN, null, "group-0");                       // the presentation refused
-    expect(cell.pin("group-0")).toBeNull();
-    cell.composed(PIN, { presented: true }, "group-0");        // CONTROL: it composed
-    expect(cell.pin("group-0")).toBe(PIN);
-    expect(cell.pin("group-1"), "a face lit beside the one that dialled").toBeNull();
-    cell.clear();                                   // a re-dial that threw
-    expect(cell.pin("group-0")).toBeNull();
-    cell.composed(PIN, { presented: true }, "group-0");
-    cell.composed(PIN, null, "group-0");                       // a later re-dial whose presentation refused drops the old pin
-    expect(cell.pin("group-0")).toBeNull();
-  });
 });

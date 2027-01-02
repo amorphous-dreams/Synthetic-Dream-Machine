@@ -406,7 +406,6 @@ describe("a wear moves the pointer among lit faces", () => {
   });
 
   test("P13 after every walk above, nobody sits", () => {
-    expect(vessel.mountOrdinal()).toBeNull();
     expect([...vessel.composedOrdinals()].sort()).toEqual([0, 1]);
   });
 });

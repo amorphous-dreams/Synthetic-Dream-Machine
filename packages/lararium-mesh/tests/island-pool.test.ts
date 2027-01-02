@@ -49,6 +49,16 @@ describe("one island stands for a wiki", () => {
     expect(await v.pool.ensureWiki("stranger"), "a wiki no spec names never mounts").toBe(false);
   });
 
+  test("a restart asked while the wiki still mounts waits for that mount and stands a fresh island; one that sleeps stays asleep", async () => {
+    const v = stand();
+    const first = v.pool.mountWiki(WIKI, OLD);
+    expect(await v.pool.remountWiki(WIKI)).toBe("stood");
+    await first;
+    expect(v.islands.map((i) => i.terminated), "the island that read the old set left").toEqual([1, 0]);
+    await v.pool.unmountWiki(WIKI);
+    expect([await v.pool.remountWiki(WIKI), v.islands.length]).toEqual(["cold", 2]);
+  });
+
   test("a mount that meets a teardown waits for its answer, then shares one fresh island; a closing pool refuses it", async () => {
     const v = stand({ held: ["teardown"] });
     await v.pool.mountWiki(WIKI, OLD);

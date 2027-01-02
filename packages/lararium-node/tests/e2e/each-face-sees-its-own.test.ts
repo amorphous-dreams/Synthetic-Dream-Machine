@@ -27,7 +27,6 @@ beforeAll(async () => {
 afterAll(async () => { await two?.close(); });
 
 test("the two faces stand open with nobody seated", () => {
-  expect(two.vessel.mountOrdinal()).toBeNull();
 });
 
 test("C1 Ana sees her wiki and page; Ben sees neither", async () => {

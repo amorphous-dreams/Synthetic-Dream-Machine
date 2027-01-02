@@ -357,13 +357,12 @@ describe("a wear turns the hat over a standing vessel", () => {
       setMountedFace(1);
       vessel = await openNodeVessel({ hostId: "lararium-node", wikiId: "lararium", storageDir: STORAGE, genesisDir: GENESIS });
       attach();
-      expect([vessel.wornOrdinal(), vessel.mountOrdinal()], "worn, and nobody sits").toEqual([1, null]);
+      expect(vessel.wornOrdinal()).toBe(1);
       expect(await reads()).not.toContain("written by one");
       expect(await loadIdentityAnchors(0).catch(() => null), "the first face rests locked").toBeNull();
       await holder.unlockFace({ ordinal: 0 }, route);
       await wears(0);
       expect(await reads()).toContain("written by one");
-      expect(vessel.mountOrdinal(), "nobody sits").toBeNull();
     })).release;
   });
 });
