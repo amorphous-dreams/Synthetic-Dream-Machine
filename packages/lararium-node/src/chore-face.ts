@@ -39,6 +39,9 @@ export const CHORE_FREE_VERBS: Readonly<Record<string, string>> = Object.freeze(
   ...Object.fromEntries(STORE_DOOR_VERBS.filter((verb) => !STORE_DOOR_FACE_VERBS.has(verb)).map((verb) => [verb, PLACE])),
 });
 
+/** True for an entry of the place: it acts as the house, never as a face. */
+export const isPlaceAct = (verb: string): boolean => Object.hasOwn(CHORE_FREE_VERBS, verb) && CHORE_FREE_VERBS[verb] === PLACE;
+
 /**
  * EACH HAT REACHED BY NAME: the chores a LIT sibling's own session carries as ITSELF, on its own lane (the island's per-face
  * lane writes that face's own document, sealed under its own chain): the one put, the one delete, the one rename, a msg and the oracle
@@ -72,8 +75,8 @@ export function isChore(verb: string): boolean {
 export type ChoreAtDoor = { readonly ok: true; readonly mark: ChoreReceiptMark } | { readonly ok: false; readonly refusal: string; readonly message: string };
 
 /**
- * The verdict a door reads for one verb, or null where no chore gate stands: a verb free of the gate, or a vessel that
- * mounts no face (the floor, or a door handed no mount reader). The ask designates `face` (a session's face, the face a
+ * The verdict a door reads for one verb, or null where no chore gate stands: a verb free of the gate, or a door that reads
+ * neither a mount nor the faces composed (the floor). A vessel that seats nobody keeps the gate: its lit faces alone carry chores. The ask designates `face` (a session's face, the face a
  * one-shot names, or with none named the mount, as `face.resolve` answers a seat); `actingFaceOf` judges it against the lit set
  * and the one face this process carries, the daemon mount. Where custody names no set (`lit` null or empty: it rests shut,
  * or the door holds no reader), the lit set reads as the mount and the asked face, so it narrows nothing and the carry alone
@@ -84,17 +87,18 @@ export function choreAtDoor(input: {
   /** The verb's args: a `call` meets the gate as the verb its word names (`callInnerVerbOf`), never as its envelope. */
   readonly args?: Readonly<Record<string, unknown>>;
   /** The sibling faces composed beside the mount: a session wearing one carries its own lane's chores (`FACE_LANE_CHORES`). */
-  readonly composed?: readonly number[];
+  readonly composed?: readonly number[] | undefined;
   readonly hand: Hand; readonly session: string | null; readonly generation: number | null;
 }): ChoreAtDoor | null {
   const verb = callInnerVerbOf(input.verb, input.args);
-  if (input.mount === null || !isChore(verb)) return null;
-  const read = litFacesOf(input.lit && input.lit.length > 0 ? input.lit : [...new Set([input.mount, input.face])]);
+  if (input.mount === null && input.composed === undefined || !isChore(verb)) return null;
+  const seated = input.mount === null ? [] : [input.mount];
+  const read = litFacesOf(input.lit && input.lit.length > 0 ? input.lit : [...new Set([...seated, input.face])]);
   if (!read.ok) return { ok: false, refusal: read.refusal, message: read.message };
   const ask: ChoreAsk = { chore: input.verb, face: input.face, asker: { hand: input.hand, session: input.session, generation: input.generation } };
   // A lit sibling's session carries its own lane's chores as itself: the process carries that face for this act alone.
   const carried = FACE_LANE_CHORES.has(verb) && input.face !== input.mount && (input.composed ?? []).includes(input.face)
-    ? [input.mount, input.face] : [input.mount];
+    ? [...seated, input.face] : seated;
   const acting = actingFaceOf(ask, read.faces, carried);
   return acting.ok ? { ok: true, mark: choreReceiptMark(ask, acting.face) } : acting;
 }

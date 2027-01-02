@@ -63,7 +63,7 @@ const cleanups: Array<() => Promise<void> | void> = [];
 afterEach(async () => { for (const c of cleanups.splice(0).reverse()) await c(); });
 
 /** A seat whose daemon mounts h0 and whose holder lends {h0, h1}; a session's `faceRef` (`h<N>`) names the face it wears. */
-async function stand(lane: { readonly faceDark?: (face: number) => string | null; readonly pourReturns?: number; readonly acts?: string[]; readonly composed?: readonly number[]; readonly signers?: SessionSignBook; readonly faceLife?: FaceLives; readonly hold?: ReadonlySet<string>; 
+async function stand(lane: { readonly faceDark?: (face: number) => string | null; readonly pourReturns?: number; readonly acts?: string[]; readonly composed?: readonly number[]; readonly mount?: number | null; readonly worn?: number | null; readonly signers?: SessionSignBook; readonly faceLife?: FaceLives; readonly hold?: ReadonlySet<string>; 
   readonly output?: (o: { verb: string; args: Record<string, unknown> }) => Record<string, unknown> } = {}) {
   const repo = openRepo({ backend: new MemoryBackend() });
   const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
@@ -81,7 +81,9 @@ async function stand(lane: { readonly faceDark?: (face: number) => string | null
   const front = serveUdsFront({ claim });
   front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo: { flush: (ids) => repo.flush(ids) }, sessions: door,
     switchActs: { write: async () => {} },
-    mountOrdinal: () => 0,
+    mountOrdinal: () => lane.mount === undefined ? 0 : lane.mount,
+    ...(lane.worn !== undefined ? { wornOrdinal: () => lane.worn! } : {}),
+    faceKey: (o: number) => lane.composed?.includes(o) ? `atom-h${o}` : null,
     ...(lane.pourReturns !== undefined ? { pourReturns: () => lane.pourReturns! } : {}),
     litOrdinals: async () => [0, 1],
     ...(lane.composed ? { composedOrdinals: () => lane.composed!, siblingFaceOf: (presenter: string) => presenter === "verified-h1" && lane.composed!.includes(1) ? "atom-h1" : undefined } : {}),
@@ -546,4 +548,37 @@ test("RED: while the composition gives way to the next, work on a face answers v
   locked.drains[0]!();
   await shut;
   expect(await w.oneShot({ verb: "tiddler-put", args: MEME, requestedBy: "0xop", requestId: "locked" })).toMatchObject({ refusal: { reason: "face-not-open" } });
+});
+
+describe("EVERY FACE IN ITS OWN ENGINE: the worn one answers the outside, and the herm answers for the house", () => {
+  const each = { mount: null, composed: [0, 1] } as const;
+  test("RED: a line that names no face runs as the worn one, and the door writes that face in", async () => {
+    const v = await stand({ ...each, worn: 1 });
+    expect(await v.oneShot({ verb: "tiddler-put", args: MEME, requestedBy: "0xcli" })).toMatchObject({ status: "done", chore: { acting: 1, asker: "cli" } });
+    expect(await v.oneShot({ verb: "tiddler-get", args: { title: MEME.title }, requestedBy: "0xcli" })).toMatchObject({ status: "done" });
+    expect(v.placed.map((p) => [p.verb, p.ordinal, p.requestedBy])).toEqual([["tiddler-put", 1, "0xatom-h1"], ["tiddler-get", 1, "0xatom-h1"]]);
+  });
+  test("RED: a write that names a lit face runs as that face, whoever wears; the AI's line alike", async () => {
+    const v = await stand({ ...each, worn: 1 });
+    for (const seat of [{}, { seat: "ai" }]) expect(await v.oneShot({ verb: "tiddler-put", args: { ...MEME, face: 0 }, requestedBy: "0xcli", ...seat })).toMatchObject({ status: "done", chore: { acting: 0 } });
+    expect(v.placed.map((p) => [p.ordinal, p.requestedBy])).toEqual([[0, "0xatom-h0"], [0, "0xatom-h0"]]);
+  });
+  test("RED: with no face worn a write refuses face-not-worn and nothing places; the house's own readings still answer", async () => {
+    const v = await stand({ mount: null, composed: [], worn: null });
+    expect(await v.oneShot({ verb: "tiddler-put", args: MEME, requestedBy: "0xcli" })).toMatchObject({ status: "error", refusal: { reason: "face-not-worn" } });
+    for (const verb of ["status", "floor-status"]) expect(await v.oneShot({ verb, args: {}, requestedBy: "0xcli" }), verb).toMatchObject({ status: "done" });
+    expect(v.placed.map((p) => p.verb)).toEqual(["status", "floor-status"]);
+  });
+  test("RED: an act no face's engine carries yet refuses by name on both roads, and never runs as another", async () => {
+    const v = await stand({ ...each, worn: 1 });
+    expect(await v.oneShot({ verb: "sweep", args: {}, requestedBy: "0xcli" })).toMatchObject({ status: "error", refusal: { reason: "chore-face-not-mounted" } });
+    const env = await v.open("h1");
+    expect(await v.peer.ask({ op: "session:call", ...env, requestId: "sweep-h1", verb: "sweep", args: {} })).toMatchObject({ kind: "session:refused", refusal: "chore-face-not-mounted" });
+    expect(v.placed).toEqual([]);
+  });
+  test("RED: a worn face that stands dark refuses by name; its words reach no other engine", async () => {
+    const v = await stand({ mount: null, composed: [0], worn: 1 });
+    expect(await v.oneShot({ verb: "tiddler-put", args: MEME, requestedBy: "0xcli" })).toMatchObject({ status: "error", refusal: { reason: "face-not-open" } });
+    expect(v.placed).toEqual([]);
+  });
 });

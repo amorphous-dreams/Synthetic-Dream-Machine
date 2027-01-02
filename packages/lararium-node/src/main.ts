@@ -1080,9 +1080,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     waits:         () => result.waits(),
     // THE WORN FACE BESIDE THE SEAT: an ask that names none acts as it, and an act only the seat carries brings the seat to it first.
     wornOrdinal:   () => result.wornOrdinal(),
-    wornBeside:    () => result.wornBeside(),
-    wornCarries:   (slug) => result.wornCarries(slug),
-    seatWorn,
+    faceKey:       (ordinal) => result.faceKey(ordinal),
     pourReturns:   pourReturnsTo,
     litOrdinals: () => unlockedFaceOrdinals(),
     // EACH HAT REACHED BY NAME: a lit sibling's session carries its own lane's chores as itself and books its own face key.

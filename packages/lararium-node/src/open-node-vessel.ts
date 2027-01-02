@@ -789,10 +789,8 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   waits: () => readonly string[];
   /** THE WORN FACE's ordinal: the face an ask that names none acts as, or null at the floor. It stands seated, or lit beside the seat. */
   wornOrdinal: () => number | null;
-  /** The bare atom key of the worn face where it stands lit beside the seat; null where it sits there, or stands dark. */
-  wornBeside: () => string | null;
-  /** Whether a face lit beside the seat runs the wiki of this slug in an island of its own (`worn-reach`). */
-  wornCarries: (slug: string) => boolean;
+  /** The bare atom key of a face that stands lit in an engine of its own; null where it stands dark, or sits at the mount. */
+  faceKey: (ordinal: number) => string | null;
   /** Whether a wear of this face moves the pointer alone: it stands lit beside the seat, and its own daemon wiki takes its words. */
   wearsInPlace: (ordinal: number) => Promise<boolean>;
   /** Bring the seat to the worn face, for an act only the seated hat carries. A seat that will not move stays where it stood. */
@@ -1040,9 +1038,7 @@ interface NodeBootPrep {
   /** What the worn face's person still owes this device, each as one sentence. */
   waits: () => readonly string[];
   wornOrdinal: () => number | null;
-  wornBeside: () => string | null;
-  /** Whether a face lit beside the seat runs the wiki of this slug in an island of its own (`worn-reach`). */
-  wornCarries: (slug: string) => boolean;
+  faceKey: (ordinal: number) => string | null;
   wearsInPlace: (ordinal: number) => Promise<boolean>;
   seatWorn: () => Promise<WearAnswer>;
   composedOrdinals: () => readonly number[];
@@ -6202,7 +6198,6 @@ async function prepareNodeBootOn(
     if (beside !== null && siblingSeated(beside)) return bareFaceKey(at.atomKey);
     return null;
   };
-  const wornBeside = (): string | null => wornBesideAt === null ? null : besideKey(wornBesideAt);
   const wearsInPlace = async (ordinal: number): Promise<boolean> => {
     if (composed !== null && ordinal === mountFace) return true;   // the way back to the seat closes nothing either
     if (composed === null || mountFace === null || vmManager === undefined || besideKey(ordinal) === null) return false;
@@ -6347,7 +6342,7 @@ async function prepareNodeBootOn(
     residency, carriageRelay, nexusDial, bulb, emit, orchestration,
     openDaemon, wireVerbs, afterDaemon,
     realmStanding:    async () => (realmPlane ? await realmPlane.standing() : new Map()),
-    lightFace: (ordinal) => lightFace(ordinal), dropFace, mountOrdinal: () => mountFace, waits: () => waiting, wornOrdinal, wornBeside, wornCarries: (slug) => !hatStaysAtSeat(slug), wearsInPlace, seatWorn,
+    lightFace: (ordinal) => lightFace(ordinal), dropFace, mountOrdinal: () => mountFace, waits: () => waiting, wornOrdinal, faceKey: besideKey, wearsInPlace, seatWorn,
     // A lit sibling counts once its actor reads lit and its own place session stands: its lane books under its own chain, or not at all.
     composedOrdinals: () => [...siblings].filter(([group, f]) => faceLife.state(f.ordinal).kind === "lit" && siblingSeated(group)).map(([, f]) => f.ordinal),
     faceLife,
@@ -6516,7 +6511,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
     daemon: p.daemonVm(),
     restartDaemonIsland: p.restartDaemonIsland,
     daemonIslandState: p.daemonIslandState,
-    lightFace: p.lightFace, dropFace: p.dropFace, sealForLock: p.sealForLock, mountOrdinal: p.mountOrdinal, waits: p.waits, wornOrdinal: p.wornOrdinal, wornBeside: p.wornBeside, wornCarries: p.wornCarries, wearsInPlace: p.wearsInPlace, seatWorn: p.seatWorn, composedOrdinals: p.composedOrdinals, faceLife: p.faceLife, closeFaces: p.closeFaces, releaseFace: p.releaseFace, releaseFaces: p.releaseFaces, holdFace: p.holdFace, holdFaces: p.holdFaces, refusedLights: p.refusedLights, refusedCloses: p.refusedCloses, replayLight: p.replayLight, poolSettled: p.poolSettled, onMountClosed: p.onMountClosed, siblingFaceOf: p.siblingFaceOf, restartWiki: p.restartWiki, promoteActs: p.promoteActs,
+    lightFace: p.lightFace, dropFace: p.dropFace, sealForLock: p.sealForLock, mountOrdinal: p.mountOrdinal, waits: p.waits, wornOrdinal: p.wornOrdinal, faceKey: p.faceKey, wearsInPlace: p.wearsInPlace, seatWorn: p.seatWorn, composedOrdinals: p.composedOrdinals, faceLife: p.faceLife, closeFaces: p.closeFaces, releaseFace: p.releaseFace, releaseFaces: p.releaseFaces, holdFace: p.holdFace, holdFaces: p.holdFaces, refusedLights: p.refusedLights, refusedCloses: p.refusedCloses, replayLight: p.replayLight, poolSettled: p.poolSettled, onMountClosed: p.onMountClosed, siblingFaceOf: p.siblingFaceOf, restartWiki: p.restartWiki, promoteActs: p.promoteActs,
     wikiDocUrl:       result.wikiHandle?.url ?? null,
     catalogHandleUrl: p.catalogHandle.url,
     daemonDocUrl:     p.daemonDocUrl(),
