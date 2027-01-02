@@ -53,6 +53,7 @@ export interface ProjectorCore {
   readonly bagsHolding: ((tiddlerUri: string) => Promise<readonly string[]>) | undefined;
   readonly layerIndexOf: ((bagId: string) => number) | undefined;
   readonly viewHeads: LarDiskProjectorOptions["viewHeads"];
+  readonly beside: LarDiskProjectorOptions["beside"];
   readonly viewHolds: ((bagId: string, uri: string, heads: readonly string[]) => boolean) | undefined;
   readonly farSideClosed: ((bagId: string) => { readonly promise: Promise<void>; readonly cancel: () => void }) | undefined;
   readonly docHolds: ((bagId: string, heads: readonly string[]) => boolean) | undefined;

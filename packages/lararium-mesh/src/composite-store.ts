@@ -143,6 +143,25 @@ export class CompositeStore implements LarTiddlerStore {
     this.residency = residency;
   }
 
+  /** THE BAGS THAT STAND BESIDE THE VIEW: stores this island holds open and never shows. A read or a write that names the bag finds it
+   *  here; no title resolves from it. A layer of the same bag answers first. */
+  private readonly beside = new Map<string, LarTiddlerStore>();
+
+  /** Open a bag beside the view, or close it (`null`): a bag that left answers nobody from an old copy. */
+  standBeside(bagId: string, store: LarTiddlerStore | null): void {
+    if (store === null) this.beside.delete(bagId); else this.beside.set(bagId, store);
+  }
+
+  /** Whether this bag stands beside the view and in no layer of it. */
+  isBeside(bagId: string): boolean { return this.beside.has(bagId) && !this.hasBag(bagId); }
+
+  /** The bags beside the view that hold a live record of `title`. */
+  async besideHolding(title: string): Promise<string[]> {
+    const out: string[] = [];
+    for (const [bagId, store] of this.beside) { const record = this.hasBag(bagId) ? null : await store.get(title); if (record && !record.meta?.deleted) out.push(bagId); }
+    return out;
+  }
+
   hasBag(bagId: string): boolean {
     return this.layers.some((l) => l.bagId === bagId);
   }
@@ -468,6 +487,7 @@ export class CompositeStore implements LarTiddlerStore {
    *     write-then-sync, mounting nothing (action-handler resolveBagStores).
    *  b) a READ-ONLY layer for that bag IS mounted → shadow-up (copy-up): an edit seen through a
    *     read-only library lands in the default writable (Law 4 / overlayfs copy-up).
+   *     A bag standing beside the view (`standBeside`) takes the write into its own store.
    *  c) NO layer at all → an explicit write to an unmounted bag. Never guess a default — that is the
    *     confused-deputy / silent-misroute bug. Fail loud; the caller must reach the bag by access
    *     (registry) first (overlayfs EROFS / git pathspec-did-not-match).
@@ -477,6 +497,8 @@ export class CompositeStore implements LarTiddlerStore {
     if (bag) {
       const writableLayer = this.layers.find((l) => l.bagId === bag && l.writable);
       if (writableLayer) return writableLayer.store;
+      const beside = this.isBeside(bag) ? this.beside.get(bag) : undefined;
+      if (beside !== undefined) return beside;
       if (!this.layers.some((l) => l.bagId === bag)) {
         throw new Error(
           `CompositeStore.${verb}: explicit target bag "${bag}" has no layer — ` +
@@ -504,7 +526,8 @@ export class CompositeStore implements LarTiddlerStore {
    * record. A copy-up lands in the working layer and reads THAT layer's marker.
    */
   private _refuseRetired(store: LarTiddlerStore, puts: readonly LarTiddlerRecord[], verb: string, drops: readonly string[] = []): Promise<void> | undefined {
-    const layer = this.layers.find((l) => l.store === store);
+    const beside = [...this.beside].find(([, one]) => one === store);
+    const layer = this.layers.find((l) => l.store === store) ?? (beside && { bagId: beside[0] });
     if (!layer) return undefined;
     const ledger = effectLedgerPrefix(layer.bagId);
     const markerTitle = effectRecordUri(layer.bagId, RETIRED_EVENT_ID);
@@ -537,7 +560,7 @@ export class CompositeStore implements LarTiddlerStore {
     if (!options?.base) return options;
     if (!options.bag) throw new Error(`CompositeStore.${verb}: base requires a named bag`);
     const namedLayer = this.layers.find((layer) => layer.bagId === options.bag);
-    if (namedLayer?.store === target) return options;
+    if ((namedLayer?.store ?? this.beside.get(options.bag)) === target) return options;
     const { base: _base, ...copyUpOptions } = options;
     return copyUpOptions;
   }
@@ -634,7 +657,7 @@ export class CompositeStore implements LarTiddlerStore {
    *  null. Reads a specific bag's own Manifestation — the no-`reach` wiki-island
    *  residency READ path (a source bag MAY be a read-only library layer). */
   storeForBag(bagId: string): LarTiddlerStore | null {
-    return this.layers.find((l) => l.bagId === bagId)?.store ?? null;
+    return this.layers.find((l) => l.bagId === bagId)?.store ?? this.beside.get(bagId) ?? null;
   }
 
   /** The store of the bag's WRITABLE layer, or null — the no-`reach` wiki-island
@@ -643,7 +666,8 @@ export class CompositeStore implements LarTiddlerStore {
    *  up to the default writable — that is the misroute, distinct from a user
    *  edit's Law-4 copy-up which still rides put()'s case-(b)). */
   writableStoreForBag(bagId: string): LarTiddlerStore | null {
-    return this.layers.find((l) => l.bagId === bagId && l.writable)?.store ?? null;
+    const layer = this.layers.find((l) => l.bagId === bagId);
+    return layer === undefined ? this.beside.get(bagId) ?? null : layer.writable ? layer.store : this.layers.find((l) => l.bagId === bagId && l.writable)?.store ?? null;
   }
 
   /** BagId of the layer that receives unbagged writes — i.e. the last-

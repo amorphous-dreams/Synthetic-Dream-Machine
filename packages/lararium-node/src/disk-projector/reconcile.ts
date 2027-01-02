@@ -75,6 +75,12 @@ export async function carrierNow(core: ProjectorCore, rootUri: string): Promise<
   return drawn === null ? null : { owner: [...drawn.bags.values()].find(mirrored), origin, draw: async () => drawn.file };
 }
 
+/** A carrier as the bag beside the view holds it; null where it holds none. */
+export async function carrierBeside(core: ProjectorCore, bagId: string, rootUri: string): Promise<StandingCarrier | null> {
+  const record = await core.bagStore?.(bagId)?.get(rootUri);
+  return !record || record.meta?.deleted ? null : { owner: bagId, origin: bagId, draw: async () => await core.recordFileFn?.(bagId, rootUri) ?? null };
+}
+
 /** The bag whose live record answers `title`, off the stores; null where none does, a kāpae included. */
 export async function bagNow(core: ProjectorCore, title: string): Promise<string | null> {
   const found = await core.composition.resolve(title);
@@ -95,10 +101,12 @@ export function ownRecordMirrors(core: ProjectorCore): BagMirrorConfig[] {
 export async function shadowedOwnRecords(core: ProjectorCore, rootUri: string, winner: string | undefined, signal?: AbortSignal): Promise<string[]> {
   const mirrors = ownRecordMirrors(core);
   if (mirrors.length === 0) return [];
-  if ((await core.topRecordFn?.(rootUri))?.meta?.deleted) return [];
+  const hidden = (await core.topRecordFn?.(rootUri))?.meta?.deleted === true;
   const out: string[] = [];
   for (const mirror of mirrors) {
     if (signal?.aborted) return out;
+    // A deletion in the view says nothing of a bag beside it.
+    if (hidden && !core.beside?.(mirror.bagId)) continue;
     if (mirror.bagId === winner || out.includes(mirror.bagId)) continue;
     const store = core.bagStore!(mirror.bagId)!;
     const record = await store.get(rootUri);

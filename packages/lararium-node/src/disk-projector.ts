@@ -173,6 +173,7 @@ export class LarDiskProjector {
   protected readonly layerIndexOf: ProjectorCore["layerIndexOf"];
   protected readonly viewHolds: ProjectorCore["viewHolds"];
   protected readonly viewHeads: ProjectorCore["viewHeads"];
+  protected readonly beside: ProjectorCore["beside"];
   protected readonly farSideClosed: ProjectorCore["farSideClosed"];
   protected readonly docHolds: ProjectorCore["docHolds"];
   protected readonly replicaHeads: ProjectorCore["replicaHeads"];
@@ -252,6 +253,7 @@ export class LarDiskProjector {
     this.layerIndexOf = opts.layerIndexOf;
     this.viewHolds = opts.viewHolds;
     this.viewHeads = opts.viewHeads;
+    this.beside = opts.beside;
     this.farSideClosed = opts.farSideClosed;
     this.docHolds = opts.docHolds;
     this.replicaHeads = opts.replicaHeads;
@@ -277,6 +279,14 @@ export class LarDiskProjector {
     for (const entry of this.journal?.since() ?? []) {
       if (entry.kind === "bag-projected" && "bagId" in entry.data) this.projectedBags.add(entry.data.bagId);
     }
+  }
+
+  /** A bag opened while this projector runs takes its folder, and its records get the look a start gives; the answer takes the folder back. */
+  join(mirror: ProjectorCore["mirrors"][number]): () => void {
+    const mirrors = this.mirrors as ProjectorCore["mirrors"][number][];
+    mirrors.push(mirror);
+    this.hearBags();
+    return () => { const at = mirrors.indexOf(mirror); if (at >= 0) mirrors.splice(at, 1); };
   }
 
   /** Subscribe to TW5 wiki change events and begin projecting (`start.ts`). Returns an async unsubscribe that completes the running reconcile. */

@@ -197,7 +197,7 @@ export async function buildWikiMountSpec(
   // The lit face's own catalog rides beside the floor's (sealed-store#/owed, U1): the face this vessel stands lit over its
   // floor catalog, none at the floor. The herm names none either: it serves every face alike, so no face's turn moves its spec.
   const named = hat?.named ?? null, wikiUrl = named?.wikiUrl ?? inputs.wikiUrl;
-  const faceCatalogUrl = named?.catalogUrl ?? (isHermWiki(wikiSlug) ? null : litFaceCatalogOf(inputs.catalogUrl));
+  const faceCatalogUrl = named?.catalogUrl ?? hat?.catalogUrl ?? (isHermWiki(wikiSlug) ? null : litFaceCatalogOf(inputs.catalogUrl));
   const grants: IslandGrants = {
     islandUrl:  inputs.islandUrl,
     catalogUrl: inputs.catalogUrl,

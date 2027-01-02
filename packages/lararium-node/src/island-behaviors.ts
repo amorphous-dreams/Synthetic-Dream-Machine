@@ -38,6 +38,7 @@ import { checkoutTracking } from "./checkout-carriers.js";
 import { readBackTempCarriers, TempLayerHousekeeper } from "./temp-layer.js";
 import { daemonBagsDir, loadLaresConfig, tempProjectionConsented } from "./lares-config.js";
 import { SHORE_VERB, answerShore } from "./shore-verb.js";
+import { madeBagOpens, standMadeBags } from "./made-bags.js";
 import { layersBeneathOf, removeInOwnLayer, guardedRemoveInOwnLayer } from "./shore-remove-door.js";
 import { bagProjectedEvent } from "./journal-append-gate.js";
 
@@ -71,6 +72,7 @@ export function claimShoreVerb(
   const args = msg.args ?? {};
   const run = async (): Promise<Record<string, unknown>> => mounted === null
     ? { ok: false, refusal: "no-disk-shore", why: "this island mounts no disk projection" }
+    : args["op"] === "bag-opens" ? { ok: true, stands: await madeBagOpens(String(args["bag"] ?? ""), String(args["word"] ?? "")) }
     : answerShore(mounted, args, msg.asker);
   const answer = requestId ? inCallScope(requestId, run) : run();
   void answer.then(
@@ -225,14 +227,17 @@ export function mountDiskProjection(
   // working edit shadowing its canon copy keeps BOTH files; the canon mirror
   // (bags/slug) never loses its file just because the carrier surfaced in a
   // working layer above it (the boot-seed-deletion cure).
-  bagsHolding: (uri) => ctx.composite.listBagsHolding(uri),
+  bagsHolding: async (uri) => [...await ctx.composite.listBagsHolding(uri), ...await ctx.composite.besideHolding(uri)],
   // Where a bag stands in this island's composition: the settle word tells a carrier a higher bag shadows from one
   // whose records have not reached the view yet.
-  layerIndexOf: (bagId) => ctx.composite.layerIndexOf(bagId),
+  // A bag beside the view stands beneath every layer: `0` names it, and the view's own layers count from `1`.
+  layerIndexOf: (bagId) => { const at = ctx.composite.layerIndexOf(bagId); return at >= 0 ? at + 1 : ctx.composite.isBeside(bagId) ? 0 : -1; },
+  beside: (bagId) => ctx.composite.isBeside(bagId),
   // THE SETTLE WORD FOLLOWS HEADS: the wiki has landed a bag's document up to the heads a gesture named
   // (`wikiLandedCovers`).
-  viewHolds: (bagId, _uri, heads) => wikiLandedCovers(ctx.tw5, bagId, heads),
-  viewHeads: (bagId) => wikiLandedHeads(ctx.tw5, bagId),
+  // No wiki lands a bag beside the view, so its own document answers.
+  viewHolds: (bagId, _uri, heads) => ctx.composite.isBeside(bagId) ? ctx.composite.storeForBag(bagId)?.holdsHeads?.(heads) === true : wikiLandedCovers(ctx.tw5, bagId, heads),
+  viewHeads: (bagId) => ctx.composite.isBeside(bagId) ? (ctx.composite.storeForBag(bagId) as { headsNow?: () => readonly string[] | null } | null)?.headsNow?.() ?? null : wikiLandedHeads(ctx.tw5, bagId),
   docHolds: (bagId, heads) => ctx.composite.storeForBag(bagId)?.holdsHeads?.(heads) === true,
   // A FLUSH WAITS FOR THE HEADS EVERY WRITING ISLAND HELD (`headsArrived`): this island names what its replica holds, every
   // document its Repo holds ready, hears each change a document takes, and reads its own pipeline settle.
@@ -305,6 +310,14 @@ export function mountDiskProjection(
   } : {}),
   });
   const stop = projector.start(ctx.tw5);
+  // EACH BAG A FACE MADE KEEPS A FOLDER (`made-bags`): the face's own daemon island holds it beside its view, the one hand that fills it.
+  const granted = ctx.diskMirrors as { bagId: string; mirrorRoot: string; scope: string }[] | undefined;
+  const madeBags = standMadeBags(ctx, allDefs, (bagId, mirrorRoot) => {
+    const grant = { bagId, mirrorRoot, scope: "made-bag" }, mirror = namedBagMirror(bagId, grant.scope, mirrorRoot);
+    mirrors.push(mirror); granted?.push(grant);
+    const leave = projector.join(mirror);
+    return () => { leave(); mirrors.splice(mirrors.indexOf(mirror), 1); granted?.splice(granted.indexOf(grant), 1); };
+  });
   // A LAYER THAT JOINS THE STANDING WIKI reaches its mirror as one laid at the mount does.
   const standAgain = ctx.standAgain;
   if (standAgain) ctx.standAgain = async (widened) => {
@@ -337,6 +350,7 @@ export function mountDiskProjection(
   });
   if (housekeepers.length > 0) void projector.idle().then(() => { for (const h of housekeepers) h.start(); });
   return async () => {
+    await madeBags?.close();
     for (const h of housekeepers) await h.stop();
     if (mountedProjector === projector) mountedProjector = null;
     wikiSeatsFileReader(ctx.tw5, null);

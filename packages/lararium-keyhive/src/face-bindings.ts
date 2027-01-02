@@ -608,7 +608,7 @@ export function faceBindings(ports: FaceBindingPorts) {
       // meet a layer. A face its circle has not seated here begins none.
       const stands = () => hatLayersOf({
         face, docs: makeLitFaceDocs(litDaemonDocs(ctx)),
-        ...(lit.diskMirrors ? { diskMirrors: lit.diskMirrors } : {}), hearth: hat,
+        ...(lit.diskMirrors ? { diskMirrors: lit.diskMirrors } : {}), hearth: hat, catalogUrl: litFaceOf(ctx, lit.handleIndex!).catalogUrl,
       });
       const stood = await stands();
       const pours = !seats && stood.workingUrl === null && lit.beginsHere === true;

@@ -14,7 +14,8 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { refuseTw5DocsReserved } from "@lararium/mesh/tw5-docs-name";
 import { refuseCatalogReserved } from "./catalog-wiki.js";
 import { tiddlerText } from "@lararium/mesh/base-doc";
-import { recipeUri, wikiUri } from "@lararium/mesh/lar-uris";
+import { bagUri, recipeUri, wikiUri } from "@lararium/mesh/lar-uris";
+import { spellsId } from "@lararium/mesh/place-book";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { landRecords, storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
 import { carriedFromMaking, recipeRecordFields, SYSTEM_BAGS, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -51,6 +52,8 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
     const standsIn = book && realm && made && "id" in made ? await standWhereUnsaid(book, made.id, realm, stringArg(args, "move") !== "") : null;
     // A folder's mark asks by the id it holds, and hands over the word the folder wears: what a wiki carries comes of that word.
     const called = stringArg(args, "word") || word;
+    // THE POUR NAMES THE BAGS THIS WIKI READ before a founding, bottom first, so the recipe carries them from its first write.
+    const reads = Array.isArray(args["reads"]) ? args["reads"].filter((id): id is string => typeof id === "string" && spellsId(id)).map(bagUri).reverse() : [];
 
     // ONE NAME, ONE URI: the nameless stack carries the wiki's name (`wikis/{slug}`), and the canon bag (`bags/{slug}`) stands as one
     // capability in it. The catalog entry and the cap rest on the canon bag; the answer names the stack and the canon bag apart.
@@ -119,7 +122,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
       await landRecords(catalogHandle, {
         ...(canonEntry !== null ? { [canonBag]: storedRecord(canonEntry) } : {}),
         ...(next?.after ? retiredCanonEntry(catalogHandle.doc(), canonBag, next.after, wikiHandle.url, "lares-cli:wiki-init") : {}),
-        ...(existingRecipeRec ? {} : { [recipeTitle]: storedLarRecord(recipeTitle, { ...recipeRecordFields({ wikiSlug: slug, ...carriedFromMaking(called) }), "updated-at": updatedAt }, "lares-cli:wiki-init") }),
+        ...(existingRecipeRec ? {} : { [recipeTitle]: storedLarRecord(recipeTitle, { ...recipeRecordFields({ wikiSlug: slug, ...carriedFromMaking(called), ...(reads.length > 0 ? { libraryBags: reads } : {}) }), "updated-at": updatedAt }, "lares-cli:wiki-init") }),
       });
     }
 

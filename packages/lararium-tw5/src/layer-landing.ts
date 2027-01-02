@@ -148,7 +148,7 @@ export function heldWave(store: LarTiddlerStore, lands: (change: Pick<LayerChang
   };
 }
 
-/** True where a write of `store`'s layer may enter the wiki: a shore stands, and this wiki's own stack mounts that very store to write. */
+/** True where a write of `store`'s layer may enter the wiki: a shore stands, and this wiki's own stack mounts that very store to write. A bag beside the view never enters. */
 export function layerEntersWiki(tw5: object, composite: CompositeStore, bag: string, store: LarTiddlerStore): boolean {
-  return wikiHasShore(tw5) && composite.writableStoreForBag(bag) === store;
+  return wikiHasShore(tw5) && !composite.isBeside(bag) && composite.writableStoreForBag(bag) === store;
 }
