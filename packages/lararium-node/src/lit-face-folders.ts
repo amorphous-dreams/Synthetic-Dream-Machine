@@ -59,7 +59,7 @@ export interface FaceFoldersOptions {
   readonly unmade: Set<string>;
   /** The share file moved under a folder's new id. */
   readonly sharesMoved: () => Promise<void>;
-  /** A wiki begun afresh where one of its name ended takes none of the old one's agreements. */
+  /** A wiki begun under a name another one left starts with no agreement of that one's. */
   readonly bornClean: (id: string, dir: string) => Promise<void>;
   /** What the closing flush settled, for each commit seam. */
   readonly settled: () => readonly SettledMark[];
@@ -154,7 +154,6 @@ export function standFaceFolders(o: FaceFoldersOptions): FaceFolders {
   const bagLeaves = bagLeavesOf(houseRoot);
   const sourcedSlugs = o.sourced;
   const named: LeafPour[] = [];
-  const placement = realmPlacement(houseRoot);
   // A realm bag leaf with no wiki leaf beside it declares its wiki too: its realm takes it as it takes a wiki leaf.
   const bagOnly = bagLeaves.filter((b) => b.malformed !== true && !leaves.some((l) => l.slug === b.slug));
   /** A realm leaf no label holds takes its place in the realm whose folder holds it; a name that names no wiki gets said. */
@@ -356,12 +355,12 @@ export function standFaceFolders(o: FaceFoldersOptions): FaceFolders {
         const elsewhere = sourcedSlugs.has(leaf.slug) ? "its working layer rests beside its canon source in the checkout"
           : isPrivateProjectionSlug(leaf.slug) ? "that slug holds one face's memory, which rests in the face's own root"
           : slugsCovered.has(runsAs(leaf)) ? `its working layer rests at ${leafOf(folders.find((f) => f.slug === runsAs(leaf))!.dir)}, so a second folder would split it`
-          : leaf.owner === "realm" ? `the realm ${placement.petNameOf(leaf.slug) ?? "(none)"} holds that slug, not ${leaf.pet}` : null;
+          : leaf.owner === "realm" && realmPlacement(houseRoot).petNameOf(leaf.slug) !== leaf.pet ? `the realm ${realmPlacement(houseRoot).petNameOf(leaf.slug) ?? "(none)"} holds that slug, not ${leaf.pet}` : null;
         if (elsewhere !== null) { named.push({ leaf: at, slug: leaf.slug, failed: `no road pours it: ${elsewhere}` }); console.warn(`[workspaces] ${at}: no road pours it: ${elsewhere}`); continue; }
         const outside = outsideOf(leaf);
         if (outside !== null) { named.push(outside); console.log(`[workspaces] ${at}: ${outside.outside}`); continue; }
         const runs = runsAs(leaf), canon = canonPoured.get(runs);
-        pouring.push({ leaf: at, slug: runs, watch: armWorkspace(runs, leaf.dir, at, pool, canon !== undefined ? { behind: canon } : {}) });
+        pouring.push({ leaf: at, slug: runs, watch: armWorkspace(runs, leaf.dir, at, leaf.owner === "realm" ? join(houseRoot, REALMS_PROJECTION_DIR, leaf.pet) : pool, canon !== undefined ? { behind: canon } : {}) });
       }
       const watched = new Set([...folders.map((f) => resolvePath(f.dir)), ...leaves.map((l) => l.dir)].filter((dir) => !o.unmade.has(dir)));
       folderLaid = (): void => {

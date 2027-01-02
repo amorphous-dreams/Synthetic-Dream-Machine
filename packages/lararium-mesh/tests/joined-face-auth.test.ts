@@ -91,10 +91,10 @@ describe("joined face authentication", () => {
 });
 
 describe("a face the lit set serves after the composition stood", () => {
-  test("RED: every served face neither mounted nor lit stands unlit, in ordinal order, so the composition lights it before a session on it reads; CONTROL: the mount and the lit faces need nothing, and no mount lights nothing", () => {
+  test("RED: every served face neither mounted nor lit stands unlit, in ordinal order, so the composition lights it before a session on it reads; CONTROL: the lit faces need nothing", () => {
     expect(unlitServedFaces([2, 0, 1], 0, new Set([2]))).toEqual([1]);
     expect(unlitServedFaces([0, 2], 0, new Set([2]))).toEqual([]);
-    expect(unlitServedFaces([0, 1, 2], null, new Set())).toEqual([]);
+    expect(unlitServedFaces([0, 1, 2], null, new Set())).toEqual([0, 1, 2]);
   });
 });
 

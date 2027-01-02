@@ -47,7 +47,7 @@
 import { faceWho } from "@lararium/mesh/face-who";
 import type { FaceFoundingKeys } from "@lararium/mesh/face-card";
 import { faceTurn } from "./face-turn.js";
-import { pourReturnsTo, wearMarked } from "./pour-mount.js";
+import { wearMarked } from "./pour-mount.js";
 import type { PourOutcome } from "./founding-pour.js";
 export { faceTurn } from "./face-turn.js";
 import { CARD_ACTS, NAME_SIGNING_ACTS } from "@lararium/mesh/hand-refusal";
@@ -114,7 +114,7 @@ export type CustodyAnswer =
   /** The node key opened and a face did not (`face-refused`), or the vessel holds several faces and none was named (`face-not-named`): nothing stays open. */
   | { readonly op: "unlock"; readonly reading: "face-refused" | "face-not-named"; readonly standing: string; readonly face?: number; readonly faceReading?: string; readonly faces?: readonly unknown[]; readonly faceReadings?: ReadonlyArray<{ readonly face: number; readonly reading: string }> }
   /** A wear that stood: the face it wears, or (`switchRefused`) the face it named, why, and the face worn again. */
-  | ({ readonly op: "wear"; readonly face: number; readonly held: boolean; readonly already?: true; readonly seated?: number; readonly switchRefused?: string; readonly wornAgain?: number; readonly shore?: ShoreFlushReading } & Partial<CustodyStanding>)
+  | ({ readonly op: "wear"; readonly face: number; readonly held: boolean; readonly already?: true; readonly switchRefused?: string; readonly wornAgain?: number; readonly shore?: ShoreFlushReading } & Partial<CustodyStanding>)
   /** `waits` names, this once, the words the disk refused, which wait here sealed (`hive-waits`). */
   | ({ readonly op: "lock"; readonly locked: true; readonly was: "unlocked" | "locked"; readonly face?: number; readonly waits?: string } & Partial<CustodyStanding>)
   | { readonly op: "custody"; readonly pulama?: { readonly session: boolean; readonly waits: string | null }; readonly unlocked: boolean; readonly slot: string | null; readonly attemptsLeft: number; readonly attempts?: { readonly heldBy: "pulama" | "vessel"; readonly read: boolean }; readonly standing: string; readonly wikiAwaits: string | null; readonly testScratch: boolean; readonly composing: boolean; readonly facesOpen?: number }
@@ -181,10 +181,6 @@ export interface CustodyFrameDeps {
   readonly wear?: (ward?: WardCredential) => Promise<CustodyStanding>;
   /** Whether a wear of this face moves the pointer alone, so no shore closes and no flush leads it. Absent: every wear turns the seat. */
   readonly wearsInPlace?: (ordinal: number) => Promise<boolean>;
-  /** Bring the seat to the worn face: a pour lays the folders the seated face watches. */
-  readonly seatWorn?: () => Promise<void>;
-  /** The face still at the seat while another stands worn beside it; null where the worn face sits there. */
-  readonly seatedBeside?: () => number | null;
   /** Light a face; the answer (`lit` or `refused`) rides back where the live composition gives it. */
   readonly lightFace?: (ordinal: number) => Promise<"lit" | "refused" | void>;
   /** Close a face through its actor, holding it dark (no relight) until `releaseFace`; answers at CLOSED. */
@@ -749,13 +745,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       // The settled answer carries the pour's own outcome (`pour`, leaf by leaf), so a pour that failed or refused never reads as
       // success off a watch that armed.
       act = async () => {
-        const poured = pourReturnsTo() !== null;
         const worn = await wearMarked(face as number, frame["returns"] as number | undefined, () => wear(face as number, frame["yes"] === true));
-        // A POUR LANDS UNDER THE SEAT: it lays the worn face's named wikis, and the wear that ends the pours seats the face it returns to.
-        if ((frame["settle"] === true || poured) && (worn as { status?: unknown }).status !== "error") await deps.seatWorn?.();
-        // THE ANSWER NAMES THE FACE STILL AT THE SEAT, so a household landing that follows the wear rides that seat and moves none.
-        const seated = (worn as { status?: unknown }).status !== "error" ? deps.seatedBeside?.() ?? null : null;
-        if (seated !== null) return { ...worn, seated } as CustodyAnswer;
         if (frame["settle"] !== true || (worn as { switchRefused?: unknown }).switchRefused !== undefined) return worn;
         const pour = await deps.poolSettled?.();
         return (pour ? { ...worn, pour } : worn) as CustodyAnswer;

@@ -65,7 +65,7 @@ describe("RED the stand-by sets no vessel-wide face; the composition names its d
     expect(await daemonMountOrdinal()).toBe(0);
   });
 
-  test("with the steward's face lit but dark, the daemon mount reads the lowest face served; a mount the unlock named that stands unserved keeps the floor", async () => {
+  test("with the steward's face lit but dark, the daemon mount reads the lowest face served; a named face that stands unserved gives its place to no other", async () => {
     await standThree([0, 2], [0]);
     await seated!.unlock([]);
     expect(await unlockedFaceOrdinals()).toEqual([2]);
@@ -73,7 +73,7 @@ describe("RED the stand-by sets no vessel-wide face; the composition names its d
     expect(await daemonMountOrdinal()).toBe(2);
     expect(sovereignStands()).toBe(true);
     setMountedFace(1);
-    expect(sovereignStands()).toBe(false);
+    expect(sovereignStands(), "the face still served stands open beside it").toBe(true);
     expect(await daemonMountOrdinal()).toBeUndefined();
   });
 });

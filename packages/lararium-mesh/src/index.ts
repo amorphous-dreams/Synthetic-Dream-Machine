@@ -223,7 +223,6 @@ export * from "./face-turn.js";
 export * from "./lit-hat.js";
 export * from "./hat-readers.js";
 export * from "./hat-approvals.js";
-export * from "./hat-turn.js";
 export * from "./cross-face-reach.js";
 export * from "./chore-ask.js";
 export * from "./lar-event-bus.js";

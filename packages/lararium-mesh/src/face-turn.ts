@@ -46,7 +46,7 @@ export interface FaceTurnPorts<S, M> {
   /** Tell the pūlama the worn face; absent with no pūlama. */
   readonly tellWorn?: (face: number) => Promise<unknown>;
   readonly mount: FaceTurnMount<M>;
-  /** Stand the vessel under the mount as it reads now: a node turns its worn hat in place (`hat-turn`), a vessel without that road composes again. */
+  /** Stand the vessel under the mount as it reads now: a node moves its pointer, a vessel without that road composes again. */
   readonly recompose: () => Promise<FaceTurnStanding>;
   /** Flush every shore while the face the wear leaves still stands mounted; absent, or undefined where no shore stands or none closes for `face`. */
   readonly shoreFlush?: (face: number) => Promise<FaceTurnShoreRead<S> | undefined>;

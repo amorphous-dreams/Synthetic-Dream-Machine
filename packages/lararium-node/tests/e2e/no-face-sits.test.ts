@@ -63,9 +63,9 @@ describe("the herm stands, each face runs in its own place, and no act takes one
     sock.on("data", (chunk: string) => { buf += chunk; const nl = buf.indexOf("\n"); if (nl !== -1) { sock.end(); resolve(buf.slice(0, nl)); } });
     sock.on("error", reject);
   });
-  /** The one file under the faces' folders whose words hold `words`, once the house wrote it. */
+  /** The one file under the house's folders whose words hold `words`, once the house wrote it. */
   const fileOf = async (words: string): Promise<string> => {
-    const holding = (): string[] => ["faces", "realms"].flatMap((top) => {
+    const holding = (): string[] => ["faces", "realms", "workspaces"].flatMap((top) => {
       try { return readdirSync(join(ROOT, top), { recursive: true, encoding: "utf8" }).map((rel) => join(ROOT, top, rel)); } catch { return []; }
     }).filter((file) => { try { return !file.includes("/.git/") && readFileSync(file, "utf8").includes(words); } catch { return false; } });
     await expect.poll(holding, { timeout: 60_000 }).toHaveLength(1);
@@ -90,9 +90,12 @@ describe("the herm stands, each face runs in its own place, and no act takes one
       await foundSeedCharter({ name: "two hats", readBack: async () => {} });
       for (const [handleIndex, petname] of [[0, "one"], [1, "two"]] as const) await direct(runFoundTheFace)({ storageDir: STORAGE, genesisDir: GENESIS, handleIndex, petname });
       // The second face never wore here, and a wiki of its own waits on disk for the first time it does.
-      const waits = join(ROOT, "realms", "orchard", "wikis", "orchard", "ha.ka.ba", "memory");
-      mkdirSync(waits, { recursive: true });
-      writeFileSync(join(waits, "a-tree.tid"), "title: lar:///ha.ka.ba/memory/a-tree\ntype: text/vnd.tiddlywiki\n\na tree waits on disk\n");
+      // Beside it stands a realm's wiki nobody founded, which the face worn first takes.
+      for (const [at, words] of [[["faces", "two", "wikis", "orchard"], "a tree waits on disk"], [["realms", "commons", "wikis", "commons"], "a well waits on disk"]] as const) {
+        const waits = join(ROOT, ...at, "ha.ka.ba", "memory");
+        mkdirSync(waits, { recursive: true });
+        writeFileSync(join(waits, "waits.tid"), `title: lar:///ha.ka.ba/memory/waits\ntype: text/vnd.tiddlywiki\n\n${words}\n`);
+      }
       // One wiki of the second face works in a folder the operator named.
       mkdirSync(join(ROOT, "workspaces", "workbench"), { recursive: true });
       mkdirSync(join(ROOT, "config"), { recursive: true });
@@ -129,12 +132,18 @@ describe("the herm stands, each face runs in its own place, and no act takes one
 
   test("N1 RED: a face's first wear founds the wikis its folders declare, and nothing that stood closes", async () => {
     await reads();
+    await expect.poll(() => reads("lar://commons/ha.ka.ba/memory/waits"), { timeout: 60_000, interval: 500 }).toContain("a well waits on disk");
+    expect(await reads("lar://orchard/ha.ka.ba/memory/waits"), "another face's own wiki").not.toContain("a tree waits");
     const before = islands();
     expect(before.size, "CONTROL: the place and the worn face each run a thread").toBeGreaterThanOrEqual(2);
     await wear(1);
     await reads();
     expect(closedSince(before), "islands that closed").toEqual([]);
-    await expect.poll(() => reads("lar://orchard/ha.ka.ba/memory/a-tree"), { timeout: 60_000, interval: 500 }).toContain("a tree waits on disk");
+    await expect.poll(() => reads("lar://orchard/ha.ka.ba/memory/waits"), { timeout: 60_000, interval: 500 }).toContain("a tree waits on disk");
+    expect(await reads("lar://commons/ha.ka.ba/memory/waits"), "the first face founded it").not.toContain("a well waits");
+    const poured = (await vessel.poolSettled()).leaves;
+    expect(poured.map((l) => l.leaf), "CONTROL: both folders answer").toEqual(expect.arrayContaining(["realms/commons/wikis/commons", "faces/two/wikis/orchard"]));
+    expect(poured.filter((l) => l.failed !== undefined), "no face's pour calls another's folder a failure").toEqual([]);
   });
 
   test("N2 RED: acts of every kind run as the worn face, and nothing closes under them", async () => {
