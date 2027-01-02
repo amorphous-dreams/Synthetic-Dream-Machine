@@ -81,6 +81,14 @@ describe.skipIf(wikiSkip)(`the field forms derive from the booted engine's field
     }
   });
 
+  test("RED: a date before the year 1000 writes four year digits as the engine's does, so it reads back as the year it names", () => {
+    for (const created of ["00000101000000000", "00450607080910011", "-00450607080910011", "09991231235959999"]) {
+      const ours = fieldString("created", moduleParse("created", created));
+      expect(ours, created).toBe(new $tw.Tiddler({ title: "A", created }).getFieldString("created"));
+      expect(ours, created).toBe(created);
+    }
+  });
+
   test("RED: a door's Date and an island's TW5 string, rested in the store, wave into the VM as one valid Date", async () => {
     const handle = await openRepo({ backend: new MemoryBackend() }).create<LarDoc>(emptyLarDoc());
     const store = new AutomergeDocStore(handle, "working");
