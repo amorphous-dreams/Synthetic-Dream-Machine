@@ -3,7 +3,7 @@
  * Ben's folder holds the sole copy of his words, so whoever asks for them, by address or to land a share he gave, must meet that folder
  * poured: an empty answer, or a blank page written over his, would lose them.
  */
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ShareEntry, ShareFace } from "@lararium/mesh/share-config";
@@ -54,6 +54,12 @@ test("Ana alone gets worn: a share Ben gave lands, she reads his page by its add
 
   expect(await two.call({ title: HIS }), "her own wiki never holds his page").not.toContain("beans by the east wall");
   expect(await two.call({ title: `ben:${HIS}` }), "the first ask reads his folder's words").toContain("beans by the east wall");
+  // Somebody edits his page on disk, and the next ask meets the edit.
+  const page = readdirSync(join(two.root, "faces", "ben"), { recursive: true, encoding: "utf8" }).filter((rel) => !rel.includes(".git/")).map((rel) => join(two.root, "faces", "ben", rel))
+    .filter((at) => statSync(at).isFile() && readFileSync(at, "utf8").includes("beans by the east wall"));
+  expect(page, "his page rests in one file").toHaveLength(1);
+  writeFileSync(page[0]!, readFileSync(page[0]!, "utf8").replace("east wall", "east wall and the gate"));
+  await vi.waitFor(async () => expect(await two.call({ title: `ben:${HIS}` }), "an edit on his disk reaches her next ask").toContain("east wall and the gate"), { timeout: 30_000, interval: 250 });
   expect(await two.call({ title: `ben:${LEFT}`, text: "the beans want water" }, "put")).toMatch(/"status":"(done|landed)"/);
   await two.vessel.poolSettled();
   expect(await two.call({ title: `ben:${LEFT}` })).toContain("the beans want water");

@@ -6207,8 +6207,9 @@ async function prepareNodeBootOn(
     if (keyId === undefined) return false;
     const wikiId = hatWikiId(keyId);
     const awake = await wikiActivation.ensureActive(wikiId);
-    // A HAT NO WEAR EVER SEATED HOLDS NO WORKING LAYER HERE, so its words have nowhere to rest: its first wear takes the seat, which makes one.
-    return awake.ok && besideKey(ordinal) !== null && !!vmManager.keptSpec(wikiId)?.grants.workingUrl;
+    // A HAT NO WEAR EVER SEATED takes the seat at its first wear: the seat founds the wikis its folders declare.
+    const spec = vmManager.keptSpec(wikiId);
+    return awake.ok && besideKey(ordinal) !== null && !!spec?.grants.workingUrl && spec.hat?.unseated !== true;
   };
   const pointTo = (ordinal: number): void => {
     const left = wornBesideAt;
