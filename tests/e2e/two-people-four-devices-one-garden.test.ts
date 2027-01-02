@@ -6,6 +6,7 @@
  *
  *   CONTROL  Ana's own tablet reads the garden she made on the desk
  *   RED      Ben's tablet reads the garden, though the share landed on the desk alone
+ *   RED      Ana shares a meadow before its first word, and Ben writes that word at his own tablet
  *   RED      a page written at each of the four seats reads at all four
  *   RED      the diary reads at Ana's two seats and at neither of Ben's
  *
@@ -69,6 +70,18 @@ describe.skipIf(!stagedTarget)("two people, four devices, one garden", () => {
     await did(desk, "wiki", "share", "garden", "write=ben", `handle=${GARDEN}`);
     await did(desk, "wiki", "share", "diary", "write=");
     for (const seat of [SEATS[1], SEATS[3]]) expect(await meets(seat, "a-garden-for-two", "Seed", "ana plants in the garden"), seat[0]).toBe(true);
+  });
+
+  test("RED: Ana shares a meadow nobody wrote in, and Ben writes its first word at his own tablet", async () => {
+    await did(desk, "wear", "0");
+    await did(desk, "put", "title=meadow:lar:///", "create=true");
+    await did(desk, "wiki", "share", "meadow", "write=ben", "handle=a meadow for two");
+    // A guest begins no layer of its maker's, so his tablet waits for hers; no seat opens the wiki on the way.
+    const deadline = performance.now() + MEET_MS, first = ["put", "title=lar://a-meadow-for-two/#First", "text=ben sows clover", "create=true"];
+    let sown = await bens.cli(first);
+    while (sown.code !== 0 && performance.now() < deadline) { await new Promise((resolve) => setTimeout(resolve, 1000)); sown = await bens.cli(first); }
+    expect(sown.code, `his tablet writes the first word: ${said(sown).slice(-600)}`).toBe(0);
+    for (const seat of [SEATS[0], SEATS[2]]) expect(await meets(seat, "meadow", "First", "ben sows clover"), `${seat[0]} reads it`).toBe(true);
   });
 
   test("RED: a page written at each seat reads at all four", async () => {
