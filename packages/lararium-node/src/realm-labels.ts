@@ -37,7 +37,8 @@ import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { HERM_WIKI_SLUG, isHermWiki, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { DAEMON_SHELF_SLUG, FACE_ROOT_SHELVES, FACE_UNNAMED_SHELVES, faceSegmentRefusal, isPrivateProjectionSlug, LABEL_SHELF_CLASS, realmRoot, REALM_PLANES, REALMS_PROJECTION_DIR } from "./bag-paths.js";
-import { readFaceLabel, readFaceLabelsHere } from "./face-labels.js";
+import { FORMER_FACE, type FaceLabelInput } from "@lararium/mesh/face-label";
+import { readFaceLabel, readFaceLabelsHere, writeFaceLabel } from "./face-labels.js";
 import { folderWordOf, marksHere, type FolderFace } from "./folder-marks.js";
 import { commitRealmMove, retagRealmAuthor } from "./pool-tree.js";
 import { carryFolder, type SyncedTree } from "./synced-tree.js";
@@ -283,9 +284,10 @@ export const wikiOwnerOf = (projections: string, slug: string): string | undefin
   return owner === undefined ? undefined : readFaceLabel(owner, projections)?.petname ?? owner;
 };
 
-/** The relation of the face a caller names by its pet name or its folder: the card it wears, or the last one labelled so here. */
+/** The relation of the face a caller names by its pet name or its folder. A face that stands here answers before one of that name an earlier founding left. */
 const relationOf = (projections: string, face: FolderFace): string | undefined => face.relation
-  ?? readFaceLabelsHere(projections).filter(({ petname }) => petname === face.petname || petname.normalize("NFC") === face.folder.normalize("NFC")).at(-1)?.relation;
+  ?? readFaceLabelsHere(projections).filter(({ petname }) => petname === face.petname || petname.normalize("NFC") === face.folder.normalize("NFC"))
+    .sort((a, b) => a.handleIndex - b.handleIndex).at(-1)?.relation;
 
 /**
  * THE FACE THAT FOUNDED A WIKI, written on the realm label that holds it (one minted now where none does). A wiki the place holds
@@ -306,6 +308,21 @@ export function markWikiFounded(projections: string, slug: string, face: FolderF
 export function unmarkWikiFounder(projections: string, slug: string, folder: string): void {
   if (wikiOwnerOf(projections, slug)?.normalize("NFC") !== folder) return;
   for (const label of readRealmLabels(projections)) if (label.realms.some((r) => r.slug === slug)) writeRealmLabel(projections, { ...label, realms: label.realms.map((r) => r.slug === slug ? realmEntry(slug) : r) });
+}
+
+/**
+ * A FACE TAKES ITS NAME HERE. A key an earlier founding left under another name may now stand in another person's hands (a card hands its first
+ * place to whoever comes first), so each wiki that key founded keeps the name it was founded under and waits for its person: nobody reads a
+ * page by standing where its writer stood. A face that turns its own name while it stands carries its wikis along.
+ */
+export function nameFaceHere(face: FaceLabelInput, projections: string): boolean {
+  const { relation, petname } = face, left = relation ? readFaceLabel(relation, projections) : null;
+  if (left !== null && petname && left.handleIndex === FORMER_FACE && fold(left.petname) !== fold(petname)) {
+    for (const label of readRealmLabels(projections)) if (label.realms.some((r) => r.owner === relation)) {
+      writeRealmLabel(projections, { ...label, realms: label.realms.map((r) => r.owner === relation ? realmEntry(r.slug, left.petname) : r) });
+    }
+  }
+  return writeFaceLabel(face, projections);
 }
 
 /** What one move did: the label the wiki now rests in, the realm it left (null where it rested in none, or already here), whether

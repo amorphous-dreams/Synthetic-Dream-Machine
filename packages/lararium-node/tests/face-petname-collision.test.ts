@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { afterEach, expect, test } from "vitest";
-import { markWikiFounded, wikiOwnerOf } from "../src/realm-labels.js";
+import { markWikiFounded, nameFaceHere, readRealmLabels, wikiOwnerOf } from "../src/realm-labels.js";
 import { faceSiteOf, labelledFaceName, petnameCollisionWhy, petnameWornElsewhere, readFaceLabel, retireFaceLabels, writeFaceLabel } from "../src/face-labels.js";
 
 const dirs: string[] = [];
@@ -54,4 +54,27 @@ test("P3 faces founded again in another order, one under another spelling, each 
   expect(faceSiteOf({ relation: randomUUID(), petname: "heron", handleIndex: 2 }, root)).toMatchObject({ site: { segment: "heron" } });
   expect(readFaceLabel(heron, root)).toMatchObject({ petname: "Heron", group: "g" });
   expect([labelledFaceName(0, root), labelledFaceName(1, root)]).toEqual(["mara", null]);
+});
+
+test("P4 RED: a wiki founded by name belongs to the face that stands, beside labels of that name from earlier foundings", () => {
+  const root = shelf(), [low, now, high] = ["00000000-0000-4000-8000-000000000001", "7f000000-0000-4000-8000-000000000002", "ff000000-0000-4000-8000-000000000003"];
+  for (const old of [low, high]) writeFaceLabel({ relation: old!, petname: "ana", handleIndex: 0 }, root);
+  retireFaceLabels(root);
+  writeFaceLabel({ relation: now!, petname: "ana", handleIndex: 0 }, root);
+  markWikiFounded(root, "garden", { folder: "ana", petname: "ana" });
+  expect(readRealmLabels(root).flatMap((label) => label.realms).find((realm) => realm.slug === "garden")?.owner).toBe(now);
+});
+
+test("P5 RED: a key founded again under another name brings none of its wikis along, and a face that turns its own name does", () => {
+  const root = shelf(), [first, fresh] = [randomUUID(), randomUUID()];
+  nameFaceHere({ relation: first, petname: "ana", handleIndex: 0 }, root);
+  markWikiFounded(root, "diary", { folder: "ana", petname: "ana", relation: first });
+  nameFaceHere({ relation: first, petname: "anna", handleIndex: 0 }, root);
+  expect(wikiOwnerOf(root, "diary"), "CONTROL: a standing face turned its name").toBe("anna");
+  retireFaceLabels(root);
+  nameFaceHere({ relation: first, petname: "ben", handleIndex: 0 }, root);
+  nameFaceHere({ relation: fresh, petname: "anna", handleIndex: 1 }, root);
+  expect(wikiOwnerOf(root, "diary"), "ben stands where anna stood").toBe("anna");
+  expect(markWikiFounded(root, "diary", { folder: "anna", petname: "anna" }), "its person takes it up").toBe(true);
+  expect(readRealmLabels(root).flatMap((label) => label.realms).find((realm) => realm.slug === "diary")?.owner).toBe(fresh);
 });

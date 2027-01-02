@@ -65,6 +65,14 @@ describe("the wikis the lit faces reach", () => {
     expect(bare.wikis.map((w) => [w.slug, w.faces])).toEqual([["daemon", ["unworn"]], ["lararium", ["unworn"]], ["notes", ["unworn"]]]);
   });
 
+  it("RED: a wiki one face made carries that face's own record on its card, and a record alone opens nothing", async () => {
+    const { ports } = await house();
+    const kept: Record<string, Readonly<Record<string, unknown>>> = { "0 notes": { label: "hers" }, "1 yard": { "writable-bag": "his" }, "1 shed": { label: "no seat" } };
+    const seen = await reachedWikis(ports(1, { recipes: async () => new Map(), bound: async () => ["notes", "yard", "shed"], recordOf: (face, slug) => kept[`${face} ${slug}`] }));
+    expect(seen.wikis.find((w) => w.slug === "yard")?.recipe).toEqual({ "writable-bag": "his" });
+    expect(seen.wikis.map((w) => w.slug), "a record with no seat beside it").not.toContain("shed");
+  });
+
   it("RED: one shared wiki draws one card for its maker and its reader, by the word each reads, beside the reader's own of that word", async () => {
     // mara (0) made `id-m`; the engineer (1) reads it beside a wiki of his own, and both go by "notes".
     const holds: Record<number, readonly string[]> = { 0: ["id-m"], 1: ["id-m", "id-e"] };

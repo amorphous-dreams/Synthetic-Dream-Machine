@@ -891,8 +891,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // reaches the store first and the face later.
       const loadsWhereItShows = (byStore: VerbReactor): VerbReactor => async (args, vctx) => {
         const face = callingFace(vctx), bag = args["to-bag"], slot = typeof bag === "string" ? wikiSlotKindOf(DAEMON_WIKI_SLUG, bag) : null;
-        if (house === undefined || daemonAuth.wikisAtHome !== true || !face?.atom || face.handleIndex === daemonAuth.handleIndex || (slot !== "working" && slot !== "personal")) return byStore(args, vctx);
-        return house("wiki-act", { wiki: hatWikiId(hearthName(face.atom.key), DAEMON_WIKI_SLUG), verb: "LOAD", args }, vctx);
+        if (cross === undefined || daemonAuth.wikisAtHome !== true || !face?.atom || typeof face.handleIndex !== "number" || face.handleIndex === daemonAuth.handleIndex || (slot !== "working" && slot !== "personal")) return byStore(args, vctx);
+        return enginePorts.run(face.handleIndex, "LOAD", args, vctx);
       };
       for (const verb of ACTION_VERBS) {
         const byStore = faceAction(verb, asks, (face, args) => ({

@@ -12,8 +12,9 @@ import { calledOf } from "@lararium/mesh/handed-wiki";
 import type { RealmWord } from "@lararium/mesh/island";
 import { spokenName } from "@lararium/mesh/names-at-the-shore";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
-import { bagUri } from "@lararium/mesh/lar-uris";
+import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import type { LarDoc } from "@lararium/mesh/base-doc";
+import { ownEntry, plainRecord, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
 import { sharedWikiSlugs } from "@lararium/mesh/wiki-stores";
 import type { BindingContext, FaceBindings } from "./face-bindings.js";
 import { sharedLayers } from "./layer-standing.js";
@@ -35,6 +36,8 @@ export interface ReachedWikisPorts<E> {
   readonly names: AddressFoldContext;
   /** Each wiki the worn face's recipe planes stand, with its record's fields. */
   readonly recipes: () => Promise<ReadonlyMap<string, Readonly<Record<string, unknown>>>>;
+  /** The record a lit face's own catalog keeps for a wiki, for its card alone: it opens nothing, since a seat decides who reads. */
+  readonly recordOf?: (face: Face, slug: string) => Readonly<Record<string, unknown>> | undefined;
   /** Each wiki the lit faces' catalogs name, by its id. */
   readonly bound: () => Promise<readonly string[]>;
   /** Whether a face's own hive holds a seat in a bound wiki. */
@@ -91,7 +94,7 @@ export async function reachedWikis<E>(ports: ReachedWikisPorts<E>): Promise<Wiki
     // A wiki the house's own floor names, which no face made, opens to whoever asks as their own.
     if (seated.length === 0 && recipes.has(slug)) seated.push(worn ?? caller);
     if (seated.length === 0) continue;
-    const faces = seated.map(nameOf), recipe = recipes.get(slug), word = wordOf(slug), runs = slug;
+    const faces = seated.map(nameOf), recipe = recipes.get(slug) ?? ports.recordOf?.(seated[0]!, slug), word = wordOf(slug), runs = slug;
     wikis.push({
       realm: ports.realmOf(slug) ?? word, slug: word, faces, open: opener(slug), ...(runs === word ? {} : { runs }),
       place: seated[0] === caller ? ports.spell?.(runs) ?? `lar://${word}/` : `${faces[0]}:lar://${runs}/`,
@@ -136,7 +139,7 @@ export interface CensusPorts {
 }
 
 /** The wikis and the seats a census counts, read off the lit faces' own catalogs and hives, with no engine. */
-export async function censusOf({ ctx, bindings: { catalogOfFace, litFaceOf, wikisOfFace, doorOf }, worn, siblings, realms }: CensusPorts): Promise<Pick<ReachedWikisPorts<never>, "recipes" | "bound" | "wordOf" | "seated" | "realmOf" | "realms">> {
+export async function censusOf({ ctx, bindings: { catalogOfFace, litFaceOf, wikisOfFace, doorOf }, worn, siblings, realms }: CensusPorts): Promise<Pick<ReachedWikisPorts<never>, "recipes" | "recordOf" | "bound" | "wordOf" | "seated" | "realmOf" | "realms">> {
   // EACH LIT FACE'S OWN CATALOG says which wikis it minted and which another face shared with it; its own hive says which shares open.
   const catalogs = new Map<number, LarDoc | null>();
   for (const face of [...(worn === null ? [] : [worn]), ...siblings]) catalogs.set(face, (await catalogOfFace(ctx, litFaceOf(ctx, face)).catch(() => null))?.doc() ?? null);
@@ -154,6 +157,10 @@ export async function censusOf({ ctx, bindings: { catalogOfFace, litFaceOf, wiki
       const out = new Map<string, Readonly<Record<string, unknown>>>();
       for (const slug of slugs) { const recipe = await effectiveRecipeOf(slug, planes); if (recipe !== null) out.set(slug, recipe.record.tiddler); }
       return out;
+    },
+    recordOf: (face, slug) => {
+      const held = face === null ? undefined : ownEntry(catalogs.get(face)?.tiddlers, recipeUri("catalog", slug)) as StoredLarRecord | undefined;
+      return held === undefined || storedDeleted(held) ? undefined : plainRecord(held).tiddler;
     },
     bound: async () => [...new Set([...catalogs.values()].flatMap((catalog) => [...sharedWikiSlugs(catalog), ...recipeSlugsOf(catalog?.tiddlers, "catalog")]))],
     wordOf,

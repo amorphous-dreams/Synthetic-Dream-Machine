@@ -216,7 +216,7 @@ import { daemonGenesisDir, daemonBagsDir, loadLaresConfig, tempConsentedSlugs } 
 import type { VesselLogSink } from "./vessel-log-sink.js";
 import { faceFolders } from "./face-folders.js";
 import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
-import { handedRoot, ensureRealmLabel, wikiOwnerOf, followPage, placeFounded, realmMoveWaits, realmPlacement, settleRealmMoves } from "./realm-labels.js";
+import { handedRoot, ensureRealmLabel, nameFaceHere, wikiOwnerOf, followPage, placeFounded, realmMoveWaits, realmPlacement, settleRealmMoves } from "./realm-labels.js";
 import { facePrivateWord, faceRealmOf, settleFaceFolders } from "./face-realm-folders.js";
 import { bagLeavesOf, everyWikiLeafOf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 import { spellsId } from "@lararium/mesh/place-book";
@@ -386,7 +386,7 @@ import { custodyGateDoor }                       from "./custody-seat.js";
 import { intentRelayService, type IntentRelayService } from "./intent-relay.js";
 import { resolveIntentRelayFace } from "./intent-relay-face.js";
 import { vesselFloorKeyDoor, loadPlaceKelChain, loadPlaceAid, placeReadingWatch, makeNodePersonaPetnameStore } from "./node-vessel-identity.js";
-import { labelledFaceName, writeFaceLabel, readFaceLabel, faceSiteOf } from "./face-labels.js";
+import { labelledFaceName, readFaceLabel, faceSiteOf } from "./face-labels.js";
 import { placeSessionCell, type PlaceWorn } from "./place-session-cell.js";
 import { hearthFloorPins }                       from "./hearth-sovereign-pin.js";
 import { hearthFloorProof }                      from "./hearth-floor-claims.js";
@@ -2470,6 +2470,9 @@ async function prepareNodeBootOn(
     listed.delete(group);
     if (gatesArmed) void refoldGates().catch(() => {});   // its devices' sessions end with it
     if (!keepPlanes) dropSiblingPlanes(group);
+    // WHAT ITS LIGHT OPENED LEAVES WITH IT: the list of its devices, and its own names.
+    const identities = faceBootTiddlers ? bootFacePlanes(faceBootTiddlers, group)?.identitiesUrl : undefined;
+    void leaveDocuments([identities, selvesRecordOf(group).url].flatMap((url) => url === undefined || url === null ? [] : documentIdOfUrl(url) ?? [])).catch(() => {});
     // THE VISIT'S READ LEAVES WITH THE FACE: its daemon layers and its catalog half drop from this Repo's cache with its light.
     for (const id of [...expected.daemonDocs, ...(expected.catalogDoc === null ? [] : [expected.catalogDoc])]) void repo.removeFromCache(id as never).catch(() => {});
     endSiblingSession(expected);
@@ -3729,7 +3732,7 @@ async function prepareNodeBootOn(
           try {
             const petname = await petnameOf(entry.handleIndex, group);
             if (!current()) return;
-            writeFaceLabel({ relation, petname, handleIndex: entry.handleIndex }, projections);
+            nameFaceHere({ relation, petname, handleIndex: entry.handleIndex }, projections);
             sharesName(entry.handleIndex);
             // The sibling's pool takes its git tree where none stands (a face lit for the first time), then tends its own ignore
             // block here, whichever face the vessel wears: no watch arms over it.
