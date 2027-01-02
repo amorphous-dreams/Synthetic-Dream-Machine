@@ -601,14 +601,14 @@ export function faceBindings(ports: FaceBindingPorts) {
       }
       // A PAGE OF THAT FACE SEATS IT (`seatBinding`), so its layers begin here as the worn face's do. An island that only visits or
       // reads takes the layers that stand.
-      // So does an island that writes this face's folder: its pages pour there ahead of any answer, and a layer that stood nowhere would
-      // leave them unread. A face its circle has not seated here begins none, and its folder waits.
+      // Pages that rest in the face's own folder here begin its layer too: they pour ahead of any answer, and a layer that stood nowhere
+      // would leave them unread. An empty folder begins none, and neither does a face its circle has not seated here.
       const stands = () => hatLayersOf({
         face, docs: makeLitFaceDocs(litDaemonDocs(ctx)),
         ...(lit.diskMirrors ? { diskMirrors: lit.diskMirrors } : {}), hearth: hat,
       });
       let stood = await stands();
-      const pours = !seats && stood.workingUrl === null && (lit.diskMirrors?.length ?? 0) > 0;
+      const pours = !seats && stood.workingUrl === null && lit.folderHolds === true;
       const begun = seats || pours ? await hatSeats(ctx, lit, fingerprint, recipeTrace).catch((cause: unknown) => {
         if (pours && cause instanceof VerbRefusal && cause.reason === "face-unseated") return null;
         throw cause;

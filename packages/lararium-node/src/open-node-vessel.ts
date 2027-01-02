@@ -246,7 +246,7 @@ import type { VesselLogSink } from "./vessel-log-sink.js";
 import { faceFolders } from "./face-folders.js";
 import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
 import { handedRoot, ensureRealmLabel, healOwnWikis, markWikiFounded, nameRealm, wikiOwnerOf, followPage, placeFounded, placeInRealm, readRealmLabels, realmMoveWaits, realmPlacement, settleRealmMoves } from "./realm-labels.js";
-import { facePrivateWord, faceRealmOf, settleFaceFolders, wikiAtPlace } from "./face-realm-folders.js";
+import { facePrivateWord, faceRealmOf, filesUnder, settleFaceFolders, wikiAtPlace } from "./face-realm-folders.js";
 import { watchNewLeaves, type NewLeafWatch } from "./new-leaves.js";
 import { bagLeavesOf, everyWikiLeafOf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 import { spellsId } from "@lararium/mesh/place-book";
@@ -1266,7 +1266,8 @@ async function prepareNodeBootOn(
       const diskMirrors = litFaceDiskMirrors(larHouseRoot(), segment === null ? null : { relation, segment });
       if (diskMirrors.length === 0) return entry;
       const met = folders.take(entry.handleIndex, diskMirrors.map((grant) => grant.mirrorRoot));
-      if (met === null) return { ...entry, diskMirrors };
+      const own = diskMirrors.find((grant) => grant.bagId === DAEMON_SAVES_IN)?.mirrorRoot;
+      if (met === null) return { ...entry, diskMirrors, folderHolds: own !== undefined && existsSync(own) && filesUnder(own).some((file) => !file.split("/").some((part) => part.startsWith("."))) };
       console.warn(`[faces] face ${faceWho(entry.handleIndex)} writes no folder: ${met.root} belongs to face ${faceWho(met.holder)}; name one of them another folder`);
       return entry;
     } catch (e) {
