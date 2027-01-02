@@ -4,6 +4,8 @@
  * Meme: lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin
  */
 
+import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { ownerRecordOf, ownerStanding, processLives, startOf } from "../src/owner-lives.js";
 
@@ -20,6 +22,19 @@ describe("the kernel's word on a process", () => {
   test("a pid the kernel never gave reads dead and holds no start tick", () => {
     expect(processLives(999_999_999)).toBe(false);
     expect(startOf(999_999_999)).toBeNull();
+  });
+});
+
+describe("a process that ended and nobody read", () => {
+  test("reads gone, though its pid and start tick still answer", async () => {
+    // The shell starts a child, then becomes `sleep`, which reads no child's end.
+    const parent = spawn("sh", ["-c", "true & echo $!; exec sleep 30"], { stdio: ["ignore", "pipe", "ignore"] });
+    try {
+      const pid = Number(String(await new Promise((heard) => parent.stdout.once("data", heard))).trim());
+      await expect.poll(() => readFileSync(`/proc/${pid}/stat`, "utf8")).toMatch(/\) Z /);
+      expect(startOf(pid)).toMatch(/^\d+$/);
+      expect(processLives(pid)).toBe(false);
+    } finally { parent.kill("SIGKILL"); }
   });
 });
 

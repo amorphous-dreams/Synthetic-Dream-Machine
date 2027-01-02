@@ -333,7 +333,8 @@ async function restFirst(given: ParsedArgs, sources: CallSources): Promise<Reste
 /**
  * SEND A RESTED WRITE under its entry's request id, and settle the entry by what the house said: it burns where the write
  * landed and sealed (or already stood), or where this caller heard it refused; `owed`, an unknown outcome, a silent door and an
- * answer naming no decision keep it for the next pour.
+ * answer naming no decision keep it for the next pour. A kept write exits `queued`, as one the silent house never heard: its
+ * words wait, and a caller that reads a fault there would mark finished work refused.
  */
 async function sendRested(given: ParsedArgs, sources: CallSources, rested: Rested): Promise<number> {
   const { entry, path } = rested;
@@ -344,7 +345,7 @@ async function sendRested(given: ParsedArgs, sources: CallSources, rested: Reste
   let landed = false;
   let ran = false;
   try {
-    return await cmdCallLive(given, sources, {
+    const code = await cmdCallLive(given, sources, {
       plan: rested.plan, requestId: entry.requestId,
       heard: (answer) => {
         told = true;
@@ -355,6 +356,7 @@ async function sendRested(given: ParsedArgs, sources: CallSources, rested: Reste
         landed = read.state === "landed" || read.state === "void";
       },
     });
+    return told && keep !== null && code !== 0 ? exitFor("queued") : code;
   } catch (error) {
     // A silent house queues the call below, which says so itself; any other fault leaves the outcome unknown.
     if (!told) { keep = error instanceof Error ? error.message : String(error); if (!houseStandsSilent(error)) kept(keep); }
