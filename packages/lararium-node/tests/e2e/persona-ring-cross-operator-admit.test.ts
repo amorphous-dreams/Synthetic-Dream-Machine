@@ -21,7 +21,7 @@
  * Meme: lar:///ha.ka.ba/lararium/node/persona-ring-cross-operator-admit
  */
 
-import { describe, test, expect, beforeAll, afterAll } from "vitest";
+import { describe, test, expect, beforeAll, afterAll, vi } from "vitest";
 import { mkdirSync, rmSync, existsSync, cpSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -38,6 +38,8 @@ import { type GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { strangerFace, type CrossingFace } from "../../probes/crossing-synthetic-world.js";
 import { signFaceGrantRecord, faceGrantTitle } from "@lararium/keyhive";
+import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
+import { readFaceAddressSecret } from "../../src/fleet-join-custody.js";
 import { makeCatalogAccessor } from "@lararium/tw5";
 // THE WORKER-SPAWNING PATH IS DIST-ONLY. `open-daemon-vm.ts` resolves its worker script off its OWN
 // `import.meta.url`; under vitest's src-aliased dev loop that resolves to a `.js` sibling that never
@@ -206,7 +208,12 @@ describe("PersonaGroup identity-slot ring — a real boot, a real grant, a real 
     // Write the grant record onto the LIVE face's own persona-plane bag — the same catalog +
     // store path the ring's `grants.records()` reads, and the same shape the production
     // face-join verb's publish step writes (operator-daemon-behavior.ts).
-    const catalog = makeCatalogAccessor(vessel.repo, vessel.catalogHandleUrl);
+    // Every face lights beside the open vessel, so the plane stands once the founded face does.
+    await vi.waitFor(() => expect(vessel.composedOrdinals()).toContain(0), { timeout: 60_000 });
+    // The face's own catalog names its planes, whoever gets worn; its address comes of the face's own secret.
+    const secret = await withLarRoot(FOUNDER.root, () => readFaceAddressSecret(personaGroupId));
+    if (!secret) throw new Error("[persona-ring-cross-operator-admit] the founded face keeps no address secret");
+    const catalog = makeCatalogAccessor(vessel.repo, vessel.catalogHandleUrl, faceCatalogDocUrl(secret));
     const personaBagUri = personaScopedBagIds(personaGroupId).persona;
     // The plane rests as a private-synced home: its grant writer takes the home road, as the production face-join does.
     const store = await catalog.homeStoreOf!(personaBagUri);
