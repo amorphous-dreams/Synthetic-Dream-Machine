@@ -220,7 +220,7 @@ describe("an own-fleet joinee dials on what the answer carried", () => {
       const holdings = await heldRootHoldings({ sealHome, faces: [{ face: 0, personaGroup: groupA }] });
       const own = (await loadVesselVerifyingKey()).toLowerCase();
       const record = await readFaceJoinRecord(groupA);
-      const book = faceDeviceBook({ records: async () => (record ? [record] : []), ownVesselKey: async () => own });
+      const book = faceDeviceBook({ records: async () => (record ? [{ record, own }] : []) });
       await book.refresh();
       const bundle: GateBundle = deriveGateBundle(sovereignGateRoot(custodyGateDoor()), new TextEncoder().encode(aidA), sovereignRoute(SOVEREIGN_SYNC_ROUTE));
       const floor = hearthFloorPins(aidA, await vesselFloorKeyDoor());

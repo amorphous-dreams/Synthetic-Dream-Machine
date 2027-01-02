@@ -1,7 +1,7 @@
 /**
  * two-hats-one-socket — two lit hats of one vessel answer on ONE sync gate.
  *
- * The rig stands the real parts: one `vesselGate` for one Nexus, and the grant ring and device books over each hat's own
+ * The rig stands the real parts: one `vesselGate` for one Nexus, and the grant ring and device book over each hat's own
  * readers. A device of each hat dials that one gate.
  *
  *   T1  readers that span both hats: each hat's device sorts same-operator under its own hat
@@ -34,19 +34,16 @@ async function standVessel(answeringOf: (a: Hat, b: Hat) => readonly Hat[]) {
   const a: Hat = { group: GROUP_A, atom: ATOM_A, device: await presenter(w, "hat a") };
   const b: Hat = { group: GROUP_B, atom: ATOM_B, device: await presenter(w, "hat b") };
   const answering = answeringOf(a, b);
-  // One book a hat: a book maps every certificate it reads to ONE own key, and each hat's device key differs.
-  const books = await Promise.all(answering.map(async (hat) => {
-    const book = faceDeviceBook({ records: async () => [recordOf(hat)], ownVesselKey: async () => hat.atom });
-    await book.refresh();
-    return book;
-  }));
+  // One book for the vessel: each hat's certificates map to that hat's own key.
+  const book = faceDeviceBook({ records: async () => answering.map((hat) => ({ record: recordOf(hat), own: hat.atom })) });
+  await book.refresh();
   const seated: GateSession[] = [];
   const gate = vesselGate({
     readings: async () => [{ ...w.held!, aid: w.nexus, via: "consent", island: `island-${w.nexus}`, sealLineage: [], posture: "private" } as unknown as CarriedNexusReading],
     posture: () => "private",
     shadows: gateShadowRing({
       ring: { fold: () => ({ fleets: [], realms: [] }), deviceAside: () => false },
-      deviceOf: (p) => books.map((book) => book.deviceOf(p)).find((r) => "device" in r) ?? { unreadable: "face-device-unbound" },
+      deviceOf: (p) => book.deviceOf(p),
     }),
     grants: gateGrantRing({ joinRecords: () => answering.map(recordOf), rootHoldings: () => answering.map(holdingOf) }),
     withdrawals: w.withdrawals,

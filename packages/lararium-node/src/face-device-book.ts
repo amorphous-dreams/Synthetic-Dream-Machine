@@ -5,7 +5,8 @@
  * forbids one on the wire). The binding therefore comes off this vessel's own records, and from two carriers alone:
  *
  *   · THIS VESSEL'S OWN CERTIFICATES. Every certificate in a face's record (`face-join-record`) that this vessel
- *     landed or issued to itself certifies one of ITS OWN face-scoped keys, so it maps to this vessel's own key.
+ *     landed or issued to itself certifies one of ITS OWN face-scoped keys, so it maps to the key this vessel holds
+ *     for THAT face, whichever face gets worn.
  *     The founder's self-certificate (`founder-self-certificate`) is one of them.
  *   · THE ROOT HOLDER'S ISSUED BOOK. Each fleet-join answer the root holder signed noted, before it left, each
  *     certificate beside the request's vessel key: the device the answer's device edge names (`noteIssuedFaceKeys`).
@@ -24,12 +25,13 @@ import { withdrawnKeyDigest, type FaceScope, type VesselFaceKey } from "@larariu
 import type { FaceJoinRecord } from "./fleet-join-custody.js";
 import type { FaceDeviceReading } from "./gate-shadow-ring.js";
 
-/** Where the book reads its carriers. Each reader answers this vessel's own state as it stands at the call. */
+/** One lit face's record beside the key this device holds for that face, or null where that key reads nowhere yet. */
+export interface OwnedFaceRecord { readonly record: FaceJoinRecord; readonly own: string | null }
+
+/** Where the book reads its carriers, as they stand at the call. */
 export interface FaceDeviceSources {
-  /** Every face record this vessel keeps: its own certificates, and on the root holder the issued book. */
-  readonly records:      () => Promise<readonly FaceJoinRecord[]>;
-  /** This vessel's own verifying key. */
-  readonly ownVesselKey: () => Promise<string>;
+  /** Every lit face's record: its own certificates, and on the root holder the issued book. */
+  readonly records: () => Promise<readonly OwnedFaceRecord[]>;
 }
 
 export interface FaceDeviceBook {
@@ -58,15 +60,15 @@ function certified(c: unknown): { nexus: string; faceKey: string; vesselFaceKey:
 }
 
 /** Fold the carriers into one binding: key → device, or null where two carriers name two devices. Pure. */
-export function faceDeviceBindings(records: readonly FaceJoinRecord[], ownVesselKey: string): ReadonlyMap<string, string | null> {
-  const own = ownVesselKey.trim().toLowerCase();
+export function faceDeviceBindings(records: readonly OwnedFaceRecord[]): ReadonlyMap<string, string | null> {
   const out = new Map<string, string | null>();
   const bind = (key: string, device: string): void => {
     const standing = out.get(key);
     if (standing === undefined) out.set(key, device);
     else if (standing !== device) out.set(key, null);
   };
-  for (const record of records) {
+  for (const { record, own: held } of records) {
+    const own = held?.trim().toLowerCase() ?? "";
     if (HEX64.test(own)) for (const c of record.certificates) {
       const at = certified(c);
       if (at) bind(bindingKey(at.nexus, at.faceKey, at.vesselFaceKey), own);
@@ -108,8 +110,8 @@ export function faceDeviceBook(sources: FaceDeviceSources): FaceDeviceBook {
       // Two refreshes in flight: the one asked last decides, so an older read never lands over a newer one.
       const mine = ++asked;
       try {
-        const [records, own] = await Promise.all([sources.records(), sources.ownVesselKey()]);
-        if (mine === asked) { bindings = faceDeviceBindings(records, own); seats = bySeat(bindings); }
+        const records = await sources.records();
+        if (mine === asked) { bindings = faceDeviceBindings(records); seats = bySeat(bindings); }
       } catch (error) {
         if (mine === asked) { bindings = new Map(); seats = new Map(); }
         throw error;

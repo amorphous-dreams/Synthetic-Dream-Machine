@@ -37,8 +37,7 @@ async function standGate(opts: { noted?: boolean } = {}) {
   if (opts.noted !== false) await noteIssuedFaceKeys({ personaGroup: GROUP, rootKey: ROOT_KEY, device: JOINEE_DEVICE, certificates: [joinee.certificate] });
   const asideDevices = new Set<string>();
   const book = faceDeviceBook({
-    records: async () => { const r = await readFaceJoinRecord(GROUP); return r ? [r] : []; },
-    ownVesselKey: async () => FOUNDER_DEVICE,
+    records: async () => { const r = await readFaceJoinRecord(GROUP); return r ? [{ record: r, own: FOUNDER_DEVICE }] : []; },
   });
   await book.refresh();
   const seated: GateSession[] = [];
