@@ -59,23 +59,40 @@ function filesHolding(dir: string, needle: string): string[] {
 }
 /** The operator's own cleartext: the bare disk projection, whose classes stand at the house root. */
 const projected = (rel: string): boolean => /^(bags|wikis|faces|realms)\//.test(rel);
-/** Every document of B's store that holds the marker, read with the face's hive lit; every rested document must open. */
-async function documentsHolding(vessel: Pick<LarInstance, "mode" | "root">): Promise<string[]> {
+/** One reading over a copy of the store: the documents that hold the marker, and those that opened for neither hive, each with its reason. */
+async function oneReading(vessel: Pick<LarInstance, "mode" | "root">): Promise<{ held: string[]; shut: Map<string, unknown> }> {
   const addresses = restedAddresses(join(vessel.root, "hearth", "vessel")) as string[];
   expect(addresses.length, "a search over nothing proves nothing: the store rests documents").toBeGreaterThan(0);
   return readStagedAtRest(vessel, async (repo) => {
-    const held: string[] = [];
+    const held: string[] = [], shut = new Map<string, unknown>();
     for (const address of addresses) {
       const id = documentIdAt(address);
       let timer: NodeJS.Timeout | undefined;
-      const doc = await Promise.race([
-        repo.find(`automerge:${id}` as never).then((h) => h.doc()),
-        new Promise<never>((_, refuse) => { timer = setTimeout(() => refuse(new Error(`rested document ${id} opens for neither hive`)), 15_000); }),
-      ]).finally(() => clearTimeout(timer));
-      if (JSON.stringify(doc ?? {}).includes(SEALED_MARK)) held.push(id);
+      try {
+        const doc = await Promise.race([
+          repo.find(`automerge:${id}` as never).then((h) => h.doc()),
+          new Promise<never>((_, refuse) => { timer = setTimeout(() => refuse(new Error("no answer")), 15_000); }),
+        ]);
+        if (JSON.stringify(doc ?? {}).includes(SEALED_MARK)) held.push(id);
+      } catch (error) { shut.set(id, error); } finally { clearTimeout(timer); }
     }
-    return held;
+    return { held, shut };
   }, 0);
+}
+/**
+ * Every document of B's store that holds the marker, read with the face's hive lit; every rested document must open. A
+ * standing vessel writes while the copy runs, so a copy may catch a document between its pieces and the note that names
+ * their lock. Such a document opens in the next copy; one that stays shut in two copies running fails by name.
+ */
+async function documentsHolding(vessel: Pick<LarInstance, "mode" | "root">): Promise<string[]> {
+  for (let before = new Map<string, unknown>();;) {
+    const { held, shut } = await oneReading(vessel);
+    const still = [...shut].filter(([id]) => before.has(id)).map(([id, error]) => `${id}: ${String(error)}`);
+    expect(still, "a rested document opens for neither hive, in two copies running").toEqual([]);
+    if (shut.size === 0) return held;
+    console.log(`[sealed-wiki-restart] a copy caught ${[...shut.keys()].join(", ")} under way; reading again`);
+    before = shut;
+  }
 }
 /** The one document that holds the marker, its raw bytes resting clear nowhere outside the projection. */
 async function restsSealedInOneDocument(vessel: Pick<LarInstance, "mode" | "root">): Promise<string> {
