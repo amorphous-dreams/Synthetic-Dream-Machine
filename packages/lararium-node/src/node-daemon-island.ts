@@ -13,7 +13,7 @@ seatNodeCallScope();
 import { islandPluginsAsker } from "@lararium/mesh/capability-record";
 import { runSovereignWorker, vesselDyadAsker } from "./sovereign-island-model.js";
 import { makeOperatorDaemonBehavior } from "@lararium/keyhive/operator-daemon-behavior";
-import { mountDiskProjection, mountedDiskProjector } from "./island-behaviors.js";
+import { headsHeldIn, mountDiskProjection, mountedDiskProjector } from "./island-behaviors.js";
 import { answerWornShore } from "./shore-verb.js";
 import { shoreListAnswer } from "./shore-walk.js";
 import type { IslandContext } from "@lararium/tw5";
@@ -57,12 +57,13 @@ runSovereignWorker((manifest) => {
   // ONE cap-gated seedDaemonProtocol (onEa) then seeds this vessel's FULL enactable flow-set (all three)
   // plus the Ui/Persona/Circle seeds, from the single site, into the daemon wiki's shadow layer. This entry seeds nothing of its own.
   // One board reader serves the island, so its charter reading rests across every ask.
+  let heads: () => ReadonlyMap<string, readonly string[]> = () => new Map();
   let cabalBoard: ReturnType<typeof kahuCabalBoardReader> | undefined;
   const base = makeOperatorDaemonBehavior(manifest, {
     // The daemon wiki projects to `<root>/faces/<pet name>/wikis/daemon/` through the same projector a wiki island mounts: its working
     // layer's records reach disk, and the control document, which no recipe composes and no mirror names, never does; the
     // option also lights the daemon's projection cap.
-    onBoot:         (ctx: IslandContext) => mountDiskProjection(manifest, ctx, { journal }),
+    onBoot:         (ctx: IslandContext) => { heads = () => headsHeldIn(ctx.repo); return mountDiskProjection(manifest, ctx, { journal }); },
     // EACH LIT FACE'S REALM names its daemon wiki: the call verb's address fold reads the pet names off the label shelf at each call.
     faceRealms:     houseFaceRealms,
     realmLabels:    houseRealmLabels,
@@ -78,7 +79,7 @@ runSovereignWorker((manifest) => {
     // answered from the projector this island mounts. `lares shore` reaches it by this verb, beside the
     // `wiki-act` line into the active wiki's island (`shore-core.ts`).
     // An act naming the worn face answers here, and one naming a lit hat answers in that hat's own island.
-    shore:          async (args, asker) => answerWornShore({ own: mountedDiskProjector(), worn: manifest.daemonAuth?.handleIndex ?? null }, args, asker),
+    shore:          async (args, asker) => answerWornShore({ own: mountedDiskProjector(), worn: manifest.daemonAuth?.handleIndex ?? null, heads }, args, asker),
     shoreList:      shoreListAnswer,
     events:         journalRead(journal),
     journalAppend:  async (args, invocation) => {

@@ -46,6 +46,16 @@ export function hostEvent(wikiUri: string, listenable: string, payload: Record<s
   return { type: "event" as const, wikiUri, listenable, payload: { ...payload, origin: "channel" as const } };
 }
 
+/** The heads an island's replica holds now, by document: every document its Repo holds ready, whether or not it projects any. */
+export function headsHeldIn(repo: IslandContext["repo"]): ReadonlyMap<string, readonly string[]> {
+  const held = new Map<string, readonly string[]>();
+  for (const [documentId, handle] of Object.entries(repo.handles)) {
+    if (!handle.isReady()) continue;
+    try { held.set(documentId, [...decodeHeads(handle.heads())]); } catch { /* a handle that reads no heads names none */ }
+  }
+  return held;
+}
+
 /** The projector this island mounted, while it stands. One island runs per worker, so one seat suffices. */
 let mountedProjector: LarDiskProjector | null = null;
 
@@ -239,16 +249,9 @@ export function mountDiskProjection(
   viewHolds: (bagId, _uri, heads) => ctx.composite.isBeside(bagId) ? ctx.composite.storeForBag(bagId)?.holdsHeads?.(heads) === true : wikiLandedCovers(ctx.tw5, bagId, heads),
   viewHeads: (bagId) => ctx.composite.isBeside(bagId) ? (ctx.composite.storeForBag(bagId) as { headsNow?: () => readonly string[] | null } | null)?.headsNow?.() ?? null : wikiLandedHeads(ctx.tw5, bagId),
   docHolds: (bagId, heads) => ctx.composite.storeForBag(bagId)?.holdsHeads?.(heads) === true,
-  // A FLUSH WAITS FOR THE HEADS EVERY WRITING ISLAND HELD (`headsArrived`): this island names what its replica holds, every
-  // document its Repo holds ready, hears each change a document takes, and reads its own pipeline settle.
-  replicaHeads: () => {
-    const held = new Map<string, readonly string[]>();
-    for (const [documentId, handle] of Object.entries(ctx.repo.handles)) {
-      if (!handle.isReady()) continue;
-      try { held.set(documentId, [...decodeHeads(handle.heads())]); } catch { /* a handle that reads no heads names none */ }
-    }
-    return held;
-  },
+  // A FLUSH WAITS FOR THE HEADS EVERY WRITING ISLAND HELD (`headsArrived`): this island names what its replica holds, hears each
+  // change a document takes, and reads its own pipeline settle.
+  replicaHeads: () => headsHeldIn(ctx.repo),
   docMoved: (bagId, wake) => ctx.composite.storeForBag(bagId)?.onDocumentMoved?.(wake) ?? (() => {}),
   pipelineQuiet: async (bagId) => {
     await ctx.composite.storeForBag(bagId)?.deliveriesQuiet?.();

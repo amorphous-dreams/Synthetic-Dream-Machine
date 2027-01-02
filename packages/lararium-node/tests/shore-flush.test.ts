@@ -139,6 +139,13 @@ describe("the shore's flush", () => {
     ]);
     expect(reading.whole).toBe(false);
     expect((await flushEveryShore([{ island: "daemon", ask: async () => answered }])).whole).toBe(true);
+    // An island that names no heads leaves the flush unwhole and named; one at rest holds no words, so it leaves the flush whole.
+    const silent = (heads: Record<string, unknown>) => [{ island: "daemon", heads: async () => heads, ask: async () => ({ ok: false, refusal: "no-disk-shore" }) }, { island: "wiki:x", heads: async () => ({ ok: true, documents: {} }), ask: async () => answered }];
+    const spoken: string[] = [], unheard = await flushEveryShore(silent({ ok: false, refusal: "no-disk-shore", why: "nothing projects here" }), (line) => spoken.push(line));
+    expect(unheard.whole).toBe(false);
+    expect(unheard.islands.find((one) => one.island === "daemon")).toMatchObject({ answered: false, why: "named no heads: nothing projects here" });
+    expect(spoken[0]).toContain("no heads from daemon");
+    expect((await flushEveryShore(silent({ ok: false, refusal: "wiki-rests" }))).whole).toBe(true);
   });
 
   test("S3b — every island names the heads it holds before any drains, and each flush carries them all", async () => {
@@ -150,9 +157,10 @@ describe("the shore's flush", () => {
       { island: "wiki:notes", heads: async () => ({ ok: true, op: "heads", documents: { docA: ["a0"] } }), ask: async (holds) => { carried.push(holds); return answered; } },
       { island: "wiki:gone", heads: async () => { throw new Error("the island went away"); }, ask: async (holds) => { carried.push(holds); return answered; } },
     ], (line) => said.push(line.replace(/\d+ms/, "_")));
-    expect(reading.whole).toBe(true);
+    expect(reading.whole, "an island that named no heads may still hold words").toBe(false);
+    expect(reading.islands.filter((one) => !one.answered)).toEqual([{ island: "wiki:gone", answered: false, why: "named no heads: the island went away" }]);
     // A stop some supervisor kills leaves the island it still waited on as the one name missing here.
-    expect(said).toEqual(["[shore] flush: every island named its heads by _", ...["daemon", "wiki:notes", "wiki:gone"].map((i) => `[shore] flush: ${i} answered by _, 0 file(s) written`)]);
+    expect(said).toEqual(["[shore] flush: no heads from wiki:gone; the others named theirs by _", ...["daemon", "wiki:notes", "wiki:gone"].map((i) => `[shore] flush: ${i} answered by _, 0 file(s) written`)]);
     expect(carried).toEqual(Array.from({ length: 3 }, () => ({ docA: [["a1"], ["a0"]], docB: [["b1", "b2"]] })));
   });
 
@@ -177,14 +185,16 @@ describe("the shore's flush", () => {
   test("RED S5: the daemon island's shore answers the worn face alone, by its name or by none; another face refuses and says where to look", async () => {
     const own = stand([LANDS], renders);
     await own.idle();
-    const seat = { own, worn: 0 };
+    const seat = { own, worn: 0, heads: () => new Map() };
     expect(await answerWornShore(seat, { op: "list", face: 0 })).toMatchObject({ ok: true, op: "list", face: 0 });
     expect((await answerWornShore(seat, { op: "list" }))["face"]).toBeUndefined();
     const other = await answerWornShore(seat, { op: "list", face: 1 });
     expect(other).toMatchObject({ ok: false, refusal: "face-unprojected", face: 1 });
     expect(String(other["why"])).toMatch(/lares vessel census.*lares pulama light 1/);
     expect(await answerWornShore(seat, { op: "list", face: "h2" })).toMatchObject({ ok: false, refusal: "face-malformed" });
-    expect(await answerWornShore({ own: null, worn: null }, { op: "flush" })).toMatchObject({ ok: false, refusal: "no-disk-shore" });
+    expect(await answerWornShore({ own: null, worn: null, heads: () => new Map() }, { op: "flush" })).toMatchObject({ ok: false, refusal: "no-disk-shore" });
+    expect(await answerWornShore({ own: null, worn: null, heads: () => new Map([["pantry", ["h1"]]]) }, { op: "heads" }), "an island that projects nothing still names what it wrote")
+      .toEqual({ ok: true, op: "heads", documents: { pantry: ["h1"] } });
     await own.stop();
   });
 
@@ -246,7 +256,7 @@ describe("the shore's flush", () => {
     expect(new SyncedTree(dir).size, "nothing rests before its seal").toBe(0);
     // A bag this projector holds no mirror of refuses by name, so the door asks the island that projects it.
     expect(await answerShore(projector, { op: "base", bag: "another-bag", bases: [{ uri: LANDS, file }] })).toMatchObject({ ok: false, refusal: "bag-unprojected" });
-    const seats = { own: projector, worn: 0, lit: () => null, litFaces: () => [] };
+    const seats = { own: projector, worn: 0, heads: () => new Map(), lit: () => null, litFaces: () => [] };
     expect(await answerWornShore(seats, { op: "base", bag: "another-bag", bases: [{ uri: LANDS, file }] })).toMatchObject({ ok: false, refusal: "bag-unprojected" });
     // A base act that names no bag, or a base in another shape, refuses by name.
     expect(await answerShore(projector, { op: "base", bases: [{ uri: LANDS, file }] })).toMatchObject({ ok: false, refusal: "shore-answer-incomplete" });

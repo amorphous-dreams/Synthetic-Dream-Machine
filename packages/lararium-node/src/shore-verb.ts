@@ -347,10 +347,17 @@ export async function flushEveryShore(asks: readonly ShoreIslandAsk[], say: (lin
   const since = (): string => `${Math.round(performance.now() - began)}ms`;
   // THE HEADS EVERY WRITING ISLAND HOLDS NOW, read before any island drains: a record one island's engine landed reaches the
   // island that projects it only by sync, so each flush waits until its view landed these. An island whose read refuses or
-  // throws names no heads, and its own flush part names it.
-  const heads = await Promise.all(asks.map(({ heads: read }) => (read ? read().catch(() => null) : Promise.resolve(null))));
+  // throws names no heads, and the reading says so.
+  const unheard: ShoreFlushIsland[] = [];
+  const heads = await Promise.all(asks.map(async ({ island, heads: read }) => {
+    if (read === undefined) return null;
+    const answer = await read().catch((err: unknown) => ({ ok: false, why: err instanceof Error ? err.message : String(err) })) as Record<string, unknown> | null;
+    // AN ISLAND THAT NAMED NO HEADS MAY HOLD WORDS NO FLUSH WAITS FOR, so the reading names it and never reads whole. One at rest holds none.
+    if (answer?.["ok"] === false && answer["refusal"] !== "wiki-rests") unheard.push({ island, answered: false, why: `named no heads: ${String(answer["why"] ?? answer["refusal"] ?? "no reason given")}` });
+    return answer;
+  }));
   const holds = foldShoreHeads(heads);
-  say(`[shore] flush: every island named its heads by ${since()}`);
+  say(`[shore] flush: ${unheard.length === 0 ? "every island named its heads" : `no heads from ${unheard.map((one) => one.island).join(", ")}; the others named theirs`} by ${since()}`);
   const one = async ({ island, ask }: ShoreIslandAsk): Promise<ShoreFlushIsland | null> => {
     try {
       const answer = await ask(holds);
@@ -378,7 +385,9 @@ export async function flushEveryShore(asks: readonly ShoreIslandAsk[], say: (lin
       return { island, answered: false, why: err instanceof Error ? err.message : String(err), ...(typeof reason === "string" ? { refusal: reason } : {}) };
     }
   };
-  const islands = (await Promise.all(asks.map(one))).filter((i): i is ShoreFlushIsland => i !== null);
+  const flushed = (await Promise.all(asks.map(one))).filter((i): i is ShoreFlushIsland => i !== null);
+  // An island whose flush failed too speaks once, in its own words.
+  const islands = [...flushed, ...unheard.filter((one) => !flushed.some((other) => other.island === one.island && !other.answered))];
   return { islands, whole: islands.every((i) => i.answered && i.unwrittenCount === 0) };
 }
 
@@ -491,7 +500,7 @@ export function stampUnattendedIngest(verb: string, args: unknown): unknown {
  * hat's daemon wiki stands in an island of its own (`<key-id>@daemon`), so an act naming another face refuses and names where to look.
  */
 export async function answerWornShore(
-  seat: { readonly own: LarDiskProjector | null; readonly worn: number | null }, args: Readonly<Record<string, unknown>>, asker?: Hand,
+  seat: { readonly own: LarDiskProjector | null; readonly worn: number | null; readonly heads: () => ReadonlyMap<string, readonly string[]> }, args: Readonly<Record<string, unknown>>, asker?: Hand,
 ): Promise<Record<string, unknown>> {
   const { face, ...rest } = args;
   const op = text(rest["op"]) ?? "list";
@@ -501,6 +510,9 @@ export async function answerWornShore(
   if (face !== undefined && (face !== seat.worn || seat.own === null)) {
     return { ok: false, op, face, refusal: "face-unprojected", why: `face ${faceWho(face)} stands no projection on this vessel: it stands shut or unlit, or carries no folder. \`lares vessel census\` reads which faces stand lit; \`lares pulama light ${face}\` lights it` };
   }
+  // THIS ISLAND WRITES EVEN WHERE IT PROJECTS NOTHING: a put's words land in its replica first, so a flush that never heard these
+  // heads would close a face's wiki before the words crossed.
+  if (op === "heads" && face === undefined) return { ok: true, op, documents: Object.fromEntries(seat.heads()) };
   if (seat.own === null) return { ok: false, refusal: "no-disk-shore", why: "the daemon island mounts no disk projection" };
   const answer = await answerShore(seat.own, rest, asker);
   return face === undefined ? answer : { ...answer, face };
