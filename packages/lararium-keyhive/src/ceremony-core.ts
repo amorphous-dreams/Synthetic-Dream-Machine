@@ -276,6 +276,8 @@ export interface FaceFoundingInput {
   lightHome:          LightFaceHome;
   /** The face's private name (32 bytes, hex), off its card: the face's relation grows from it, and the founding opens its book of names at the address it computes. Absent, the relation draws by chance and no book opens. */
   privateName?: string;
+  /** The face brings its book of names along in a folder, so the founding leaves it closed and that folder's pour opens it. Until then it reads `not-here-yet`. */
+  bookPours?: boolean;
 }
 
 export interface FaceFoundingResult {
@@ -358,7 +360,7 @@ const planeAt = (home: FaceHome, url: string): Pick<Repo, "create"> => ({ create
  * devices ask that home for them. The checkpoint rests first, so a founding that stops here finds its own face again and never
  * lights a home another group's archive already fills.
  */
-async function landFaceDocuments(input: Pick<FaceFoundingInput, "repo" | "binding" | "vesselTag" | "lightHome" | "secretHandle" | "privateName">, atomSeed: Uint8Array, face: FaceFoundingResult): Promise<void> {
+async function landFaceDocuments(input: Pick<FaceFoundingInput, "repo" | "binding" | "vesselTag" | "lightHome" | "secretHandle" | "privateName" | "bookPours">, atomSeed: Uint8Array, face: FaceFoundingResult): Promise<void> {
   if (input.secretHandle) await input.repo.flush([input.secretHandle.documentId]);
   const { key } = faceAtomKeyFromSeed(atomSeed, face.personaGroupId);
   const home = await input.lightHome({ key, group: face.personaGroupId, atomSeed, archive: face.veilArchive });
@@ -369,9 +371,9 @@ async function landFaceDocuments(input: Pick<FaceFoundingInput, "repo" | "bindin
   await seedIntentsDoc(planeAt(home, face.intentsUrl), planes.intents);
   // This device's own entry lands on the face's identities plane.
   await landDeviceEntry(identities, key);
-  // THE FACE'S BOOK OF NAMES OPENS HERE (`face-book`): a device that joins finds it, and begins none of its own.
+  // THE FACE'S BOOK OF NAMES OPENS HERE (`face-book`), or at its folder's pour: a device that joins finds it, and begins none of its own.
   const name = input.privateName;
-  if (name !== undefined) await openFaceBook(home, () => hexToBytes(name.replace(/^0x/, "")));
+  if (name !== undefined && input.bookPours !== true) await openFaceBook(home, () => hexToBytes(name.replace(/^0x/, "")));
   await landFaceGenesis({ repo: input.repo, home, binding: input.binding, atomSeed, vesselTag: input.vesselTag, face });
 }
 

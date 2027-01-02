@@ -6,6 +6,8 @@
  *   G3  Ana ends both shares: the orchard, where Ben saved nothing, leaves his list; the garden stays, says its share ended, and opens on his word alone
  *   G4  Ana writes his line back into the file and it seats nobody; she names him, and her pages and his word read together
  *   G5  Ana cannot retire a wiki she shares; once she ends the share and retires it, Ben stands as in G3
+ *   G6  Ana shares a wiki before she writes a word in it: Ben opens it, and her first word reaches him there
+ *   G7  Ana lets Ben write in a wiki nobody wrote in: his word stands first, and she reads it
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config
  */
@@ -34,7 +36,7 @@ describe("a guest leaves a shared wiki, and an owner ends its share", () => {
     await wear(ANA);
     return ask("share-apply", { faces: [ANA, BEN].map((handleIndex) => ({ handleIndex, petname: ["ana", "ben"][handleIndex], key: keys[handleIndex] })), ...more });
   };
-  const share = async (slug: string): Promise<void> => { await wear(ANA); await ask("share-set", { slug, kind: "wiki", owner: keys[ANA], read: keys[BEN], write: "", handle: slug }); };
+  const share = async (slug: string, write = ""): Promise<void> => { await wear(ANA); await ask("share-set", { slug, kind: "wiki", owner: keys[ANA], read: keys[BEN], write, handle: slug }); };
   const end = async (slug: string): Promise<void> => {
     expect(await land({ unshare: [`${keys[ANA]}/${slug}`] })).toMatchObject({ revoked: 1 });
     await ask("share-set", { slug, owner: keys[ANA], remove: true });
@@ -125,5 +127,23 @@ describe("a guest leaves a shared wiki, and an owner ends its share", () => {
     expect(await ask("retire-wiki", { slug: id, force: true, count: 4 })).toMatchObject({ status: "retired" });
     await onHisOwnWords();
     expect(await reads(BEN, "garden", "Slug")).toContain("ben met a slug");
+  });
+
+  test("G6 RED: Ana shares a wiki before its first word, and Ben, who opened it, reads that word once she writes", async () => {
+    await wear(ANA); await ask("init-wiki", { slug: "meadow" });
+    await share("meadow"); expect(await land()).toMatchObject({ pending: 0 });
+    expect(Object.keys(await bensList())).toContain("meadow");
+    const before = await reads(BEN, "meadow", "Clover");
+    expect(before, "nothing stands there yet").not.toContain("ana sows clover");
+    await writes(ANA, "meadow", "Clover", "ana sows clover");
+    const after = await reads(BEN, "meadow", "Clover");
+    expect(after).toContain("ana sows clover");
+  });
+
+  test("G7 RED: Ana shares a wiki nobody wrote in, and Ben, who may write, lays its first word", async () => {
+    await wear(ANA); await ask("init-wiki", { slug: "glade" });
+    await share("glade", keys[BEN]); expect(await land()).toMatchObject({ pending: 0 });
+    await writes(BEN, "glade", "Fern", "ben plants a fern");
+    expect(await reads(ANA, "glade", "Fern"), "his first word rests where she reads").toContain("ben plants a fern");
   });
 });
