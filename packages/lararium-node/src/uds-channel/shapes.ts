@@ -29,12 +29,8 @@ export interface UdsChannelOptions {
   readonly mountOrdinal?: () => number | null;
   /** THE WORN FACE's ordinal: an ask that names no face acts as it. It sits at the mount, or stands lit beside it. Absent: the seated face wears. */
   readonly wornOrdinal?: () => number | null;
-  /** The bare atom key of a worn face lit beside the seat; null where it sits there, or stands dark. */
-  readonly wornBeside?: () => string | null;
-  /** Whether that face runs the wiki of this slug in an island of its own (`worn-reach`); absent, each named wiki brings the seat. */
-  readonly wornCarries?: (slug: string) => boolean;
-  /** Bring the seat to the worn face, for an act only the seated hat carries (`worn-reach`). It rejects by name where the seat will not move. */
-  readonly seatWorn?: (act: string) => Promise<void>;
+  /** The bare atom key of a face that stands lit in an engine of its own; null where it stands dark, or sits at the mount. */
+  readonly faceKey?: (ordinal: number) => string | null;
   /** Hand a one-shot ask that a beginning composition kept from running back to the front (`UdsFront.again`); absent, the ask refuses. */
   readonly askAgain?: (parsed: unknown, sock: Socket) => void;
   /** The face a pour returns the mount to (`pour-mount`), or null where no pour borrows it: a write naming no place then refuses `mount-pours`. */

@@ -276,10 +276,10 @@ describe("uds front", () => {
       let fall!: () => void;
       const waits = new Promise<void>((resolve) => { fall = resolve; });
       const holds = arrival<void>("the first seat holding the ask");
-      // The first seat's worn face stands beside it, so the ask waits for the seat to turn, and a composition begins instead.
+      // The worn face still lights, so the ask waits for it, and a composition begins instead.
       const falling: UdsSeat = makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo,
-        placeVerb: (o) => { placed.push(`first ${o.verb}`); }, mountOrdinal: () => 0, wornOrdinal: () => 1, wornCarries: () => false,
-        seatWorn: async () => { holds.arrive(); await waits; throw new Error("vessel-composing: the vessel recomposes, and nothing ran; run it again"); },
+        placeVerb: (o) => { placed.push(`first ${o.verb}`); }, wornOrdinal: () => 1, composedOrdinals: () => [],
+        faceLife: { known: () => true, state: () => ({ kind: "lighting" }), stopped: () => true, light: async () => { holds.arrive(); await waits; }, admitWork: () => null, admitVisit: () => null } as never,
         ...(again ? { askAgain: (parsed: unknown, sock: Socket) => front.again(falling, parsed, sock) } : {}) });
       front.attach(falling);
       const caller = dial(claim.socketPath, { verb: "slow", args: {}, requestedBy: "did:key:test", requestId: `front-again-${again}` });

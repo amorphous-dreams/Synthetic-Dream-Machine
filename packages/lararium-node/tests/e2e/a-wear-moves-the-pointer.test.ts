@@ -128,9 +128,7 @@ describe("a wear moves the pointer among lit faces", () => {
         standing: vessel.daemon.standing, answers: vessel.daemon.answers, placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo,
         floorVerbs: floorVerbsFor(vessel.floorKey === "stands"), faceLife: vessel.faceLife, peerKind: async () => "hand", siblingFaceOf: (p) => vessel.siblingFaceOf(p),
         mountOrdinal: () => vessel.mountOrdinal(), composedOrdinals: () => vessel.composedOrdinals(),
-        wornOrdinal: () => vessel.wornOrdinal(), wornBeside: () => vessel.wornBeside(),
-        wornCarries: (slug) => vessel.wornCarries(slug),
-        seatWorn: async () => { seated += 1; const out = await vessel.seatWorn(); if (!("turned" in out && out.turned)) throw new Error(`face-not-seated: ${JSON.stringify(out)}`); },
+        wornOrdinal: () => vessel.wornOrdinal(), faceKey: (ordinal) => vessel.faceKey(ordinal),
       }));
       // The second face takes the seat once, so its daemon wiki holds a layer of its own from here on.
       await wear(1);
