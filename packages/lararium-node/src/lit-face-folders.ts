@@ -16,6 +16,7 @@ import { armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, type FacePoolWatc
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { larConfigHome } from "./vessel-paths.js";
 import { houseWiki } from "@lararium/mesh/wiki-by-word";
+import { isHouseCanonBag } from "@lararium/mesh";
 import { spellsId } from "@lararium/mesh/place-book";
 import { SHARE_CONFIG_FILE } from "@lararium/mesh/share-config";
 import { faceWho } from "@lararium/mesh/face-who";
@@ -158,14 +159,15 @@ export function standFaceFolders(o: FaceFoldersOptions): FaceFolders {
   // EVERY REALM BAG LEAF POURS TOO (`realms/<pet>/bags/<slug>/`): a wiki's canon as its realm holds it on disk, into the wiki's
   // canon bag, before that wiki's working layer pours (a working copy forks its override base off the canon beneath it).
   const bagLeaves = bagLeavesOf(houseRoot);
-  const sourcedSlugs = o.sourced;
+  /** The wikis whose text the house ships: a checkout beside the house holds some of them, and a house with none names them all the same. */
+  const ofHouse = (slug: string): boolean => o.sourced.has(slug) || isHouseCanonBag(slug);
   const named: LeafPour[] = [];
   // A realm bag leaf with no wiki leaf beside it declares its wiki too: its realm takes it as it takes a wiki leaf.
   const bagOnly = bagLeaves.filter((b) => b.malformed !== true && !leaves.some((l) => l.slug === b.slug));
   /** A realm leaf no label holds takes its place in the realm whose folder holds it; a name that names no wiki gets said. */
   const placeLeaf = (leaf: WikiLeaf): void => {
     if (leaf.malformed === true) { named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: `its folder name "${leaf.slug}" names no wiki slug (lower-case letters, digits, '.', '_' and '-'), so no wiki mints for it` }); return; }
-    if (leaf.owner !== "realm" || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug) || realmPlacement(houseRoot).petNameOf(leaf.slug) !== null) return;
+    if (leaf.owner !== "realm" || ofHouse(leaf.slug) || isPrivateProjectionSlug(leaf.slug) || realmPlacement(houseRoot).petNameOf(leaf.slug) !== null) return;
     // A wiki somebody handed over rests by its id in no realm, so its folder names none.
     if (leaf.pet === leaf.slug && handedRoot(houseRoot, leaf.slug)) return;
     try {
@@ -228,7 +230,7 @@ export function standFaceFolders(o: FaceFoldersOptions): FaceFolders {
           try { settleHandedWiki(houseRoot, { slug: w.slug, maker: w.maker, ...(typeof w.handle === "string" ? { handle: w.handle } : {}) }); }
           catch (e) { console.warn(`[realms] ${w.word ?? w.slug}: a handed wiki's place on disk waits (${e instanceof Error ? e.message : String(e)})`); }
         }
-        if (w.kind !== "user" || w.handed === true || sourcedSlugs.has(w.slug)) continue;
+        if (w.kind !== "user" || w.handed === true || ofHouse(w.slug)) continue;
         try { if (typeof w.called === "string") markFolder(houseRoot, markFace, { id: w.slug, word: w.called }); settleOwnWiki(houseRoot, w.slug, markFace); }
         catch (e) { console.warn(`[realms] ${w.slug}: its place on disk waits (${e instanceof Error ? e.message : String(e)})`); }
       }
@@ -257,7 +259,7 @@ export function standFaceFolders(o: FaceFoldersOptions): FaceFolders {
         return begun;
       };
       const mintLeaf = async (leaf: WikiLeaf, arrives = false): Promise<void> => {
-        if (isNamed(leaf) || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug)) return;
+        if (isNamed(leaf) || ofHouse(leaf.slug) || isPrivateProjectionSlug(leaf.slug)) return;
         const label = readRealmLabels(houseRoot).flatMap((l) => l.realms.filter((r) => r.slug === leaf.slug).map(() => ({ petName: l.petName })))[0] ?? null;
         const own = idAtFolder(houseRoot, markFace, leaf.slug) ?? leaf.slug, elsewhere = ownedElsewhere(ownerOf(leaf.slug), petname);
         // A folder named by an id waits for the share that hands its wiki over: a start reads its pages and begins none.
@@ -327,7 +329,7 @@ export function standFaceFolders(o: FaceFoldersOptions): FaceFolders {
         const apart = ownHere(leaf.slug) ? outsideOf(leaf) : null;
         if (apart !== null) { named.push(apart); console.log(`[workspaces] ${at}: ${apart.outside}`); continue; }
         const home = wikiHomeOf(houseRoot, runsAs(leaf), poolFolder), granted = home?.shelf("bags") ?? null;
-        const elsewhere = sourcedSlugs.has(leaf.slug) ? "its canon rests in the checkout, which the floor carries"
+        const elsewhere = ofHouse(leaf.slug) ? "its canon rests in the checkout, which the floor carries"
           : isPrivateProjectionSlug(leaf.slug) ? "that slug holds one face's memory, which rests in the face's own root"
           : home?.holder === "face" ? "a face leaf declares that wiki, so its canon rests on that face's own shelf"
           : granted === null || resolvePath(granted) !== resolvePath(dirname(leaf.dir)) ? `the realm ${realmPlacement(houseRoot).petNameOf(leaf.slug) ?? "(none)"} holds that slug's canon, not ${leaf.pet}` : null;
@@ -359,7 +361,7 @@ export function standFaceFolders(o: FaceFoldersOptions): FaceFolders {
         const apart = ownHere(leaf.slug) ? outsideOf(leaf) : null;
         if (apart !== null) { named.push(apart); console.log(`[workspaces] ${at}: ${apart.outside}`); continue; }
         // A house wiki's folder in the face's own root holds that face's layer of it, and pours there; a realm's folder of that word holds nobody's.
-        const elsewhere = leaf.owner === "realm" && sourcedSlugs.has(leaf.slug) ? "its working layer rests beside its canon source in the checkout"
+        const elsewhere = leaf.owner === "realm" && ofHouse(leaf.slug) ? "its working layer rests beside its canon source in the checkout"
           : isPrivateProjectionSlug(leaf.slug) ? "that slug holds one face's memory, which rests in the face's own root"
           : slugsCovered.has(runsAs(leaf)) ? `its working layer rests at ${leafOf(folders.find((f) => f.slug === runsAs(leaf))!.dir)}, so a second folder would split it`
           : leaf.owner === "realm" && realmPlacement(houseRoot).petNameOf(leaf.slug) !== leaf.pet ? `the realm ${realmPlacement(houseRoot).petNameOf(leaf.slug) ?? "(none)"} holds that slug, not ${leaf.pet}` : null;

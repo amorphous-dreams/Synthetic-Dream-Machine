@@ -5453,7 +5453,7 @@ async function prepareNodeBootOn(
     hatMirrorsOf = (keyId, { slug, writeSlot, seatSlug }) => {
       const ordinal = [...hatKeyIds].find(([, id]) => id === keyId)?.[0], face = ordinal === undefined ? null : hatFolderOf(ordinal);
       if (face === null || isPlaceWiki(slug) || isPrivateProjectionSlug(slug)) return [];
-      const house = sourced.includes(slug);
+      const house = sourced.includes(slug) || isHouseCanonBag(slug);
       const fills = seatSlug === undefined && (house || !workspaces.closed.includes(slug) && fillsFolder(projectionRoot, slug, { ...face, petname: undefined }));
       const kinds = ["temp", "personal", ...(fills && writeSlot !== "personal" ? ["working" as const] : [])] as const;
       const said = resolveDiskMirrors(grantsOf(() => face.folder), [...kinds.map((kind) => wikiSlotUri(slug, kind)), ...(fills && !house ? [wikiBagUri(slug)] : [])], slug);
