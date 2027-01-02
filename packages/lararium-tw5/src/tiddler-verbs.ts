@@ -300,6 +300,7 @@ const flagOn = (raw: unknown): boolean => raw === true || raw === "true" || raw 
 interface EngineTiddler { fields: Record<string, unknown>; getFieldString(name: string): string; getFieldStrings(): Record<string, string> }
 interface EngineWiki extends FilterWiki {
   isShadowTiddler(title: string): boolean;
+  getShadowSource(title: string): string | null;
   filterTiddlers(filter: string, widget?: unknown, iterator?: unknown): string[];
   makeTiddlerIterator(titles: string[]): unknown;
   parseTiddler(title: string): unknown;
@@ -611,7 +612,7 @@ function everyWiki(verb: string, write: boolean, make: (opts: TiddlerVerbOptions
       // A delete or a rename that finds nothing says so as a read does.
       if (answer["decision"] !== "absent" || answer["shows"] !== undefined || typeof args["title"] !== "string" || readContainer(args, verb).bag !== null) return answer;
       const { view } = await viewFor(active, anchorOf(active, args, verb), ctx.cap);
-      return { ...answer, miss: missAt(args["title"], titlesSeen(view)) };
+      return { ...answer, miss: { ...missAt(args["title"], titlesSeen(view)), ...(answer["miss"] as Miss | undefined) } };
     };
   };
 }
@@ -1867,6 +1868,12 @@ const leavesPastTheHerm = (rename: boolean): Around => (run, doors) => async (ar
     past["hermLinks"] = links.lacks ?? links.pages;
   }
   const answer = await run(past, ctx);
+  // A DELETE THAT FOUND NOTHING HERE names the herm's page, where canon rests: that address sets it aside (the-herm-answers-for-canon).
+  const miss = answer["miss"] as Miss | undefined;
+  if (!rename && answer["decision"] === "absent" && miss?.shipped === undefined && answer["already"] === undefined) {
+    const held = await hermPages(doors, title, "+[is[tiddler]]", ctx);
+    return held.pages.length > 0 ? { ...answer, miss: { kind: "nothing-here", ...miss, hermHolds: hermTitle(title), forEveryFace: true } satisfies Miss } : answer;
+  }
   return named.lacks !== null && ["removed", "renamed"].includes(String(answer["decision"])) ? noted(answer, `${named.lacks}, so pages there that name this title may go uncounted`) : answer;
 };
 
@@ -4054,7 +4061,9 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
 async function retractBareKapae(
   opts: TiddlerVerbOptions, anchor: Anchor, args: Record<string, unknown>, ctx: VerbContext, title: string, named: string | null,
 ): Promise<Record<string, unknown>> {
-  const absent = { recipe: anchor.recipe, title, decision: "absent", tombstoned: [], retracted: [] };
+  // A PAGE A PLUGIN SHIPS reads here and rests in no layer, so a delete has no copy to take, and its answer names the plugin.
+  const shipped = anchor.engine.wiki.getShadowSource(title);
+  const absent = { recipe: anchor.recipe, title, decision: "absent", tombstoned: [], retracted: [], ...(shipped ? { miss: { shipped } } : {}) };
   if (named === "kapae") return absent;
   const { mayRead } = await viewFor(opts, anchor, ctx.cap);
   const { readable, writable } = await layerReach(opts, anchor, ctx.cap, mayRead, ctx.asker);

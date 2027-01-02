@@ -42,6 +42,10 @@ export interface Miss {
   readonly hermSilent?: true;
   /** The herm's address for this title, where a page saved in the shared herm holds it. */
   readonly hermHolds?: string;
+  /** A delete asked: what it moves in the herm, it moves for every face of the house. */
+  readonly forEveryFace?: true;
+  /** The plugin that ships this title, where a delete found no copy of the wiki's own to take. */
+  readonly shipped?: string;
   /** The bag whose copy of this title still travels to the wiki that answered. */
   readonly arriving?: string;
   /** The miss said to a person, spelled once for every surface. */
@@ -53,12 +57,13 @@ const SAID = 8;
 
 /** A miss in words, at the address its reader spoke. */
 export function missWords(address: string, miss: Omit<Miss, "kind"> = {}): string {
-  const { beneath, near, hermSilent, hermHolds, arriving } = miss;
+  const { beneath, near, hermSilent, hermHolds, forEveryFace, shipped, arriving } = miss;
   const names = beneath === undefined ? [] : [...beneath.names.slice(0, SAID), ...(beneath.count > SAID ? ["…"] : [])];
   return [arriving === undefined ? `no meme/tiddler at ${address} in this copy` : `${address} has not arrived yet; ${arriving} carries it, and this copy still waits for it`,
     ...(beneath === undefined ? [] : [`${beneath.count} ${beneath.count === 1 ? "meme/tiddler" : "memes/tiddlers"} beneath: ${names.join(" · ")}`]),
     ...(near === undefined ? [] : [`near it: ${near.join(" · ")}`]),
-    ...(hermHolds === undefined ? [] : [`the herm holds one: ${hermHolds}`]),
+    ...(hermHolds === undefined ? [] : [`the herm holds one: ${hermHolds}${forEveryFace ? " (a delete there reaches every face in this house)" : ""}`]),
+    ...(shipped === undefined ? [] : [`the plugin ${shipped} ships one, and no delete takes it; a page saved here by that name covers it`]),
     ...(hermSilent ? ["the herm gave no answer, and its canon may hold this"] : [])].join("; ");
 }
 

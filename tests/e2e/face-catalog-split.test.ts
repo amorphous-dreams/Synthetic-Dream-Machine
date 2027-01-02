@@ -15,7 +15,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { awaitRendezvous, bootDocUrl, openStaged, readStagedAtRest, stagedTarget, type LarInstance } from "../harness/instance.js";
-import { catalogEntryHalf } from "../../packages/lararium-mesh/src/catalog-view.js";
+import { catalogEntryHalf, faceCatalogDocUrl } from "../../packages/lararium-mesh/src/catalog-view.js";
 
 /** The word the maker gives the bag; the house answers the address it rests at. */
 const WORD = `split-${process.pid}`;
@@ -39,7 +39,14 @@ async function titlesAtRest(vessel: LarInstance, url: string, face?: number): Pr
     finally { clearTimeout(timer); }
   }, face);
 }
-const faceCatalogOf = (v: LarInstance): string | null => /\[catalog\] the face's own catalog stands: (automerge:[A-Za-z0-9]+)/.exec(v.bootLog())?.[1] ?? null;
+/** Where face 0's own catalog rests, read off that face's sealed custody as the vessel reads it. */
+const faceCatalogOf = (v: LarInstance): Promise<string | null> => readStagedAtRest(v, async () => {
+  const { loadIdentityAnchors } = await import("../../packages/lararium-node/src/identity-anchors.js");
+  const { readFaceAddressSecret } = await import("../../packages/lararium-node/src/fleet-join-custody.js");
+  const anchors = await loadIdentityAnchors(0), secret = anchors && await readFaceAddressSecret(anchors.personaGroupId);
+  return secret ? faceCatalogDocUrl(secret) : null;
+}, 0);
+let faceUrl: string | null = null;
 
 beforeAll(async () => {
   if (!stagedTarget) return;
@@ -54,12 +61,12 @@ describe.skipIf(!stagedTarget)("the catalog splits by face on a running node ves
     expect(mint.json?.["ok"], said(mint)).toBe(true);
     const BAG = String((mint.json?.["data"] as { bag?: string }).bag);
     expect(BAG, said(mint)).toMatch(/^lar:\/\/\/ha\.ka\.ba\/bags\/id-[a-z0-9]+$/);
-    const faceUrl = faceCatalogOf(A!);
     const floorUrl = bootDocUrl(A!, "catalog");
-    expect(faceUrl, A!.bootLog().slice(-3000)).not.toBeNull();
     expect(floorUrl).not.toBeNull();
     await A!.stopDaemonOnly();
     // barrier: the stand-down's own exit.
+    faceUrl = await faceCatalogOf(A!);
+    expect(faceUrl, "the face's custody names its own catalog").not.toBeNull();
     const floor = await titlesAtRest(A!, floorUrl!);
     expect(floor?.length ?? 0, "POSITIVE: the floor decodes to its public entries").toBeGreaterThan(0);
     expect(floor!.filter((t) => catalogEntryHalf(t) === "face")).toEqual([]);
@@ -74,7 +81,7 @@ describe.skipIf(!stagedTarget)("the catalog splits by face on a running node ves
 
   test("S2 — CONTROL: the same root restarts locked, reaches live, opens no face catalog and binds its rendezvous", async () => {
     A = await openStaged({ tag: "face-catalog-split-locked", root, port, locked: true, found: async () => {} });
-    expect(faceCatalogOf(A), "a locked floor opens no face's catalog").toBeNull();
+    expect(A.bootLog(), "a locked floor names no face's catalog").not.toContain(faceUrl!);
     // It serves: its rendezvous binds and answers.
     expect(await awaitRendezvous(A), A.bootLog().slice(-2000)).toBe(true);
   });

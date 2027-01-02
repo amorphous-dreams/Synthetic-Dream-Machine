@@ -1,7 +1,7 @@
 /**
- * e2e/a-device-reaches-a-face-beside-the-seat — another device of a face keeps its place while the house sits under a different face.
+ * e2e/a-device-reaches-a-face-beside-the-seat — another device of a face keeps its place while the house wears a different face.
  *
- * A founds with two faces, and B joins the first. A then turns to its second face, and the seat follows it. B's words still
+ * A founds with two faces, and B joins the first. A then wears its second face. B's words still
  * land at A, A's words still reach B, and B's fresh dial meets A's gate as a device of its own face.
  */
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
@@ -34,7 +34,7 @@ const reads = async (lar: LarInstance, title: string, word: string): Promise<boo
 /** The face each session of an own device met A's gate under, in order. */
 const metAs = (lar: LarInstance): string[] => [...lar.bootLog().matchAll(/\[lar-gate\] session \S+: same-operator, face (\S+)…/g)].map((m) => m[1]!);
 
-describe.skipIf(process.env["LAR_TARGET"] === "live")("a device reaches a face beside the seat", () => {
+describe.skipIf(process.env["LAR_TARGET"] === "live")("a device reaches a face the house does not wear", () => {
   let pair: StagedJoinee | null = null, A: LarInstance, B: LarInstance, woken: LarInstance | null = null;
 
   beforeAll(async () => {
@@ -45,16 +45,16 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a device reaches a face b
   });
   afterAll(async () => { await woken?.stopDaemonOnly(); await pair?.stop(); });
 
-  test("RED: B's words and A's cross while A sits under its other face, and a fresh dial meets the gate as the same face", async () => {
+  test("RED: B's words and A's cross while A wears its other face, and a fresh dial meets the gate as the same face", async () => {
     await put(A, at("before"), "written before the turn");
-    expect(await reads(B, at("before"), "written before the turn"), "CONTROL: they meet while the face sits").toBe(true);
+    expect(await reads(B, at("before"), "written before the turn"), "CONTROL: they meet while A wears the face").toBe(true);
     const own = metAs(A).at(-1);
     expect(own).toBeDefined();
-    // The second face takes the seat, and the first stands lit beside it.
+    // A wears the second face, and the first stays lit.
     await did(A, "wear", "1");
     await did(A, "circle", "list");
     await put(B, at("while-turned"), "written on the other device");
-    // B dials afresh against a house that sits under the other face.
+    // B dials afresh against a house that wears the other face.
     const met = metAs(A).length, seat = { root: B.root, port: B.port };
     await B.stopDaemonOnly();
     woken = await openStaged({ ...seat, tag: "beside-B-again", found: async () => {} });
@@ -62,14 +62,14 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a device reaches a face b
     await crossingOpens(woken);
     await put(woken, at("after-the-dial"), "written past a fresh dial");
     await did(A, "wear", "0");
-    expect(A.bootLog(), "the first face answers beside the seat").toMatch(/\[wear\] alpha@daemon worn in place, beside second@daemon at the seat/);
+    expect(A.bootLog().split("\n").filter((line) => line.startsWith("[wear]")).at(-1), "the first face wears again, and no wiki closed").toMatch(/^\[wear\] alpha@daemon worn: no wiki closed/);
     expect(await reads(A, at("while-turned"), "written on the other device")).toBe(true);
     expect(await reads(A, at("after-the-dial"), "written past a fresh dial")).toBe(true);
-    await put(A, at("beside"), "written beside the seat");
-    expect(await reads(woken, at("beside"), "written beside the seat")).toBe(true);
+    await put(A, at("beside"), "written past the turns");
+    expect(await reads(woken, at("beside"), "written past the turns")).toBe(true);
     expect(metAs(A).slice(met), "the gate named B's own face").toContain(own);
     // The other face reads none of it.
     await did(A, "wear", "1");
-    expect(spoken(await A.cli(["get", `title=${at("beside")}`, "mu=!0", "json=true"]))).not.toContain("written beside the seat");
+    expect(spoken(await A.cli(["get", `title=${at("beside")}`, "mu=!0", "json=true"]))).not.toContain("written past the turns");
   });
 });
