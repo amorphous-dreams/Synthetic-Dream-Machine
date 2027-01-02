@@ -190,17 +190,18 @@ export interface KeptBook { readonly url: string; readonly writers: ReadonlySet<
  * Seat each member's circle on every lock this keeper's circle holds: on the register to write, on a book to write where it names them
  * a keeper and to read elsewhere. A book this keeper registered nowhere gives nobody a new seat. End the seats of `gone` on them all. A
  * lock another circle holds stays that circle's to seat, so every hearth of a Nexus runs this over the same register. It reads what
- * stands and says only what differs, so any run may follow any other.
+ * stands and says only what differs, so any run may follow any other. `say` hears each document this keeper could seat nobody on, and why.
  */
-export async function seatMembers(keeper: KeeperHome, register: string, books: readonly KeptBook[], members: Iterable<string>, gone: Iterable<string>): Promise<boolean> {
+export async function seatMembers(keeper: KeeperHome, register: string, books: readonly KeptBook[], members: Iterable<string>, gone: Iterable<string>, say: (line: string) => void = () => {}): Promise<boolean> {
   const door = doorOf(keeper), here = [...new Set(members)].filter((circle) => circle !== keeper.circle), left = [...new Set(gone)].filter((circle) => circle !== keeper.circle && !here.includes(circle));
   let moved = false;
   const refused: unknown[] = [];
   const held = async (url: string): Promise<readonly string[]> => {
     const id = documentIdOfUrl(url);
-    if (!id || !await door.holds(id)) return [];
+    if (!id || !await door.holds(id)) { say(`${url} rests in no home this keeper holds here, so nobody gets a seat on it`); return []; }
     const mine: string[] = [];
     for (const lock of await keeper.backend.trusts(addressOfDocument(id))) if ((await door.seats(lock)).get(keeper.circle) === "admin") mine.push(lock);
+    if (mine.length === 0) say(`${url} rests here under no lock this keeper's circle holds, so nobody gets a seat on it`);
     return mine;
   };
   // The register comes first: a member seated there trusts the locks of the books.

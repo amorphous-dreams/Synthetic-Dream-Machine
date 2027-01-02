@@ -238,7 +238,7 @@ export async function historyRig(more: { lane?: boolean; engine?: TW5Engine; bag
 
 /** The realm this vessel stands in. */
 export const OWN_REALM = "charter-own";
-export interface Pin { readonly realm?: string; readonly bag: string; readonly doc?: string; readonly steward?: string; readonly keptBy?: string; readonly expiry?: number; readonly pace?: number; readonly pin?: string | null }
+export interface Pin { readonly realm?: string; readonly bag: string; readonly doc?: string; readonly steward?: string; readonly keptBy?: string; readonly away?: boolean; readonly expiry?: number; readonly pace?: number; readonly pin?: string | null }
 
 /**
  * A whole house beside the worn wiki, over real documents: a catalog that registers bags, stacks wikis and pins realms' books, and
@@ -250,7 +250,7 @@ export async function houseRig(more: { stacks?: Record<string, readonly string[]
   const doc = async () => await repo.create<LarDoc>(emptyLarDoc());
   const catalog = await doc(), floor = await doc(), registered = new Map(await Promise.all((more.registers ?? []).map(async (bag) => [bag, await doc()] as const))), slots = new Map<string, Awaited<ReturnType<typeof doc>>>();
   const pins = (more.pins ?? []).map((pin) => ({ realm: OWN_REALM, ...pin, doc: deterministicDocUrl(pin.doc ?? "a-book") }));
-  for (const pin of pins) await materializeSharedLarDoc(repo as never, pin.doc as never, "book");
+  for (const pin of pins) if (!pin.away) await materializeSharedLarDoc(repo as never, pin.doc as never, "book");
   const stackOf = (d: LarDoc, plane: "catalog" | "floor", stacks: Record<string, readonly string[]> = {}): void => {
     for (const [slug, bags] of Object.entries(stacks)) d.tiddlers[recipeUri(plane, slug)] = storedLarRecord(recipeUri(plane, slug), { "bag-stack": bags.join(" "), ...(slug === "daemon" ? {} : { "writable-bag": wikiSlotUri(slug, "working") }) }, "vessel-boot");
   };

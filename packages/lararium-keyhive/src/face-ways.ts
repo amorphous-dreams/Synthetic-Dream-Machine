@@ -169,7 +169,7 @@ const membersOf = async (repo: Repo, nexus: string): Promise<ReadonlyMap<string,
  * every keeper they name signed). `ownKeys` names those keys out of the face's custody, never off the register: there a stray key may
  * sign for this home's circle too. Whoever left loses their seat, whoever registered the book.
  */
-export async function trueMemberSeats(repo: Repo, home: () => Promise<KeeperHome | null>, nexus: string, books: Iterable<RealmBagRegistration>, admittedKeys: () => Promise<readonly string[]>, ownKeys: () => Promise<readonly string[]>): Promise<boolean> {
+export async function trueMemberSeats(repo: Repo, home: () => Promise<KeeperHome | null>, nexus: string, books: Iterable<RealmBagRegistration>, admittedKeys: () => Promise<readonly string[]>, ownKeys: () => Promise<readonly string[]>, say?: (line: string) => void): Promise<boolean> {
   const register = realmDocUrl(nexus), members = await membersOf(repo, nexus);
   if (members.size === 0) return false;
   const keeper = await home();
@@ -187,7 +187,7 @@ export async function trueMemberSeats(repo: Repo, home: () => Promise<KeeperHome
     // One book may stand under two names: whoever this face named under either writes in it.
     seated.set(docUrl, keptBy.some((name) => mine.has(name)) ? new Set([...seated.get(docUrl) ?? [], ...writers]) : seated.get(docUrl) ?? null);
   }
-  return await seatMembers(keeper, register, [...seated].map(([url, writers]) => ({ url, writers })), here, gone);
+  return await seatMembers(keeper, register, [...seated].map(([url, writers]) => ({ url, writers })), here, gone, say);
 }
 
 /**

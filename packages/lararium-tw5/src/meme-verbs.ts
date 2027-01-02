@@ -118,6 +118,8 @@ export interface MemeVerbOptions {
    *  nym stands in the standing registration's `keptBy`. Null for every other hand and every other bag, so
    *  the put falls through to the path it walked before the realm carried anything. */
   readonly realmWritable?: (bag: string) => Promise<LarTiddlerStore | null>;
+  /** Why a book the realm carries answers nobody here: its document rests on no device this vessel has heard. Null where no realm carries it, or it stands. */
+  readonly realmAway?: (bag: string) => Promise<VerbRefusal | null>;
   /** Why this vessel's hand writes nothing in a book its realm shares (`realmPenRefusal`); null where the realm shares none by that name. */
   readonly realmRefusal?: (bag: string) => Promise<Error | null>;
   /** A wiki's INSTANCE slot (working · personal) as a store over the doc THE ONE slot-doc
@@ -234,6 +236,12 @@ export function memeVerbOptions(
       if (!keepsRealmBook((await catalog!.handle()).doc(), rec)) return null;
       const handle = await findOrThrow(ctx.repo, rec.docUrl, `${bag} (realm bag)`).catch(() => null);
       return handle ? new AutomergeDocStore(handle, bag) : null;
+    },
+    realmAway: async (bag) => {
+      const book = (await realmStanding(bag))?.bags.get(bag);
+      if (!book) return null;
+      try { await findOrThrow(ctx.repo, book.docUrl, `${bag} (realm bag)`); return null; }
+      catch (cause) { return new VerbRefusal("realm-book-away", `realm-book-away: the realm lists "${bag}", and its words have not reached this device (${cause instanceof Error ? cause.message : String(cause)}); nothing ran`); }
     },
     realmRefusal: async (bag) => {
       const book = (await realmStanding(bag))?.bags.get(bag);
@@ -500,6 +508,9 @@ async function resolveSink(opts: MemeVerbOptions, target: Omit<MemeArgs, "uri"> 
       // member's read reads it there, never this vessel's own layer of the same name (the two-chests drift the ruling forbids).
       const realm = await (mode === "put" ? opts.realmWritable : opts.realmReadable)?.(bag);
       if (realm) return { bag, sink: storeMemeSink(realm, bag, origin), anchor: false, realmGrant: true };
+      // A listed book that has not come answers so: no bag of the same name here speaks or takes a word in its stead.
+      const away = await opts.realmAway?.(bag);
+      if (away) throw away;
       if (mode === "put") {
         // A library bag this island mounts no layer of answers by its registry entry, as a get does (access, never load).
         // Any mounted layer keeps the composite's verdict, so a read-only mount stays shut.

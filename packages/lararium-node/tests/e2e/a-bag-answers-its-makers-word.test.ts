@@ -57,4 +57,4 @@ test("a bag handed over for reading alone takes no word from the face that reads
   expect(said).toMatch(/cap-denied|read-only|edit on/);
   expect(await get(0, ids[0]!, "lar:///ha.ka.ba/reader-writes")).not.toContain("a reader's word");
   expect(await put(0, ids[0]!, "lar:///ha.ka.ba/maker-writes", "the maker's word")).toContain('"status":"done"');
-}, 120_000);
+});

@@ -62,6 +62,13 @@ describe.skipIf(wikiSkip)(`a book the realm keeps${skipNote}`, () => {
     expect(await (await h.store(BOOK)).listVisible(), "the bag of the same name takes none of it").toEqual([]);
   });
 
+  test("a listed book that has not come says so, and the bag of the same name neither speaks nor takes a word for it", async () => {
+    const h = await house([{ bag: BOOK, steward, away: true }]);
+    await expect(h.get({ bag: "book", title: TITLE }, everywhere)).rejects.toMatchObject({ reason: "realm-book-away" });
+    await expect(h.put({ because: "realm-book", bag: "book", title: TITLE, text: "ours" }, everywhere)).rejects.toMatchObject({ reason: "realm-book-away" });
+    expect(await (await h.store(BOOK)).listVisible()).toEqual([]);
+  });
+
   test("the vessel's own realm answers ahead of another that keeps the same book", async () => {
     const h = await house([{ realm: "a-club", bag: BOOK, doc: "club-book", steward }, { realm: OWN_REALM, bag: BOOK, steward }]);
     await h.put({ because: "realm-book", bag: "book", title: TITLE, text: "ours" }, stranger);

@@ -1869,17 +1869,21 @@ async function prepareNodeBootOn(
   // THE SEATS FOLLOW THE REGISTER: each fold of a realm trues its members' seats, one run at a time, each over the register as it reads
   // at its own turn. A run that finds every seat true moves nothing.
   let seating: Promise<void> = Promise.resolve(), seatingOwed = false;
+  /** Each document nobody could be seated on, said once while the cause stands. */
+  let unseated: ReadonlySet<string> = new Set();
   const trueSeats = (): Promise<void> => {
     if (seatingOwed) return seating;
     seatingOwed = true;
     return seating = seating.then(async () => {
       seatingOwed = false;
+      const heard = new Set<string>(), say = (line: string): void => { heard.add(line); if (!unseated.has(line)) console.log(`[realm] ${line}`); };
       for (const realm of realmPlane?.realms() ?? []) {
         const books = [...(await realmPlane!.plane(realm)?.standing() ?? new Map()).values()], away = abroad.get(realm), face = houseFace();
         if (away && face !== null) await booksBeginAbroad((await faceWays(repo, face.group, face.key)).at(realm), away, books);
         // The vessel's Repo routes the register: a home nobody seated yet opens none, since its first word would land under a lock no keeper reads.
-        await trueMemberSeats(repo, () => homeAt(realm), realm, books, () => membersAt(realm), () => namesAt(realm));
+        await trueMemberSeats(repo, () => homeAt(realm), realm, books, () => membersAt(realm), () => namesAt(realm), say);
       }
+      unseated = heard;
     }).catch((e: unknown) => { console.warn(`[realm] the members' seats wait for the next fold: ${e instanceof Error ? e.message : String(e)}`); });
   };
   // The chain stands in `after-roll-chain.ts`: the pass order and the bounded, per-holder queue live there.
