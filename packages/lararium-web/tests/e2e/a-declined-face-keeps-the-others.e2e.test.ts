@@ -55,7 +55,8 @@ test("D1 a declined second face leaves the first one standing, and the splash le
   paper.card = "";
   const windowOf = page.context().waitForEvent("page", { predicate: async (p) => { await p.locator('#ceremony-form[data-kind="card"]').waitFor({ state: "visible", timeout: LIMIT }).catch(() => undefined); return p.url().includes("/ceremony.html") && await p.locator('#ceremony-form[data-kind="card"]').isVisible().catch(() => false); }, timeout: LIMIT });
   await asks("newt");
-  await (await windowOf).locator("#ceremony-decline").click();
+  // The custody door's own hand moves the one mouse of this same window, and two hands on one mouse lose a press: this one needs none.
+  await (await windowOf).locator("#ceremony-decline").dispatchEvent("click");
 
   await page.locator(AGAIN).waitFor({ state: "visible", timeout: LIMIT });
   assert.match(await page.locator(LINE).innerText(), /newt@daemon was not made: .*The faces already here stay as they were/s);
