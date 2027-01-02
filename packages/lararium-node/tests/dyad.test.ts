@@ -134,7 +134,7 @@ describe("the dyad capability", () => {
     expect(isIslandToVesselMsg(dyadRead)).toBe(false);
   });
 
-  test("D6 — the composition folds the worn fleet and stands the dyad capability before its island boots (a source weld)", () => {
+  test("D6 — the composition stands the dyad capability before its island boots, and each light folds that face's fleet (a source weld)", () => {
     const src = readFileSync(join(__dirname, "..", "src", "open-node-vessel.ts"), "utf8");
     // Presence first: an ordering over an absent call passes vacuously.
     // The door the vessel serves is the ring's own (`ringDyadDoor`, edge-shadow-ring.ts), bound once over this ring.
@@ -144,7 +144,7 @@ describe("the dyad capability", () => {
     expect(src).toMatch(/islandFloorStack\(\{[\s\S]*?dyad: dyadDoor/);
     const door = src.indexOf("const dyadDoor: DyadReader = ringDyadDoor(shadowRing);");
     const floor = src.indexOf("islandFloorStack({");
-    const fold = src.indexOf("if (hatAtom) await shadowRing.refold();");
+    const fold = src.indexOf("void shadowRing.refold().catch(", src.indexOf("const litSibling = async"));
     const boot = src.indexOf("standDaemonIsland({");
     expect(door).toBeGreaterThan(-1);
     expect(floor).toBeGreaterThan(-1);
@@ -152,8 +152,8 @@ describe("the dyad capability", () => {
     expect(boot).toBeGreaterThan(-1);
     expect(door).toBeLessThan(floor);
     expect(floor).toBeLessThan(boot);
-    expect(fold).toBeLessThan(boot);
-    expect(src).toMatch(/if \(wornFleetRoot\) roots\.add\(wornFleetRoot\);/);
+    // Nobody stands lit as the island boots; an ask ahead of a light's fold folds by itself (D8).
+    expect(src).toMatch(/for \(const \{ deviceEdge \} of faceEntries\.values\(\)\) roots\.add\(deviceEdge\.personaRootDid/);
     expect(ringSrc).toMatch(/return ring\.deviceStanding\(fleetRoot, deviceKey\);/);
     expect(ringSrc).toMatch(/try \{ await ring\.refold\(\); \} catch \{ return "aside"; \}/);
     expect(ringSrc).toMatch(/for \(let tries = 0; tries < 3 && !ring\.fold\(\); tries\+\+\) \{/);

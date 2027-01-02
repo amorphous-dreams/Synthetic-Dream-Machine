@@ -111,12 +111,13 @@ describe("who may ask the island's seat-duties verb", () => {
     const packages = join(fileURLToPath(new URL(".", import.meta.url)), "..", "..");
     const behavior = readFileSync(join(packages, "lararium-keyhive", "src", "operator-daemon-behavior.ts"), "utf8");
     const registrations = behavior.split('registry.register("seat-duties"').length - 1;
-    expect(registrations).toBe(2); // face handler and the faceless waking-floor refusal
-    const body = behavior.slice(behavior.indexOf('registry.register("seat-duties"'), behavior.indexOf('faceJoinEffect = async'));
+    expect(registrations).toBe(1);   // one handler: nobody sits, so each ask names its face
+    expect(behavior).toContain('registry.register("seat-duties", faceSeatDuties(asks, ');
+    const body = readFileSync(join(packages, "lararium-keyhive", "src", "face-seat-duties.ts"), "utf8").replace(/^import .*$/gm, "");
     const at = (needle: string): number => { const i = body.indexOf(needle); expect(i, needle).toBeGreaterThan(-1); return i; };
     const check = at("seatDutiesAskRefusal(");
-    expect(at("if (unlicensed) throw")).toBeGreaterThan(check);
-    for (const later of ["daemonAuth.deviceEdge", "as FleetSeatFacts", "answerFleetSeatDuties("]) expect(at(later), later).toBeGreaterThan(at("if (unlicensed) throw"));
+    expect(at("if (refusal")).toBeGreaterThan(check);
+    for (const later of ["as FleetSeatFacts", "await run("]) expect(at(later), later).toBeGreaterThan(at("if (refusal"));
     expect(body).toContain("context.invocation.requestId");                         // the proof binds the island's own reading of the request
     // ONE ROAD: across every package's source, the verb's name gets placed (named beside its arguments, or handed
     // to a verb call) by the main thread's asker alone. The island's own answers echo the name and place nothing.

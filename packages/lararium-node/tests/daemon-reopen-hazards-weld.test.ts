@@ -19,8 +19,8 @@ describe("the node vessel's long-lived daemon consumers", () => {
     expect(SRC).not.toMatch(/const vm = daemonVm;/);
   });
 
-  test("the seat settler settles against the new island after a restart", () => {
-    expect(SRC).toMatch(/daemonHolder\.onRestarted\(\(\) => \{[^}]*daemonVm\.workerEa\.then\(\(\) => seatSettler\.onFold\(\)/);
+  test("every lit face's settler settles against the new island after a restart", () => {
+    expect(SRC).toMatch(/daemonHolder\.onRestarted\(\(\) => \{[^}]*daemonVm\.workerEa\.then\(settleFolds/);
   });
 
   test("CONTROL: the instrument reads a missing door as red", () => {

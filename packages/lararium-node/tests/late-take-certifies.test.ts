@@ -75,7 +75,7 @@ describe("a take's route with no hearth to dial", () => {
 
   test("the vessel's late dial stands through this one helper", () => {
     expect(SRC).toMatch(/again: lateDialOnce\(\{[\s\S]{0,200}standLateTake\(/);
-    expect(SRC).toMatch(/representIfMoved = calls\.again/);
+    expect(SRC).toMatch(/representIfMoved = async \(ward, nexus\) => \{\s*if \(nexusDial === null\) return await calls\.again\(ward, nexus\);/);
     // The issued certificate wakes the floor followers, the carriage pull among them: the take's refold ran before it.
     expect(SRC).toMatch(/certifyFounderAt\([\s\S]{0,600}out\.state === "issued"\) floorGatesMoved\(\)/);
   });

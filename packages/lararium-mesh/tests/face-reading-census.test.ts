@@ -81,7 +81,8 @@ describe("the face-reading census", () => {
 
   test("CONTROL: every decision site the census names reads the door", () => {
     const sites: Record<string, string[]> = {
-      "lararium-node/src/open-node-vessel.ts": ["readFace(", "proveFaceFromLog("],
+      "lararium-node/src/open-node-vessel.ts": ["readFace(", "siblingFaceProof("],
+      "lararium-mesh/src/sibling-proof.ts": ["proveFaceFromLog("],
       "lararium-browser/src/open-browser-vessel.ts": ["readFace(", "proveFaceFromLog(", "faceRecordsOf("],
       "lararium-node/src/commands/device-admit.ts": ["readFace("],
       "lararium-keyhive/src/ceremony-core.ts": ["readFace("],

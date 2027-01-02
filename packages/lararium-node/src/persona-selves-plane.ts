@@ -106,17 +106,23 @@ export function repoFaceSelves(
   faceGroups: () => Promise<readonly { readonly handleIndex: number; readonly personaGroupId: string }[]>,
   ports: { readonly restOf: (documentId: string) => PlaneRest; readonly opened?: (record: { readonly personaGroupId: string; readonly bagId: string; readonly url: string }) => void },
 ): () => Promise<readonly FaceSelves[]> {
-  const stores = new Map<string, Promise<LarTiddlerStore>>();
-  const storeOf = (personaGroupId: string): Promise<LarTiddlerStore> => {
-    let store = stores.get(personaGroupId);
-    if (!store) {
+  const stores = new Map<string, Promise<{ readonly store: AutomergeDocStore; readonly stands: () => boolean }>>(), heard = new Set<string>();
+  const storeOf = async (personaGroupId: string): Promise<LarTiddlerStore> => {
+    let held = stores.get(personaGroupId);
+    // A STORE RESTS ONLY WHILE THE REPO HOLDS ITS DOCUMENT: a face's lock lets its record go, and the copy left behind hears nothing more.
+    const standing = await held;
+    if (standing && !standing.stands()) { standing.store.dispose(); if (stores.get(personaGroupId) === held) stores.delete(personaGroupId); held = stores.get(personaGroupId); }
+    if (!held) {
       const record = selvesRecordOf(personaGroupId);
-      store = materializeSharedLarDoc(repo, record.url as AutomergeUrl, "selves-record")
-        .then((handle) => { ports.opened?.(record); return new AutomergeDocStore(handle as never, record.bagId) as LarTiddlerStore; });
-      store.catch(() => { stores.delete(personaGroupId); });
-      stores.set(personaGroupId, store);
+      held = materializeSharedLarDoc(repo, record.url as AutomergeUrl, "selves-record").then((handle) => {
+        if (!heard.has(personaGroupId)) { heard.add(personaGroupId); ports.opened?.(record); }
+        return { store: new AutomergeDocStore(handle as never, record.bagId), stands: () => repo.handles[handle.documentId] === handle };
+      });
+      stores.set(personaGroupId, held);
+      const opening = held;
+      opening.catch(() => { if (stores.get(personaGroupId) === opening) stores.delete(personaGroupId); });
     }
-    return store;
+    return (await held).store as LarTiddlerStore;
   };
   return async () => {
     const out: FaceSelves[] = [];

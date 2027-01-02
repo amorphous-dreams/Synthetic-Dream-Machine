@@ -400,20 +400,20 @@ describe("I8 — no cycle, and the vessel wires the port", () => {
     expect(readFileSync(new URL("../src/ingest-scan.ts", import.meta.url), "utf8")).not.toMatch(/lares-cli|@lares\/cli/);
   });
 
-  test("after-live arms the watch with the pool's ingest ports over the daemon island's INGEST", () => {
-    const vessel = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
-    const afterLive = vessel.slice(vessel.indexOf("const afterLive:"), vessel.indexOf("const orchestration:"));
-    expect(afterLive).toMatch(/poolIngestPorts\(/);
-    expect(afterLive).toMatch(/islandIngestSubmit\(/);
-    expect(afterLive).not.toMatch(/shoreLookPorts\(/);
+  test("a lit face's folders arm the watch with the pool's ingest ports over its own island's INGEST", () => {
+    const folders = readFileSync(new URL("../src/lit-face-folders.ts", import.meta.url), "utf8");
+    expect(folders).toMatch(/poolIngestPorts\(/);
+    expect(folders).toMatch(/islandIngestSubmit\(/);
+    expect(folders).not.toMatch(/shoreLookPorts\(/);
   });
 
-  test("RED: after-live lends the pool its personal-layer ports, and arms each realm bag leaf's watch into its wiki's canon bag", () => {
+  test("RED: a lit face's pool takes its personal-layer ports, and each realm bag leaf's watch pours into its wiki's canon bag", () => {
     const vessel = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
-    const afterLive = vessel.slice(vessel.indexOf("const afterLive:"), vessel.indexOf("const orchestration:"));
-    expect(afterLive).toMatch(/poolIngestPorts\(\{[^}]*\bpersonal\b/);
-    expect(afterLive).toMatch(/bagLeavesOf\(houseRoot\)/);
-    expect(afterLive).toMatch(/bag: wikiBagUri\(runs\)/);
+    const folders = readFileSync(new URL("../src/lit-face-folders.ts", import.meta.url), "utf8");
+    expect(folders).toMatch(/poolIngestPorts\(\{[^\n]*\bpersonal: /);
+    for (const source of [folders, vessel]) expect(source).toMatch(/bagLeavesOf\(houseRoot\)/);   // a face's leaves, and the place's own
+    expect(folders).toMatch(/bag: wikiBagUri\(/);
+    expect(vessel).toMatch(/bag: wikiBagUri\(leaf\.slug\)/);
   });
 });
 

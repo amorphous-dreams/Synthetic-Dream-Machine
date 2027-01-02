@@ -776,8 +776,8 @@ describe("each lit face stands its own door: the lit life bounds it, and every w
     expect(opensIntents, "the intents plane opens after the re-check").toBeGreaterThan(recheck);
     expect(block).toMatch(/if \(!recheck\.ok\) return refuse\(/);
     expect(block).toMatch(/hold: \(pending\) => ports\.hold\(key, pending\)/);
-    // A sibling's door pays idempotent declared verbs alone (no effects map), so an outcome that misses the vessel's drain answers again whole.
-    expect(block).not.toMatch(/\beffects:/);
+    // Nobody sits in the house, so each lit face's own door answers what its devices ask, a join among them, over that face's effects alone.
+    expect(block).toMatch(/ports\.effectsOf \? \{ effects: ports\.effectsOf\(ctx, face\) \} : \{\}/);
     // EDGE B: every refusal after opening evicts what it opened (the standing door's own kept), and so does a throw.
     expect(block).toMatch(/const refuse = \(why: string\): void => \{\s*intentDoors\.evictUnheld\(key, openedIds, evict\);/);
     expect(source.slice(start, source.indexOf("\n  };\n", start))).toMatch(/catch \(error\) \{\s*intentDoors\.evictUnheld\(key, openedIds, evict\);\s*throw error;/);

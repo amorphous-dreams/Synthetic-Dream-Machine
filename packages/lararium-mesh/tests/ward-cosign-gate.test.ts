@@ -41,7 +41,8 @@ test("WITNESS: each co-signed ward act's door runs the gate: the kāpae lower an
   // each vessel composition hands its door the port
   expect(code(src("../../lararium-node/src/commands/promote.ts"))).toMatch(/cosign: \(\) => nodeWardCosignPortOf\(/);
   expect(code(src("../../lararium-node/src/commands/hand-store.ts"))).toMatch(/cosign: \(\) => nodeWardCosignPortOf\(/);
-  expect(code(src("../../lararium-node/src/open-node-vessel.ts"))).toMatch(/cosign: \(\) => loadNodeWardCosignPort\(/);
+  // the node's approvals answer through its store door alone; the vessel reads the same port as a witness
+  expect(code(src("../../lararium-node/src/open-node-vessel.ts"))).toMatch(/ward: async \(\) => cosignPortWitness\(await loadNodeWardCosignPort\(/);
 });
 
 test("WITNESS: each reader of a ward act's effect asks the co-sign witness: the board's lower, the go; CONTROL: a raise reads without it", () => {

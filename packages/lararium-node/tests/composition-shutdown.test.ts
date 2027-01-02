@@ -92,10 +92,10 @@ describe("composition shutdown owns its last wave and store", () => {
   test("the vessel owns dial, sibling and overtaken mint disposal", () => {
     expect(vessel).toContain('phase: "signers", down: dropCompositionSessions');
     expect(vessel).toContain("for (const group of [...siblings.keys()]) dropSiblingSession(group)");
-    expect(vessel).toContain("ownDialPresentation(dialPresentationNow, dialSessions.table)");
-    expect(vessel).toContain("dropDialPresentation?.()");
-    expect(vessel).toContain("if (!live()) { disposePresentation(); return; }");
-    expect(vessel).toContain('what: "the face pool\'s watch", phase: "producers"');
+    expect(vessel).toContain("const drop = ownDialPresentation(shown.presentation, table);");
+    expect(vessel).toContain("besidePresented.set(key, { presentation: shown.presentation, drop });");
+    expect(vessel).toContain("if (!lit()) { drop(); return; }");
+    expect(vessel).toContain('what: "every folder\'s watch", phase: "producers"');
     expect(vessel).toContain('what: "the role caps", phase: "signers"');
     expect(vessel).toContain('what: "the Repo", phase: "repo"');
   });

@@ -366,17 +366,15 @@ describe("WP5 — the workspace folders: each bound workspace, then each wiki a 
 
 describe("WP6 — the vessel arms one seat per workspace folder", () => {
   const vessel = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
-  const afterLive = vessel.slice(vessel.indexOf("const afterLive:"), vessel.indexOf("const orchestration:"));
-  test("after-live arms armWorkspaceWatch unawaited over each workspace folder, with the worn face's actor, downed at lock", () => {
-    expect(afterLive).toMatch(/readWorkspaces\(\)/);
-    expect(vessel).toMatch(/workspaceFolders\(\{\s*projectionRoot,\s*workspaces: \{ roots: underWorn\(workspaces\.roots\)/);
-    expect(afterLive).toMatch(/armWorkspaceWatch\(/);
-    expect(afterLive).not.toMatch(/await\s+armWorkspaceWatch/);
-    expect(afterLive).toMatch(/workspaceIngestPorts\(\{[^}]*did:\s*requestedBy/);
-    expect(afterLive).toMatch(/standForHat\(\{\s*what:\s*`the workspace \$\{name\}'s watch`/);
+  test("a lit face's folders arm armWorkspaceWatch over each workspace folder, with that face's own actor", () => {
+    const folders = readFileSync(new URL("../src/lit-face-folders.ts", import.meta.url), "utf8");
+    expect(vessel).toMatch(/workspaceFolders\(\{\s*projectionRoot,\s*workspaces: \{ roots: underFace\(workspaces\.roots, folder\)/);
+    expect(folders).toMatch(/return armWorkspaceWatch\(/);
+    expect(folders).not.toMatch(/await\s+armWorkspaceWatch/);
+    expect(folders).toMatch(/workspaceIngestPorts\(\{[^\n]*did: f\.did/);
   });
   test("the shutdown's stand-down downs every working layer seat beside the face pool", () => {
-    expect(vessel).toMatch(/facePoolStandDown:\s*async\s*\(\)\s*=>\s*\{[^}]*workspaceWatches/);
+    expect(vessel).toMatch(/facePoolStandDown:\s*async\s*\(\)\s*=>\s*\{[^\n]*everyFolder\(\)\.map\(async \(one\) => \{ await one\.hush\(\); await one\.seal\("down"\)/);
   });
 });
 

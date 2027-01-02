@@ -17,8 +17,8 @@ const boot = readFileSync(join(import.meta.dirname, "..", "src", "open-node-vess
 const code = boot.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
 
 describe("the node boot's Kahu canon wiring", () => {
-  test("the keel's system canon rests on standKahuCanon, over the face sealed custody names (never the bootstrap's group text)", () => {
-    expect(code).toMatch(/systemCanon:\s*async\s*\(\)\s*=>\s*\{[\s\S]{0,480}standKahuCanon\(\{[\s\S]{0,300}personaGroupId: wornGroup\(\)/);
+  test("the keel's system canon rests on standKahuCanon, over the groups this house carries and no face (never the bootstrap's group text)", () => {
+    expect(code).toMatch(/systemCanon:\s*async\s*\(\)\s*=>\s*\{[\s\S]{0,480}standKahuCanon\(\{[\s\S]{0,300}personaGroupId: null,[\s\S]{0,80}carried: carriedGroups\(\)/);
     expect(code).not.toMatch(/standKahuCanon\(\{[\s\S]{0,300}PERSONA_GROUP_ID_TIDDLER/);
   });
   test("no genesis office mints a system document and no reconcile writes a catalog entry for one", () => {

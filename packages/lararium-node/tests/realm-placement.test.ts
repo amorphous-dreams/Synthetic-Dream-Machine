@@ -75,7 +75,7 @@ describe("a shared wiki's placement", () => {
     expect(vessel).toMatch(/ensureRealmLabel\(projectionRoot, folderWordOf\(projectionRoot, slug\)\)/);
     expect(vessel).toMatch(/for \(const slug of \[\.\.\.standingRealms\]\.sort\(\)\)[^\n]*ensureRealm\(slug\)/);
     expect(vessel).toMatch(/settleRealmFolders\(\);\n/);
-    expect(vessel).toMatch(/if \(workspaceWatches\.size === 0\) settleRealmFolders\(\);/);
+    expect(vessel).toMatch(/if \(foldersOf\.size > 0\) return;[\s\S]{0,120}settleRealmFolders\(\);/);
     expect(vessel).not.toMatch(/mirrorRoot: join\(projectionRoot, "wikis"\)/);
     expect(vessel).not.toMatch(/realmWaitingLine/);
   });

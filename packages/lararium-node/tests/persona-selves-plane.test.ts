@@ -119,4 +119,20 @@ describe("each face's persona plane off the main thread's Repo", () => {
     await laptop.write(1, "petname", "alpha-abroad");
     expect(await desk.read()).toEqual([{ handleIndex: 0, petname: "alpha-abroad" }]);
   });
+
+  test("R9 — a face named, locked and opened again takes a new name, and hears the one another device gave", async () => {
+    const repo = openRepo({ backend: new MemoryBackend() }), url = selvesRecordOf(G0).url as never;
+    const plane = repoPersonaSelvesPlane(repo, [{ personaGroupId: G0, url: "automerge:unused" }], async () => [{ handleIndex: 0, personaGroupId: G0 }], { restOf: sealed });
+    await plane.write(0, "petname", "first");
+    const { documentId } = await repo.find<LarDoc>(url);
+    const leaves = async (): Promise<void> => { await repo.flush([documentId]); await repo.removeFromCache(documentId); };   // as a lock lets it go
+    await leaves();
+    await new AutomergeDocStore(await repo.find<LarDoc>(url) as never, selvesRecordOf(G0).bagId).get(PERSONA_SELF_TITLE);
+    const elsewhere = personaSelvesPlaneOver(async () => [{ handleIndex: 0, store: async () => new AutomergeDocStore(await repo.find<LarDoc>(url) as never, selvesRecordOf(G0).bagId), rest: sealed }]);
+    await elsewhere.write(0, "petname", "from-the-phone");
+    expect((await plane.read())[0]?.petname).toBe("from-the-phone");
+    await leaves();
+    expect(await plane.write(0, "petname", "after-the-lock")).toEqual({ written: true, plane: true });
+    expect(petnameInSelves((await repo.find<LarDoc>(url)).doc() ?? null)).toBe("after-the-lock");
+  });
 });

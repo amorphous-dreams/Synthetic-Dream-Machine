@@ -66,7 +66,7 @@ describe("the late dial stands one adapter", () => {
   });
 
   test("the vessel's representIfMoved stands its late dial through lateDialOnce", () => {
-    expect(SRC).toMatch(/representIfMoved = calls\.again/);
+    expect(SRC).toMatch(/representIfMoved = async \(ward, nexus\) => \{\s*if \(nexusDial === null\) return await calls\.again\(ward, nexus\);/);
   });
 });
 
