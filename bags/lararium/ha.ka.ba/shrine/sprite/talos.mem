@@ -91,10 +91,11 @@ burn: dry
 ''Class it predicts.'' One unguarded joint ends the whole guard: a single refused call, unawaited, takes down the long-lived keeper and every hand that rides inside it.
 
 ''Guard:''
-* `tools/porch-keeper.test.mjs` ~ a rejected launch or body end lands on its stream and the porch keeper stands; a stray rejection or throw lands on the keeper's owner record.
+* `tools/agathodaemon-lanai.test.mjs` ~ a rejected launch or body end lands on its stream and the hand stands.
+* `tools/raise-keeper.test.mjs` ~ a stray rejection or throw lands on the keeper's owner record.
 * `tools/house-ask.test.mjs` ~ a write's words reach the child's stdin whole, so the hum door answers rather than rejecting behind its caller's back.
 
-''Owed:'' the process guard (`guardKeeper`, `tools/porch-keeper.mjs`) covers the porch keeper alone; no other process under `tools/` seats one, and no witness asks which long-lived process owes one.
+''Owed:'' the process guard (`guardKeeper`, `tools/raise-keeper.mjs`) covers the raise keeper alone; no other process under `tools/` seats one, and no witness asks which long-lived process owes one.
 
 <<~/ahu>>
 
@@ -120,6 +121,6 @@ burn: dry
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kLUDrH1ic2bSy6tgYPfeaJNxRrY8F0opr_9snhPz2jE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hdTWgkcyFGdcyFl2doaFqFD-Fe3MzXucrc5oTViqaFI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

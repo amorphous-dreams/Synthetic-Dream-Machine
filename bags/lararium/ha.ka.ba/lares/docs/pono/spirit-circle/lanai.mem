@@ -28,14 +28,18 @@ The gesture (writer, reader, surveyor) names a stream's part in the weave and ne
 
 !! The road as built ~ the lanai lives on the herm porch
 
-The lanai stands on the host, in a realm's porch: `<house>/realms/herm/lanai/<pet>-<bearing>[-<breath>]/`, beside the realm's `wikis/` and outside every walker (ingest, realm folders, pool seam, surface commit), its folder in the realm's exclude beside `repos/` (`packages/lararium-node/src/bag-paths.ts`, `REALM_LANAI_DIR`). Each room holds:
+The lanai's rooms rest in the house, in a realm's porch: `<house>/realms/herm/lanai/<pet>-<bearing>[-<breath>]/`, beside the realm's `wikis/` and outside every walker (ingest, realm folders, pool seam, surface commit), its folder in the realm's exclude beside `repos/` (`packages/lararium-node/src/bag-paths.ts`, `REALM_LANAI_DIR`). Each room holds:
 
 * `home/` ~ the body's own harness home (`CODEX_HOME` or `CLAUDE_CONFIG_DIR`): its state and sessions, a Codex room's `rules/lares.rules` (the one execpolicy rule that lets `lares` run unasked; no tunnel reaches a room's fresh home, so the launch writes it), and a LINK to the host harness's credentials (`auth.json` for Codex, `.credentials.json` for Claude), never a copy; git sees no secret bytes, and the vessel, which mounts no harness home, sees a dangling link.
 * `log/` ~ the body's stdout and stderr, never reaped with a bench.
 
 `tools/porch-launch.mjs` stands the room, takes its argv from the one launch plan (`tools/summon-launch.mjs`, doors-only), opens the logs and starts the body; the wake record takes `om` at start and `hum` at the end. ''The room burns at its kairos'' ([[lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin]]): the hum burns it whole (the credential link burns as a link, never its target) and blanks the stream's `log`. The body's conversation leaves first: `tools/room-words.mjs` copies its session files, bytes unchanged, into `sensoriums/intake/<harness>/<room>/` with a `source.json` written last, and a copy that fails keeps the room for the next keeper; a non-zero end first folds its log tail (stderr before stdout, a few lines, bounded) into the hum's `why`, so the refusal keeps its diagnostics on the stream. Both harnesses ran there live on 2026-12-15: each read its shrine through the door, then with no shell, and a Codex body landed a line after a live search of upstream.
 
-''The keeper stands beside each raise.'' The porch keeper (`tools/porch-keeper.mjs`) runs on the host, and the raise's own tail stands it (`stand_porch` in `tools/lares-container.d/raise.sh`, closing both `up` and the restand `lares rite kukulu` walks; no shim verb): `porch-keeper.mjs stand` stops the keeper the house's owner record names, then starts one, detached, on the release `cli/current` names, its `lares` riding that release's bin. Where the rite runs under that keeper's own raise hand (the rite carries the hand's pid as `PORCH_RAISING`), the stand stops nothing and leaves `<house>/run/porch/stand.owed`; the keeper runs it once its raise has answered, so no raise ends the hand that lands its halves. ONE KEEPER PER HOUSE by the forge's owner law: a keeper claims `<house>/run/porch/keeper.owner` (pid, start tick, host) as it starts and refuses `porch-keeper-stands` where a living other holds it. Its yin rides the next raise, which replaces the record and truncates `run/porch/keeper.log`; a dead keeper reads dark by its start tick, never by a clock. Bare `lares` names the porch (`porch: standing (keeper <pid>)` or `porch: dark (…)`) beside the hearth's own line.
+''A service of the stack opens the porch.'' Compose stands `agathodaemon` (`tools/agathodaemon-hand.mjs`) from the forge's image: it hears each stream asking a body at the herm lanai, starts that body under its own witness, and closes the rooms nobody lives in. Docker brings it back after a restart of the machine. It holds less than the forge: no Docker socket, no ssh key, no bench, the checkout read-only. Its hostname stands fixed, so a replaced container still reads its old rooms as its own and lands each end nobody heard.
+
+''A raise leaves its helpers working.'' A raise whose image and definition for this service stand unmoved sends SIGHUP: the hand runs its file again in the same process, carrying the asks it took and the answers it still owes, so every helper beneath it works on and a page that still reads `ask` wakes nobody twice. A raise that would replace the container holds it while a room lives (`tools/raise-plan.mjs`), names the rooms, and renews it at the next raise after they hum. `lares rite down` rests the whole house, a working helper with it; the next wake lands that helper's end.
+
+''Vulcan's own hand stays outside.'' The raise keeper (`tools/raise-keeper.mjs`) runs on the host, since a raise replaces the containers ([[lar:///ha.ka.ba/shrine/sprite/vulcan]]). Bare `lares` names it (`raises: standing (keeper <pid>)` or `raises: dark (…)`).
 
 ''The forge holds no lanai.'' Inside the forge, `lares mcp aho` answers as `iris` over the native seat: `resolveLaresSurface` (`packages/lares-cli/src/mcp-resolve.ts`) finds `lares_mcp.py` on the host's one venv, which compose binds read-only at the forge's `HOME/.venv` (lar:///iris.seat.stands-everywhere); a seat carries no porch. The forge's place record (`lar:///ha.ka.ba/lararium/place/forge-node`, shipped as a lararium plugin shadow) declares that door (`lares-door: yes`, every forge launch naming it), so kilo's placement (`placeOwed` in `packages/lararium-tw5/src/kilo-place.ts`) places a door-needing reader on the herm porch by default and one that also needs a shell on the forge. The forge keeps its benches.
 
@@ -86,7 +90,6 @@ The porch stands; the target reads the lanai as an affordance each realm declare
 
 !! Open
 
-* Who hears a porch wake: the host keeper each raise stands (above) hears streams asking a body at `herm-lanai` and starts one witness per body (`witnessBody`, detached: it hears that body's end though a raise replaces the keeper meanwhile; where the machine takes both, the next keeper to stand lands the end and burns the room its `room.json` names), no familiar hand between; it watches the herm's folder, where a summons naming no wiki rests, and the forge's; the bodies' own MCP `lares` still takes the host's PATH, not the release the keeper rides.
 * Whether a token refresh writes through the credentials link or replaces it with a file.
 * The circle's journal for a dark house: a sprite inside the vessel cannot run while the house sleeps, so the ask must wait in a record the next light reads.
 * A lanai arm and a forge arm on one shrine: the parallel-streams test (two arms of one spirit, 2026-12-15) held two-way contact through the working slot; more arms and a crowding bound stay untested.
@@ -105,6 +108,6 @@ The porch stands; the target reads the lanai as an affordance each realm declare
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;psS5i0azzdytFi6QTYWrVj6QkmB95TxPjOVPFc5Hunw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JsoP2_W4ltMB7w29lzJdkTNwu7CWiJrEB-qHcGz354c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

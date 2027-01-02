@@ -38,7 +38,7 @@
 import { execFileSync } from "node:child_process";
 import { isApertureFault, isMuFault, muWordsOf, readAperture, readMu, apertureWords, type ApertureRank } from "@lararium/tw5/dials";
 import { udsAlive } from "../local-connector.js";
-import { readPorchStanding, readStandingMarker } from "../standing-report.js";
+import { readRaiseStanding, readStandingMarker } from "../standing-report.js";
 import { tryDoor } from "./door-call.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { emit } from "../render.js";
@@ -54,7 +54,7 @@ export interface HouseReaders {
   readonly revision: () => { readonly sha: string; readonly behind: number | null } | null;
   /** True where the vessel's verb socket answers. */
   readonly lit: () => Promise<boolean>;
-  /** The porch keeper's standing line (host-side, beside the hearth); absent, the porch reads unread. */
+  /** The raise keeper's standing line (host-side, beside the hearth); absent, the porch reads unread. */
   readonly porch?: () => string;
   /** The standing the running vessel published beside its socket, or null. */
   readonly marker: () => string | null;
@@ -82,7 +82,7 @@ export function liveReaders(run: (argv: readonly string[]) => Promise<number>): 
   return {
     revision: gitRevision,
     lit: () => udsAlive(),
-    porch: () => readPorchStanding(),
+    porch: () => readRaiseStanding(),
     marker: readStandingMarker,
     call: async (verb, params) => {
       try {
@@ -153,7 +153,7 @@ export async function readStatus(readers: HouseReaders, face: string | null): Pr
     canon: "canon lag: unread (`lares shore` names the lag and each pending removal)",
     keep: "keep due: unread (`lares rite receipts` names the keep line)",
     begun: "begun half: unread (`lares rite receipts` names each begun half)",
-    porch: (() => { try { return readers.porch?.() ?? "porch: unread"; } catch { return "porch: unread"; } })(),
+    porch: (() => { try { return readers.porch?.() ?? "raises: unread"; } catch { return "raises: unread"; } })(),
     dark: !lit,
   };
 }

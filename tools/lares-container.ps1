@@ -1003,7 +1003,7 @@ function DownVessel([string[]]$opts) {
 }
 
 # THE OPERATOR'S DOWN NAMES WHAT STILL STANDS (kīnā down-leaves-the-house-by-halves), as down.sh `name_what_stands` does: each
-# service the project still runs and the host's porch keeper, with the acts that stop the rest, the porch keeper first, or it raises the house again. A failed read names itself unknown.
+# service the project still runs and the host's raise keeper, with the acts that stop the rest, the raise keeper first, or it raises the house again. A failed read names itself unknown.
 function NameWhatStands {
   $all = @(); $acts = @()
   foreach ($svc in 'pulama', 'pulama-b', 'forge-node', 'agathodaemon') {
@@ -1011,12 +1011,12 @@ function NameWhatStands {
     if ($LASTEXITCODE -ne 0) { $all += "$svc (reads unknown: docker compose ps failed)" } elseif ($id) { $all += $svc } else { continue }
     $acts = @('`lares pulama down`', '`lares down`')
   }
-  $porch = Join-Path $PSScriptRoot 'porch-keeper.mjs'; $porchPid = ''
+  $porch = Join-Path $PSScriptRoot 'raise-keeper.mjs'; $porchPid = ''
   if ($House -and (Test-Path -LiteralPath $porch) -and (Get-Command node -ErrorAction SilentlyContinue)) {
     $was = $env:LAR_ROOT; $env:LAR_ROOT = $House
     try { $porchPid = (($null | & node $porch standing 2>$null) -join '').Trim() } finally { $env:LAR_ROOT = $was }
   }
-  if ($porchPid) { $all += "the porch keeper (host pid $porchPid)"; $acts = @('`kill ' + $porchPid + '`') + $acts }
+  if ($porchPid) { $all += "the raise keeper (host pid $porchPid)"; $acts = @('`kill ' + $porchPid + '`') + $acts }
   if ($all.Count -eq 0) { [Console]::Error.WriteLine('lares-container: the whole house stands down') }
   else { [Console]::Error.WriteLine("lares-container: still standing after this down: $($all -join ', '); to stop the rest: $($acts -join ', then ')") }
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * raise-look: THE HOUSE'S PAGE OPENS ITSELF AFTER A RAISE (lar:///ha.ka.ba/course/a-raise-asks-its-makers-to-look). Every raise
- * stands a new porch keeper (tools/porch-keeper.mjs), and each keeper starts this look once, as a child of its own. The look reads
+ * stands a new raise keeper (tools/raise-keeper.mjs), and each keeper starts this look once, as a child of its own. The look reads
  * the revision the house stands on; where nobody looked at it yet, it walks the house's page (tools/page-walk.mjs) in a real browser
  * on a fresh profile:
  *

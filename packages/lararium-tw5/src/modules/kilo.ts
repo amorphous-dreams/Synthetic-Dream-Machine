@@ -25,7 +25,7 @@ module-type: startup
  *       stream, the trunk or house fact, the raise proposal or the pointer moving runs `vulcanPass`, which proposes reap or keep per
  *       bench in the temp/state plane and clears what its cause left, and writes ONE raise proposal for a landed head the house
  *       does not stand on; the forge wiki's pointer names it, the reap hand answers the bench proposals, and the raise hand
- *       (tools/vulcan-raise.mjs, standing beside the porch keeper on the host) answers the raise.
+ *       (tools/vulcan-raise.mjs, standing beside the raise keeper on the host) answers the raise.
  *   aftermath (`../memory-aftermath-pass.ts`): a lane-head fact or a seat mirror moving runs `triggerPass` over the moved lanes
  *       alone (a hand moving `$:/state/lares/aftermath/trigger` asks the whole walk); it lays the landed lane's Aftermath
  *       invitation in the one msg shape where none stands for its head. The memory stage's wiki's pointer names it.

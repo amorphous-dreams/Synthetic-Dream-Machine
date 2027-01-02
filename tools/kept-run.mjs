@@ -8,7 +8,7 @@ import { shortRev as short } from '../packages/lararium-tw5/src/raise/raise-revi
 /** A command's own last words, off the error it left. */
 export const lastLine = (error) => String(error?.stderr || error?.stdout || error?.message || error).trim().split('\n').filter(Boolean).slice(-2).join(' ').replace(/\s+/g, ' ').slice(0, 300);
 
-/** The run dir the hand keeps the rite's output in: `<house>/run/porch`, beside the porch keeper's own log; null with no house. */
+/** The run dir the hand keeps the rite's output in: `<house>/run/porch`, beside the raise keeper's own log; null with no house. */
 export const raiseRunDir = (house) => (house ? join(resolve(house), 'run', 'porch') : null);
 
 /** The heads a raise log keys on, each cut to the log name's key; an unread head drops out. */

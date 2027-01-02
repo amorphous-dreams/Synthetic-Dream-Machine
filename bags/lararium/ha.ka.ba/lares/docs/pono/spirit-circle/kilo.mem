@@ -18,7 +18,7 @@ uri-path  = "ha.ka.ba/lares/docs/pono/spirit-circle/kilo"
 
 //Kilo// names the keen watcher who reads signs in sky, sea and swell: //kilo hōkū//, the star-reader; //kilo iʻa//, the fish-spotter on the bluff. In the house, `kilo` names one TW5 module, the sprite's duty, and the pattern integrity that holds it. Its passes hear, propose and place; a hand acts.
 
-A kilo hears an owed stream, matches its fields to a place that can run it, and writes the place and the msg onto that stream. A keeper on the host answers the stream by starting a body. The kilo itself starts nothing.
+A kilo hears an owed stream, matches its fields to a place that can run it, and writes the place and the msg onto that stream. A keeper at that place answers the stream by starting a body. The kilo itself starts nothing.
 
 ''Kilo stands beside Nalu.'' Nalu carries; Kilo notices; hands act. The Nalu engine lands each wave whole (TW5's `refresh(changedTiddlers)`, Verse's `OnSimulate(StagedUpdates)`), and that wave holds the ''kairos meeting'': the moment an event names, never a beat of chronos, where every observer in one wiki meets the same changed state ([[nalu|lar:///ha.ka.ba/lares/api/pono/nalu#/kairos]]). The Kilo engine hears that same change event, runs pure passes behind ports, writes only the records that lack, and acts nowhere; a hand in a place reads what a pass wrote and acts.
 
@@ -49,7 +49,7 @@ A kilo hears an owed stream, matches its fields to a place that can run it, and 
 # Placement runs in two steps: a hard filter on declared needs, then a soft preference for the nearest place.
 # A match writes `place` and the one msg shape onto the owed stream itself, only what lacks. The stream's `work` picks the place: `read` wakes on the herm lanai, `change` in the forge on a bench of its own, and a stream that names no work wakes on the lanai (unsaid means read), as the worn daemon face stands as the default recipe. `place=forge-<target>` names the craft forge that takes it, `forge-node` alone today.
 # No match leaves the owed stream visibly unmatched as an act stream of the Agathodaemon sprite's shrine (`lar:///ha.ka.ba/shrine/sprite/agathodaemon/unmatched-<key>`, `breath: refused`, `refused: place-unmatched`), naming the need no place meets; the record leaves once a place answers, or the stream stops owing or leaves. The key hashes the stream's title, so a re-read names the same record.
-# The keepers answer on the same tiddler (`om`, or `refused` naming why): the porch keeper starts a doors-only body on the herm lanai (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/lanai`>>); the forge keeper cuts a bench on `forge-node` (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>).
+# The keepers answer on the same tiddler (`om`, or `refused` naming why): the helper service (`agathodaemon`) starts a doors-only body on the herm lanai (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/lanai`>>); the forge keeper cuts a bench on `forge-node` (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>).
 
 Every wiki that loads the plugin carries a kilo, so every wiki hears through the module itself; what stays open asks which wiki's wake reaches which keeper.
 
@@ -169,6 +169,6 @@ No kilo pass carries a stream's yin, since each burn crosses wikis (the stream r
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GANrrbBp_TD2BZdWxYWVaoA3Z3IeVwV_fT7oboPpdIA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kFmSuxh4LmQ7nUT34e6PpaD-ztyL-fhrErUiS--ioE4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

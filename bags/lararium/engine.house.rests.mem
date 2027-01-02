@@ -16,7 +16,7 @@ uri-path  = "engine.house.rests"
 
 ! engine.house.rests ~ down ~ the one word that rests the whole house
 
-Run `lares rite down` on the host with LAR_ROOT unset; the host shim walks it (`tools/lares-container.sh rite down`). It reads what stands and acts only there, one line a step: the porch keeper first, so no raise starts under it; the vessel by `down`'s own road (keep, census, log) while its key keeper still stands; the forge and any other container of this house, each by name; the key keeper last. A raise already running, or a step that fails, stops the walk with the key keeper standing, names what still stands and why, and the same word goes on from there. A dark house answers that it already rests. It turns no face and asks no password.
+Run `lares rite down` on the host with LAR_ROOT unset; the host shim walks it (`tools/lares-container.sh rite down`). It reads what stands and acts only there, one line a step: the raise keeper first, so no raise starts under it; the vessel by `down`'s own road (keep, census, log) while its key keeper still stands; the forge and any other container of this house, each by name; the key keeper last. A raise already running, or a step that fails, stops the walk with the key keeper standing, names what still stands and why, and the same word goes on from there. A dark house answers that it already rests. It turns no face and asks no password.
 
 Whatever still waits, the house rests, and the lines before the last say what waits, how many and where: letters that land once the house wakes, letters the house refused that wait for a hand, listening calls the stop cut off, and words a full disk could not take. Nothing waiting says nothing. The house keeps the hat it wore as it closed, and lar:///engine.house.wakes puts that one on again.
 
@@ -97,6 +97,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4Xf2sFUV0PTOySwQrjBom1moWfXznKcpLUAJCqU_FNs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vWoQnixSHgdj_-MegAMQvIvpRVRT2fzA9QKQj7KffC8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

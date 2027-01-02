@@ -46,7 +46,7 @@ Set `LARES_HOUSE` to the first operator's house root (an absolute path; its `hea
 
 ''Pushes want one login agent at a fixed place.'' The forge starts and works with none; only its pushes and landings wait. One line in the host's shell profile, in place of any `eval "$(ssh-agent)"` and before whatever loads the key, gives the house its agent: `eval "$(<checkout>/tools/house-agent.sh env house=<house root>)"`. After each restart of the machine a person runs `ssh-add` once, and the forge sends what it kept.
 
-''After each restart of the machine, `lares rite hoala`.'' Docker may bring the containers back by itself, and the house then answers while its porch keeper stays down: no branch lands, no helper wakes, and nothing says so. hoʻāla wakes what rests: the key keeper, the vessel, the face last worn, and the porch keeper last. `lares up` stands the porch keeper too.
+''After each restart of the machine, `lares rite hoala`.'' Docker may bring the containers back by itself, and the house then answers while its raise keeper stays down: what lands on develop waits unraised, and nothing says so. hoʻāla wakes what rests: the key keeper, the vessel, the face last worn, and the raise keeper last. `lares up` stands the raise keeper too.
 
 ''Workspaces receive the house's projection.'' The operator names each workspace, and the house projects bags, wikis and rendered artifacts into it; `LARES_WORKSPACE` names the one the vessel binds at `/workspace`, where it cuts its canon floor from and where its disk mirror writes canon edits back. For the Kahu cabal that workspace names the repo checkout: the working surface, with a live Lararium projecting into it and canon edits landing in the tracked `bags/` and `wikis/` as source-control write-back. No carve-out, no flag and no required canon clone stand; another operator names a corpus directory of their own. `node tools/house-canon.mjs` stays as a tool where a separate pinned clone serves a house, never a requirement.
 
@@ -128,7 +128,7 @@ ls "$LARES_HOUSE/run/outbox"                             # E  writes no wiki too
 
 ```sh
 tools/lares-container.sh build                           # 1  the image at the landed head (#/pre-rite)
-tools/lares-container.sh rite down                       # 2  the whole house rests: porch keeper, vessel (keep, census), forge, key keeper last
+tools/lares-container.sh rite down                       # 2  the whole house rests: raise keeper, vessel (keep, census), forge, helper service, key keeper last
 for t in "$LARES_HOUSE"/faces/*/ "$LARES_HOUSE"/realms/*/; do git -C "$t" status --short; done   # 3  each authored tree reads clean
 tools/lares-container.sh reset                            # 4  only where a founded hearth still stands; type re-found
 (cd "$LARES_HOUSE/config" && rm -rf last-worn-face kukulu-permanent.json)   # 5  the old identity's config
@@ -164,6 +164,10 @@ lares nexus seal show
 ''The card.'' Each prints 64 hex characters and a checksum in groups of four, with its purpose, the chair's label, its generation and a short charter fingerprint. Write it onto paper, then type it back; three readings that never match refuse. ''Paper alone holds a card or a paper sheet: never paste, type, photograph or screenshot a card line or a sheet word into a chat, an AI session, a note or a password manager.'' A line that reached any other surface counts as burned, so clear the hearth (`tools/lares-container.sh reset`, then the typed `re-found`) and found again before anything lands. After the last read-back, clear the terminal's scrollback (`clear && printf '\033[3J'`), so no later paste carries a card line. No copy rests on the node, and the act's answer carries the card's digest and confirm phrase alone. A live card prints on a terminal and never into `json=true`, a redirect or a log; on a marked scratch root alone the read-back stands in, and the JSON answer carries the staged card's code for the harness.
 
 ''The disk declares.'' At each face's first pour, each `realms/<pet>/` folder names its realm (the folder's name becomes the realm's pet name), and each wiki leaf whose wiki stands nowhere yet (`realms/<pet>/wikis/<slug>/`, or `faces/<pet>/wikis/<slug>/` under the worn face) begins by the road a typed `put title=notes:lar:/// create=true` walks, under face 0, then pours; a face leaf's mirrors root in that leaf's own folder. A folder whose name no wiki slug matches mints nothing and names the pour torn. Every face of the one human seats in every household realm by default: where a face's first pour finds a realm leaf its seat does not reach yet, the pour lands the household seats (`share-apply`) and pours that leaf again. `config/share.tid` crosses a founding by the words it keeps beside its keys (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config`>>); an owner key nobody here knows names no other face, so the founder the realm label carries makes the wiki. The file carries only the entries that narrow a realm, and a face such an entry names nowhere reads that leaf `outside`, never torn. Canon takes no lay: before any pour the boot cuts the checkout's `bags/` into the house floor, every wiki reads canon from that floor by content address beneath its live layers, and the checkout watch re-cuts the floor when `bags/` moves. A second pour over the same tree lands nothing, and no step of this walk lays: the lay serves the keep's restore (#/carry-across-refound).
+
+''Two lines that read like trouble and mean none.'' The founding prints `[faces] <pet>: its book of names waits in its folder, and opens as that folder pours`, and until that face's first pour a name asked of it answers that its book stands unopened here. Nothing broke: the pour opens it. A share whose maker nobody has worn yet prints that it waits, and names the `lares wear N` that lands it.
+
+''A share somebody ended stays ended.'' Its line may return with `config/share.tid`, and the guest stays out. `lares wiki share <wiki> read=<guest>` gives it back, by a person's own act.
 
 ''Two makers of one word keep two folders'' (`wiki-home`). The realm label names who first made a wiki, and that face's files rest in the realm. A second face that makes its own wiki of the same word keeps it at `faces/<pet>/wikis/<slug>/`; that wiki never pours into the realm's folder of that word, and the label keeps its founder. ''A handed wiki rests where its maker keeps it'': a sibling that a share seats reads and pours the maker's own folder, so one folder answers one shared layer whichever face wears. A wiki somebody in another house shared rests by its id, at `realms/<id>/wikis/<id>/`, and its folder follows into a realm once the reader places the wiki there.
 
@@ -636,6 +640,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_wa0e06CJ09XydmpNKt_SlIYliRobP9EjEDwPrsFxIs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;V6Jrm7pm5Ddo8j0M_jlLQDJ9fwi8leWLDJebULNN73U`>>
 
 <<^ code=`&#x0004;` to=`?`>>

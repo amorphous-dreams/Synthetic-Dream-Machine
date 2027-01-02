@@ -87,7 +87,7 @@ describe("placeOwed: a hard filter on declared needs, then the soft preference",
 });
 
 describe("placePass: lays only what lacks on the owed stream, acts nowhere", () => {
-  test("an owed stream takes the msg on its own tiddler, which the porch keeper reads: the one msg shape and the place; its breath stays owed; no prompt, no wake record", () => {
+  test("an owed stream takes the msg on its own tiddler, which the raise keeper reads: the one msg shape and the place; its breath stays owed; no prompt, no wake record", () => {
     const h = house([owed({ cap: "claude-cli" })]);
     expect(placePass(h.wiki).woke).toEqual([STREAM]);
     expect(h.store.get(STREAM)).toMatchObject({

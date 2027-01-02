@@ -16,7 +16,7 @@ uri-path  = "engine.house.wakes"
 
 ! engine.house.wakes ~ hoala ~ hoʻāla, the host shim walks it
 
-hoʻāla stands and wakes containers, so the host shim walks it (`tools/lares-container.sh rite hoala`): run `lares rite hoala` on the host with LAR_ROOT unset, and the shim answers it. It lights the key keeper by the kukulu lei, stands the vessel and the forge, opens the faces, puts on the hat the house last wore, stands the porch keeper that `lares rite down` stopped, and lands the letters that waited. A `lares watch` left open in a window hears again by itself. No CLI plan entry names it; reached by the CLI inside a house, the door refuses `usage` and names the shim.
+hoʻāla stands and wakes containers, so the host shim walks it (`tools/lares-container.sh rite hoala`): run `lares rite hoala` on the host with LAR_ROOT unset, and the shim answers it. It lights the key keeper by the kukulu lei, stands the vessel and the forge, opens the faces, puts on the hat the house last wore, stands the raise keeper that `lares rite down` stopped, and lands the letters that waited. A `lares watch` left open in a window hears again by itself. No CLI plan entry names it; reached by the CLI inside a house, the door refuses `usage` and names the shim.
 
 <<~/ahu>>
 
@@ -93,6 +93,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tMW7vTuk1Sv7GvwZqq5VNveDRnc69CurHnc2RJxdyf8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DM-R2rV6-P99fE0Klit2fyP7GZj6IhWhLI2GqEujEhY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

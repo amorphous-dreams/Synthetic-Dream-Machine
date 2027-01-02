@@ -38,10 +38,10 @@ describe("one word rests a whole house and one word wakes it", () => {
 
   /** Letters of a person that still wait to land. */
   const letters = (): string[] => listOutbox(outbox).filter((e) => e.held === undefined && !JSON.stringify(e.intent).includes("$:/status/lares/")).map((e) => e.id);
-  const porch = (): string[] => h.processes().filter((p) => p.endsWith("porch-keeper.mjs"));
+  const porch = (): string[] => h.processes().filter((p) => p.endsWith("raise-keeper.mjs"));
 
   test("it rests over a word typed as it closes, a watch that listens and a held letter, and says what waits", async () => {
-    expect(porch(), "the porch keeper stands beside the raise").toHaveLength(1);
+    expect(porch(), "the raise keeper stands beside the raise").toHaveLength(1);
     writeEntry(outbox, { id: "a-held-letter", hand: "cli", requestId: "outbox-held", count: 1, why: "a person sent it", held: "conflict: nothing landed", intent: { kind: "call", verb: "call", args: { verb: "put", params: { title: "Held", text: "held words" } } } });
     // A turn at the glass never passes the terminal's own memory of the hat, so that memory names another face than the one worn.
     writeFileSync(join(h.house, "config", "last-worn-face"), "0\n");
@@ -70,7 +70,7 @@ describe("one word rests a whole house and one word wakes it", () => {
     expect(again.err).toMatch(new RegExp(`${letters().length} letters? still waits? to land, kept in ${outbox}`));
 
     const woke = await wake();
-    expect(woke.out).toContain("stood the porch keeper");
+    expect(woke.out).toContain("stood the raise keeper");
     expect(porch()).toHaveLength(1);
     expect((await h.lares("vessel", "census", "json=true")).out.replace(/\s/g, ""), "the hat it slept in").toMatch(/"worn":1\b/);
     await comes(() => letters().length === 0);
@@ -88,7 +88,7 @@ describe("one word rests a whole house and one word wakes it", () => {
   }, 0);
 
   test.each([
-    ["as it stops the porch keeper", "stopping the porch keeper"],
+    ["as it stops the raise keeper", "stopping the raise keeper"],
     ["as it closes the vessel", "closing the vessel"],
     ["while the vessel shuts", null],
     ["as it stops the forge", "stopping the forge"],

@@ -173,7 +173,7 @@ async function planted(t, page) {
   writeFileSync(join(root, 'lares.mjs'), `import { appendFileSync } from 'node:fs'; appendFileSync(${JSON.stringify(join(root, 'calls'))}, JSON.stringify(process.argv.slice(2)) + '\\n'); console.log('{"ok":true}');`);
   const record = recordAt(join(root, 'house/run/porch', LOOK_RECORD));
   record.write({ looked: from, word: 'painted', read: from });
-  // A keeper of the test's own starts the look as the porch keeper does; the look shares its stdout, so `close` waits on both.
+  // A keeper of the test's own starts the look as the raise keeper does; the look shares its stdout, so `close` waits on both.
   const child = spawn(process.execPath, ['--input-type=module', '-e', `import { startLook } from ${JSON.stringify(new URL('./raise-look.mjs', import.meta.url).href)}; startLook(${JSON.stringify({ house: join(root, 'house'), checkout })});`],
     { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, PATH: `${join(root, 'bin')}:${process.env.PATH}`, LARES_BIN: join(root, 'lares.mjs'), LAR_ROOT: join(root, 'house'), COMPOSE_PROJECT_NAME: 'planted', TMPDIR: join(root, 'room') } });
   t.after(() => { child.kill('SIGKILL'); });

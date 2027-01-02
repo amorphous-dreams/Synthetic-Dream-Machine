@@ -223,11 +223,11 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       `if [ -n "$house" ]; then mkdir -p "$house/config" && printf '%s\\n' "$line" > "$house/config/standing-report.$LARES_EXEC_TAG" && printf 'REPORT %s\\n' "$line" >> "$CALL_LOG"; fi; fi; exit "$rc";; esac\n` +
       `case " $* " in *" exec "*) exit "\${FAKE_EXEC_RC:-0}";; esac\n`);
     await chmod(join(dir, "docker"), 0o755);
-    // `FAKE_PROCS` stubs the host's process reads (`rite down`): the running raise and the porch keeper. Every other script runs on node.
+    // `FAKE_PROCS` stubs the host's process reads (`rite down`): the running raise and the raise keeper. Every other script runs on node.
     if (env.FAKE_PROCS) {
       await writeFile(join(dir, "node"), `#!/bin/sh\ncase "$1" in\n` +
         `*/rite-running.mjs) [ -z "\${FAKE_RAISE:-}" ] || printf '%s\\n' "$FAKE_RAISE"; [ -z "\${FAKE_RAISE_LATE:-}" ] || [ ! -e "$CALL_LOG.porch" ] || printf '%s\\n' "$FAKE_RAISE_LATE"; exit 0;;\n` +
-        `*/porch-keeper.mjs) case "$2" in standing) [ -e "$CALL_LOG.porch" ] || printf '%s' "\${FAKE_PORCH_PID:-}";; stop) printf 'PORCH stop\\n' >> "$CALL_LOG"; : > "$CALL_LOG.porch";; stand) printf 'PORCH stand\\n' >> "$CALL_LOG";; esac; exit 0;;\n` +
+        `*/raise-keeper.mjs) case "$2" in standing) [ -e "$CALL_LOG.porch" ] || printf '%s' "\${FAKE_PORCH_PID:-}";; stop) printf 'PORCH stop\\n' >> "$CALL_LOG"; : > "$CALL_LOG.porch";; stand) printf 'PORCH stand\\n' >> "$CALL_LOG";; esac; exit 0;;\n` +
         `esac\nexec '${process.execPath}' "$@"\n`);
       await chmod(join(dir, "node"), 0o755);
     }
@@ -1225,15 +1225,15 @@ for (const [name, shim] of shims) {
     assert.match((await run(shim, ["down"], { env: MOUNTS })).calls, /down --remove-orphans/);
   });
 
-  // 2026-12-21: the operator ran `lares down` before a storm and slept the laptop; the pūlama, the forge and the porch keeper ran on unnamed.
-  test(`${name}: down-names-what-stands: a down beside a lit pūlama names each service and the porch keeper still standing, and the acts that stop them; an empty house says so`, async () => {
+  // 2026-12-21: the operator ran `lares down` before a storm and slept the laptop; the pūlama, the forge and the raise keeper ran on unnamed.
+  test(`${name}: down-names-what-stands: a down beside a lit pūlama names each service and the raise keeper still standing, and the acts that stop them; an empty house says so`, async () => {
     const { hostname } = await import("node:os");
     // The harness may run the shim in its own pid namespace; pid 1 lives in every one.
     const owner = JSON.stringify({ pid: 1, host: hostname() });
     const r = await run(shim, ["down"], { env: { ...MOUNTS, FAKE_PULAMA_ID: "p1", FAKE_FORGE_ID: "f1", FAKE_SERVICES: "pulama forge-node" }, houseFiles: { "run/porch/keeper.owner": owner } });
     assert.equal(r.status, 0, r.stderr);
-    const said = name === "sh" ? "still standing after this down: pulama forge-node the porch keeper; `lares rite down` rests the whole house"
-      : "still standing after this down: pulama, forge-node, the porch keeper (host pid 1); to stop the rest: `kill 1`, then `lares pulama down`, then `lares down`";
+    const said = name === "sh" ? "still standing after this down: pulama forge-node the raise keeper; `lares rite down` rests the whole house"
+      : "still standing after this down: pulama, forge-node, the raise keeper (host pid 1); to stop the rest: `kill 1`, then `lares pulama down`, then `lares down`";
     assert.ok(r.stderr.includes(said), r.stderr);
     const none = await run(shim, ["down"], { env: { ...MOUNTS }, houseFiles: { "run/porch/keeper.owner": JSON.stringify({ pid: 999999999, host: hostname() }) } });
     assert.match(none.stderr, /lares-container: the whole house stands down/, "a dead keeper's record names nothing");
@@ -3256,7 +3256,7 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     assert.equal(verdict(r), "lares-container: hoala: found the keeper dark, the vessel locked; did lit the keeper by the kukulu lei keeper half (2 return(s) left), opened the vessel by the keeper's dial; now the keeper lit, the vessel unlocked, faces open: h0, h2, wearing h2");
   });
 
-  test("sh: RED hoala-stands-the-porch: a house whose porch keeper `rite down` stopped wakes with it standing; one that still stands gets left alone", async () => {
+  test("sh: RED hoala-stands-the-porch: a house whose raise keeper `rite down` stopped wakes with it standing; one that still stands gets left alone", async () => {
     const r = await run(shim, ["rite", "hoala"], { envFile: PULAMA_ENV, houseFiles: { "cli/current/README": "" }, env: { ...RESTARTED, FAKE_PROCS: "1", FAKE_HOALA_ANSWER: WOKE } });
     assert.match(r.calls, /^PORCH stand$/m);
     const standing = await run(shim, ["rite", "hoala"], { envFile: PULAMA_ENV, houseFiles: { "cli/current/README": "" }, env: { ...RESTARTED, FAKE_PROCS: "1", FAKE_HOALA_ANSWER: WOKE, FAKE_PORCH_PID: "4242" } });
@@ -3748,7 +3748,7 @@ for (const shard of PS1_SHARDS) {
   const stops = (calls) => calls.split("\n").flatMap((line) => line === "PORCH stop" ? ["porch"] : / down --remove-orphans/.test(line) ? ["project"] : / stop /.test(line) ? [line.slice(line.indexOf(" stop ") + 6)] : []);
   const RESTS = /lares-container: rite down: the whole house rests; safe to shut down\n/;
 
-  test("sh: rite down on a standing house stops the porch keeper, the vessel (census first), the forge, then the key keeper", async () => {
+  test("sh: rite down on a standing house stops the raise keeper, the vessel (census first), the forge, then the key keeper", async () => {
     const r = await rest(UP, { FAKE_PORCH_PID: "4242" });
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(stops(r.calls), ["porch", "lares", "forge-node", "pulama pulama-b"], r.calls);
@@ -3784,7 +3784,7 @@ for (const shard of PS1_SHARDS) {
   });
 
   for (const [what, services, env, want] of [
-    ["the porch keeper alone", "", { FAKE_PORCH_PID: "4242" }, ["porch"]],
+    ["the raise keeper alone", "", { FAKE_PORCH_PID: "4242" }, ["porch"]],
     ["the forge alone", "forge-node", {}, ["forge-node"]],
     ["the key keeper alone", "pulama", {}, ["pulama pulama-b"]],
     ["the forge and the key keeper, as a bare down leaves them", "forge-node pulama", {}, ["forge-node", "pulama pulama-b"]],
@@ -3815,7 +3815,7 @@ for (const shard of PS1_SHARDS) {
     assert.doesNotMatch(r.calls, / exec | rm | up /);
   });
 
-  test("sh: rite down names a running raise and stops nothing; one that started before the porch keeper left stops the walk there", async () => {
+  test("sh: rite down names a running raise and stops nothing; one that started before the raise keeper left stops the walk there", async () => {
     const r = await rest(UP, { FAKE_PORCH_PID: "4242", FAKE_RAISE: "pid 7: lares rite kukulu" });
     assert.equal(r.status, 1, r.stderr);
     assert.match(r.stderr, /a raise \(pid 7: lares rite kukulu\) still stands: it must end first; then run `lares rite down` again/);

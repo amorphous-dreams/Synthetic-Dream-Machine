@@ -46,7 +46,7 @@
 #   lares-container.sh wear [N]                  dial the pūlama where the vessel holds no key (no route rides it), then
 #                                                wear face N inside the lit set; a bare wear dials alone
 #   lares-container.sh vault lock                the standing vessel drops its key and stands at the floor
-#   lares-container.sh rite down               THE RESTING (`lares rite down`): porch keeper, vessel, forge, key keeper, in that
+#   lares-container.sh rite down               THE RESTING (`lares rite down`): raise keeper, vessel, forge, key keeper, in that
 #                                                order; from any half-closed state; turns no hat, asks no password
 #   lares-container.sh rite hoala             THE WAKING (`lares rite hoala`, hoʻāla): read where the house stands and walk only
 #                                                what that asks, keeper first (below); it builds no image and moves no checkout
@@ -1210,10 +1210,10 @@ hoala_verb() {
   fi
   # 5  THE FACE last worn.
   if none_worn; then wear_last_face; [ -z "$WORE" ] || rs_note_did "wore $WORE"; fi
-  # 6  THE PORCH KEEPER, which `rite down` stopped and no container brings back, then the letters the house could not take while dark.
+  # 6  THE RAISE KEEPER, which `rite down` stopped and no container brings back, then the letters the house could not take while dark.
   if command -v node >/dev/null 2>&1 && rs_porch=$(rest_porch 2>/dev/null) && [ -z "$rs_porch" ]; then
-    stand_porch
-    if [ -n "$(rest_porch 2>/dev/null)" ]; then rs_note_found "no porch keeper"; rs_note_did "stood the porch keeper"; fi
+    stand_raises
+    if [ -n "$(rest_porch 2>/dev/null)" ]; then rs_note_found "no raise keeper"; rs_note_did "stood the raise keeper"; fi
   fi
   pour_host_outbox
   hoala_verdict
@@ -1312,7 +1312,7 @@ stand_house() {
   # and keeper on their older images, so their holds keep a second rev; here the new vessel stands and those holds release.
   prune_rev_tags
   land_forge_shards
-  stand_porch
+  stand_raises
   r_worn=${WORE#h}; [ -n "$r_worn" ] || r_worn=$(worn_now)
   r_rev=$(label_of "$IMAGE_REF" | cut -c1-12)
   if [ -n "$r_worn" ]; then r_wearing="wearing h$r_worn"; else r_wearing="no face worn (wear one: \`tools/lares-container.sh wear N\`)"; fi

@@ -30,7 +30,7 @@ export function porchAskOf(fields, island = 'forge') {
 /** The island a shore holds: the space it projects (`…/wikis/<slug>`), else `forge`. Never the realm the projection rests under. */
 export const islandOfShore = shore => /\/wikis\/([a-z0-9][a-z0-9_-]{0,62})\/?$/.exec(String(shore ?? ''))?.[1] ?? 'forge';
 
-/** The shores one porch keeper stands over: the one a hand names, else the herm's and the forge's. Pure. */
+/** The shores the helper service stands over: the one a hand names, else the herm's and the forge's. Pure. */
 export const porchShores = (house, { shore, island } = {}) => (shore ? [resolve(shore)] : ['herm', 'forge'].map(realm => join(house, 'realms', realm, 'wikis', realm)))
   .map(at => ({ shore: at, island: island || islandOfShore(at) }));
 

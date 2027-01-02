@@ -43,8 +43,8 @@ export function readStandingMarker(): string | null {
   catch { return null; }
 }
 
-/** The porch keeper's owner record under a house root: `<house>/run/porch/keeper.owner` (tools/porch-keeper.mjs `porchRun`). */
-export const porchOwnerPath = (house: string): string => join(house, "run", "porch", "keeper.owner");
+/** The raise keeper's owner record under a house root: `<house>/run/porch/keeper.owner` (tools/raise-keeper.mjs `porchRun`). */
+export const raiseOwnerPath = (house: string): string => join(house, "run", "porch", "keeper.owner");
 
 /** The host house root: LAR_ROOT where named, else LARES_HOUSE (the environment, else the operator's surface env file). */
 function hostHouse(): string | null {
@@ -57,22 +57,22 @@ function hostHouse(): string | null {
 }
 
 /**
- * THE PORCH'S STANDING, beside the hearth's (lar:///ha.ka.ba/memory/rulings/the-lanai-stands-beside-the-house): the host keeper each
+ * THE RAISE KEEPER'S STANDING, beside the hearth's: the host keeper each
  * raise stands names itself in its owner record, and this read asks the kernel whether that process still holds it. One line:
- * `porch: standing (keeper <pid>)` or `porch: dark (<why>)`.
+ * `raises: standing (keeper <pid>)` or `raises: dark (<why>)`.
  */
-export function readPorchStanding(house: string | null = hostHouse(), read: (path: string) => string = (p) => readFileSync(p, "utf8"),
+export function readRaiseStanding(house: string | null = hostHouse(), read: (path: string) => string = (p) => readFileSync(p, "utf8"),
   lives: (pid: number, start: string | null) => boolean = processLives, host: string = hostname(), roomStands: (path: string) => boolean = existsSync): string {
-  if (house === null || house === "") return "porch: unread (no house root named)";
-  // A seat inside a container (the vessel, the forge) holds no run room: the porch reads on the host alone, never dark from here.
-  if (!roomStands(join(house, "run"))) return "porch: unread (no run room here; the porch reads on the host)";
+  if (house === null || house === "") return "raises: unread (no house root named)";
+  // A seat inside a container (the vessel, the forge) holds no run room: raises read on the host alone, never dark from here.
+  if (!roomStands(join(house, "run"))) return "raises: unread (no run room here; raises read on the host)";
   let raw: string;
-  try { raw = read(porchOwnerPath(house)); } catch { return "porch: dark (no keeper stood; the next raise stands one)"; }
+  try { raw = read(raiseOwnerPath(house)); } catch { return "raises: dark (no keeper stood; the next raise stands one)"; }
   const owner = ownerStanding(raw, host, lives);
-  if (owner.state === "unreadable") return "porch: dark (its owner record reads unreadable)";
-  if (owner.state === "foreign") return `porch: dark (its owner record names host ${String(owner.record.host)}, unprobed here)`;
+  if (owner.state === "unreadable") return "raises: dark (its owner record reads unreadable)";
+  if (owner.state === "foreign") return `raises: dark (its owner record names host ${String(owner.record.host)}, unprobed here)`;
   const { pid } = owner.record;
-  return owner.state === "lives" ? `porch: standing (keeper ${pid})` : `porch: dark (keeper ${pid} gone; the next raise stands one)`;
+  return owner.state === "lives" ? `raises: standing (keeper ${pid})` : `raises: dark (keeper ${pid} gone; the next raise stands one)`;
 }
 
 /** What the verdict reads: whether a vessel answers, the standing it published, and whether a face stands on disk. */

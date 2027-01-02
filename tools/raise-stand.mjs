@@ -1,6 +1,6 @@
 /**
- * agathodaemon-stand: ONE KEEPER PER HOUSE, by the kernel's word on its owner record. It claims the run room, reads whether a keeper
- * stands, replaces it at each raise, and catches a stray fault. Which streams the keeper answers rests in agathodaemon-lanai.mjs.
+ * raise-stand: ONE KEEPER PER HOUSE, by the kernel's word on its owner record. It claims the run room, reads whether a keeper
+ * stands, replaces it at each raise, and catches a stray fault. What the keeper answers rests in vulcan-raise.mjs.
  */
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -11,7 +11,7 @@ import { ownerStanding, processLives, startOf } from '../packages/lararium-mesh/
 import { refusedOn } from './refused-on.mjs';
 import { PORCH_RAISING } from './vulcan-hands.mjs';
 
-/** THE PORCH'S RUN ROOM: `<house>/run/porch/`, holding the one keeper's owner record and its log. */
+/** THE KEEPER'S RUN ROOM: `<house>/run/porch/`, holding the one keeper's owner record and its log. */
 export const porchRun = house => join(house, 'run', 'porch');
 export const PORCH_OWNER = 'keeper.owner';
 export const PORCH_LOG = 'keeper.log';
@@ -19,14 +19,14 @@ export const PORCH_LOG = 'keeper.log';
 export const PORCH_STAND_OWED = 'stand.owed';
 const HOST = hostname();
 /** The keeper's own entry, beside this file. */
-export const KEEPER = fileURLToPath(new URL('./porch-keeper.mjs', import.meta.url));
+export const KEEPER = fileURLToPath(new URL('./raise-keeper.mjs', import.meta.url));
 const BIN = join('packages', 'lares-cli', 'bin', 'lares.mjs');
 
 /**
- * THE PORCH'S STANDING, by the kernel's word on the owner record: `standing` where its pid still answers under its start tick,
+ * THE KEEPER'S STANDING, by the kernel's word on the owner record: `standing` where its pid still answers under its start tick,
  * else `dark` with the reason. A record from another host (pid namespace) cannot be probed here and reads dark by name.
  */
-export function porchStanding(house, { probe = processLives, host = HOST, read = path => readFileSync(path, 'utf8') } = {}) {
+export function keeperStanding(house, { probe = processLives, host = HOST, read = path => readFileSync(path, 'utf8') } = {}) {
   let raw;
   try { raw = read(join(porchRun(house), PORCH_OWNER)); } catch { return { state: 'dark', why: 'no keeper stood' }; }
   const owner = ownerStanding(raw, host, probe);
@@ -43,18 +43,18 @@ export function porchStanding(house, { probe = processLives, host = HOST, read =
  * A KEEPER CLAIMS THE PORCH as it starts: it writes its owner record where none stands (`wx`), replaces one naming a dead keeper,
  * and refuses where a living other keeper holds it. Answers `{ok}` or `{ok:false, held}`.
  */
-export function claimPorch(house, { pid = process.pid, start = startOf(pid), host = HOST, release = null, probe = processLives } = {}) {
+export function claimKeeper(house, { pid = process.pid, start = startOf(pid), host = HOST, release = null, probe = processLives } = {}) {
   const run = porchRun(house), path = join(run, PORCH_OWNER);
   mkdirSync(run, { recursive: true });
   const mine = JSON.stringify({ pid, start, host, release });
   for (let tries = 0; tries < 2; tries++) {
     try { writeFileSync(path, mine, { flag: 'wx' }); return { ok: true }; }
     catch (error) { if (error.code !== 'EEXIST') throw error; }
-    const held = porchStanding(house, { probe, host });
+    const held = keeperStanding(house, { probe, host });
     if (held.state === 'standing' && held.pid !== pid) return { ok: false, held };
     rmSync(path, { force: true });
   }
-  return { ok: false, held: porchStanding(house, { probe, host }) };
+  return { ok: false, held: keeperStanding(house, { probe, host }) };
 }
 
 /** SIGTERM one keeper, then wait for the kernel's word on its death. */
@@ -65,8 +65,8 @@ async function endKeeper(pid, { probe, kill, paceMs }) {
 }
 
 /** THE STOP (`rite down`): end the keeper the owner record names where it lives. Answers its pid, or null where none stood. */
-export async function stopPorch({ house, probe = processLives, kill = (pid, sig) => process.kill(pid, sig), paceMs = 100, host = HOST } = {}) {
-  const was = porchStanding(house, { probe, host });
+export async function stopKeeper({ house, probe = processLives, kill = (pid, sig) => process.kill(pid, sig), paceMs = 100, host = HOST } = {}) {
+  const was = keeperStanding(house, { probe, host });
   rmSync(join(porchRun(house), PORCH_STAND_OWED), { force: true });
   if (was.state !== 'standing') return null;
   await endKeeper(was.pid, { probe, kill, paceMs });
@@ -78,11 +78,11 @@ export async function stopPorch({ house, probe = processLives, kill = (pid, sig)
  * death; no deadline), and start one keeper detached on the release `cli/current` resolves to now. The new keeper claims the
  * owner record itself; the log truncates (the last raise's keeper's lines burn with it).
  */
-export async function standPorch({ house, keeper = KEEPER, cli = join(house, 'cli', 'current'), env = process.env,
+export async function standKeeper({ house, keeper = KEEPER, cli = join(house, 'cli', 'current'), env = process.env,
   start = spawn, probe = processLives, kill = (pid, sig) => process.kill(pid, sig), paceMs = 100, host = HOST } = {}) {
   const run = porchRun(house);
   mkdirSync(run, { recursive: true });
-  const was = porchStanding(house, { probe, host });
+  const was = keeperStanding(house, { probe, host });
   if (was.state === 'standing' && String(was.pid) === (env[PORCH_RAISING] ?? '').trim()) {
     writeFileSync(join(run, PORCH_STAND_OWED), `${was.pid}\n`);
     return { pid: was.pid, replaced: null, release: null, deferred: true };
@@ -102,15 +102,15 @@ export async function standPorch({ house, keeper = KEEPER, cli = join(house, 'cl
   } finally { closeSync(log); }
   child.unref?.();
   // clockless: E — the new keeper's claim or its death, by the kernel's word, ends the wait: the stand never names a keeper it has not read.
-  while (probe(child.pid, null) && porchStanding(house, { probe, host }).pid !== child.pid) await new Promise(r => setTimeout(r, paceMs));
-  const stood = porchStanding(house, { probe, host });
+  while (probe(child.pid, null) && keeperStanding(house, { probe, host }).pid !== child.pid) await new Promise(r => setTimeout(r, paceMs));
+  const stood = keeperStanding(house, { probe, host });
   return { pid: child.pid, replaced: was.state === 'standing' ? was.pid : null, release,
     ...(was.state === 'dark' && was.pid ? { gone: was.pid } : {}),
     ...(stood.state === 'standing' && stood.pid === child.pid ? {} : { dark: `keeper ${child.pid} gone before it claimed the porch` }) };
 }
 
 /** THE LAST GUARD: a stray rejection or throw lands on the keeper's own owner record, and the keeper stands on. */
-export function guardKeeper(house, { proc = process, say = line => console.error(`porch: ${line}`) } = {}) {
+export function guardKeeper(house, { proc = process, say = line => console.error(`raises: ${line}`) } = {}) {
   const path = join(porchRun(house), PORCH_OWNER);
   const write = fields => writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, 'utf8')), ...fields }));
   for (const event of ['unhandledRejection', 'uncaughtException']) proc.on(event, error => void refusedOn(write, event, error, say));

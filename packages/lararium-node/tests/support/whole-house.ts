@@ -1,5 +1,5 @@
 /**
- * One whole scratch house on this host, raised and rested by the shim's own words: the vessel, the key keeper, the porch keeper and a
+ * One whole scratch house on this host, raised and rested by the shim's own words: the vessel, the key keeper, the raise keeper and a
  * forge with no hands, each a real process, behind a docker that stands in for docker (`stand-in-docker.mjs`). Two lit faces, Ana (h0)
  * and Ben (h1), founded by the harness, and one kukulu lei strung at the founding, so a waking asks no password.
  */

@@ -109,7 +109,7 @@ up_verb() {
   pour_lit_faces
   land_forge_shards
   turn_helpers
-  stand_porch
+  stand_raises
   pour_host_outbox
   sh "$HERE/house-agent.sh" status house="$HOUSE" >&2 || :
 }
@@ -156,17 +156,16 @@ turn_helpers() {
   docker kill --signal=HUP "$th_id" >/dev/null || printf '%s\n' 'lares-container: the helper service kept its old code (above); the next raise turns it, and the vessel stands' >&2
 }
 
-# THE PORCH STANDS BESIDE EACH RAISE (lar:///ha.ka.ba/memory/rulings/the-lanai-stands-beside-the-house): the lanai's keeper runs on
-# the host, never in a container, so the raise's own tail stands it here, no verb of its own. The keeper's `stand` holds the whole
-# act (tools/porch-keeper.mjs `standPorch`): it stops the keeper the house's owner record names, starts one on the release
-# `cli/current` names, and rests its pid and log under `$HOUSE/run/porch`. A stand that failed names its cure; the vessel stands
-# either way.
-stand_porch() {
-  [ -f "$HERE/porch-keeper.mjs" ] || return 0
-  [ -e "$HOUSE/cli/current" ] || { printf '%s\n' 'lares-container: the porch keeper stays dark: no released CLI tree stands at $LARES_HOUSE/cli/current (`pnpm run build:host` cuts one), and the keeper stands only on a release' >&2; return 0; }
-  command -v node >/dev/null 2>&1 || { printf '%s\n' 'lares-container: the porch keeper stays dark (no host node on PATH); `LAR_ROOT=<house> node tools/porch-keeper.mjs stand` stands it' >&2; return 0; }
-  if LAR_ROOT="$HOUSE" node "$HERE/porch-keeper.mjs" stand </dev/null >&2; then return 0; fi
-  printf '%s\n' 'lares-container: the porch keeper did not stand (above); `LAR_ROOT=<house> node tools/porch-keeper.mjs stand` stands it again, and the vessel stands' >&2
+# THE RAISE KEEPER STANDS BESIDE EACH RAISE: it raises the house, so it runs on the host, never in a container a raise replaces, and the
+# raise's own tail stands it here, no verb of its own. The keeper's `stand` holds the whole act (tools/raise-stand.mjs `standKeeper`): it
+# stops the keeper the house's owner record names, starts one on the release `cli/current` names, and rests its pid and log under
+# `$HOUSE/run/porch`. A stand that failed names its cure; the vessel stands either way.
+stand_raises() {
+  [ -f "$HERE/raise-keeper.mjs" ] || return 0
+  [ -e "$HOUSE/cli/current" ] || { printf '%s\n' 'lares-container: the raise keeper stays dark: no released CLI tree stands at $LARES_HOUSE/cli/current (`pnpm run build:host` cuts one), and the keeper stands only on a release' >&2; return 0; }
+  command -v node >/dev/null 2>&1 || { printf '%s\n' 'lares-container: the raise keeper stays dark (no host node on PATH); `LAR_ROOT=<house> node tools/raise-keeper.mjs stand` stands it' >&2; return 0; }
+  if LAR_ROOT="$HOUSE" node "$HERE/raise-keeper.mjs" stand </dev/null >&2; then return 0; fi
+  printf '%s\n' 'lares-container: the raise keeper did not stand (above); `LAR_ROOT=<house> node tools/raise-keeper.mjs stand` stands it again, and the vessel stands' >&2
 }
 
 pulama_restand() {

@@ -16,7 +16,7 @@ import { HOUSE_FACT, RAISE, raiseProposalOf } from '../packages/lararium-tw5/src
 import { keptHeads, keptRun, raiseRunDir } from './kept-run.mjs';
 import { houseOf, riteOf } from './rite-running.mjs';
 import { RAISE_DIR, raiseKeeper, raiseMoved } from './vulcan-raise.mjs';
-import { raiseWakes } from './porch-keeper.mjs';
+import { raiseWakes } from './raise-keeper.mjs';
 import { containerOf } from './vulcan-hands.mjs';
 import { memoryWiki, vulcanPass } from '../packages/lararium-tw5/src/vulcan-pass.ts';
 import { HOUSE_REPO, NODE_FORGE, forgeRepoTitle, trunkFactTitle } from '../packages/lararium-mesh/src/config-defaults.ts';
@@ -124,7 +124,7 @@ test('RED a raise of another house on this host holds none of ours, by its LARES
   }
 });
 
-test("the porch keeper wakes the raise on Vulcan's shrine and on the streams", () => {
+test("the raise keeper wakes the raise on Vulcan's shrine and on the streams", () => {
   assert.ok(raiseMoved(`${RAISE_DIR}/raise.tid`));
   assert.ok(raiseWakes(`${RAISE_DIR}/raise.tid`));
   assert.ok(raiseWakes('ha.ka.ba/shrine/spirit/a/b.tid'));
