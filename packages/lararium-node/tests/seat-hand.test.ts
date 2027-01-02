@@ -54,7 +54,7 @@ describe("the AI seat acts inside the lit set", () => {
     expect(src).toMatch(/const seat = seatKindOf\(parsed\) \?\? \(peer === "ai" \? "ai" : null\);\n(?:\s*\/\/[^\n]*\n)*\s+if \(sessionRequestId === undefined\) \{\n\s+if \(seat !== null\) inv\.asker = "seat";\n[\s\S]{0,400}?\} else inv\.asker = "cli";\n\s+\}\n\s+const named = namedFaceOf\(inv\.args\);/);
     expect(src).toMatch(/seatFaceRefusal\(\{ seat, named, worn: wornOf\(\), lit \}\)/);
     expect(src).toMatch(/seatFaceRefusal\(\{ seat: frame\["hand"\] === "seat" \? "ai" : seatKindOf\(frame\), named: faceRefOrdinal\(frame\["faceRef"\]\)/);
-    expect(readFileSync(join(import.meta.dirname, "..", "src", "main.ts"), "utf8")).toMatch(/mountOrdinal:\s+\(\) => result\.mountOrdinal\(\)/);
+    expect(readFileSync(join(import.meta.dirname, "..", "src", "main.ts"), "utf8")).toMatch(/wornOrdinal:\s+\(\) => result\.wornOrdinal\(\)/);
   });
 
   test("SH5 — inside the lit set a seat names any lit face; outside it refuses face-dark naming the set; an empty or doubled set refuses by its reading; no set, the worn face alone", () => {
@@ -84,7 +84,7 @@ describe("the AI seat acts inside the lit set", () => {
     // The session door reads the set at the opening; the one-shot reads it once, and its chore check rides the same read.
     expect(src.match(/seatFaceRefusal\(\{[^\n]*lit: await litOf\(\) \}\)/g)).toHaveLength(1);
     expect(src).toMatch(/const lit = [^\n]*\? await litOf\(\) : null;/);
-    expect(src).toMatch(/choreAtDoor\(\{ verb: inv\.verb, args: inv\.args \?\? \{\}, face: \(named \?\? road\?\.ordinal \?\? mount\)!, mount, lit,/);
+    expect(src).toMatch(/choreAtDoor\(\{ verb: inv\.verb, args: inv\.args \?\? \{\}, face: \(named \?\? road\?\.ordinal\)!, lit,/);
     expect(src).toMatch(/sessionRefuse\(sock, seatRefusalClass\(seatRefused\), requestId\)/);
     expect(src).toMatch(/fail\(seatRefused, seatRefusalClass\(seatRefused\)\)/);
     expect(readFileSync(join(import.meta.dirname, "..", "src", "main.ts"), "utf8")).toMatch(/litOrdinals:\s+\(\) => unlockedFaceOrdinals\(\)/);

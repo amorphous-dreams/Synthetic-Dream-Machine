@@ -95,7 +95,7 @@ export async function standTwoFaces(): Promise<TwoFaces> {
     front.attach(makeUdsSeat({
       standing: vessel.daemon.standing, answers: vessel.daemon.answers, placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo,
       floorVerbs: floorVerbsFor(vessel.floorKey === "stands"), faceLife: vessel.faceLife, peerKind: async () => "hand", siblingFaceOf: (p) => vessel.siblingFaceOf(p),
-      mountOrdinal: () => vessel.mountOrdinal(), litOrdinals: () => unlockedFaceOrdinals(), composedOrdinals: () => vessel.composedOrdinals(),
+      litOrdinals: () => unlockedFaceOrdinals(), composedOrdinals: () => vessel.composedOrdinals(),
       wornOrdinal: () => vessel.wornOrdinal(), faceKey: (ordinal) => vessel.faceKey(ordinal),
     }));
   };

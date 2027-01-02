@@ -25,11 +25,9 @@ export interface UdsChannelOptions {
    * vota), and each face whose plane did not read with its cause. Absent: no plane reads, and the roster names each face unread.
    */
   readonly hearthPlanes?: HearthPlanes;
-  /** THE SEATED FACE's ordinal, the hat the daemon island stands under, or null at the floor. */
-  readonly mountOrdinal?: () => number | null;
-  /** THE WORN FACE's ordinal: an ask that names no face acts as it. It sits at the mount, or stands lit beside it. Absent: the seated face wears. */
+  /** THE WORN FACE's ordinal: an ask that names no face acts as it. Null or absent: nobody wears. */
   readonly wornOrdinal?: () => number | null;
-  /** The bare atom key of a face that stands lit in an engine of its own; null where it stands dark, or sits at the mount. */
+  /** The bare atom key of a face that stands lit in an engine of its own; null where it stands dark. */
   readonly faceKey?: (ordinal: number) => string | null;
   /** Hand a one-shot ask that a beginning composition kept from running back to the front (`UdsFront.again`); absent, the ask refuses. */
   readonly askAgain?: (parsed: unknown, sock: Socket) => void;
@@ -37,8 +35,8 @@ export interface UdsChannelOptions {
   readonly pourReturns?: () => number | null;
   /** THE LIT SET: the faces the holder names open (under a pūlama, the set it lights). An AI seat names a face inside it (`seat-hand`). */
   readonly litOrdinals?: () => Promise<readonly number[]>;
-  /** EACH HAT REACHED BY NAME: the sibling faces composed beside the mount (their ordinals). A session wearing one carries its own
-   *  lane's chores (`FACE_LANE_CHORES`) as itself; every other chore still refuses `chore-face-not-mounted`. Absent: none composed. */
+  /** EACH FACE REACHED BY NAME: the faces that run here, each in its own engine (their ordinals). Each carries its own chores as itself;
+   *  a chore asked under any other refuses `chore-face-not-mounted`. Absent: the door stands at the floor. */
   readonly composedOrdinals?: () => readonly number[];
   /** The bare atom key of the lit SIBLING a session's verified presenter names, or undefined (the mount, or a face not lit):
    *  the session's signer books under that key, so the island reads that face's own chain and seals through its own holder. */

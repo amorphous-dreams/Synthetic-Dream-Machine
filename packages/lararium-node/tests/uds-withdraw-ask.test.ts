@@ -74,7 +74,7 @@ async function rig(faceLife?: FaceLives) {
   const withdrawn: string[] = [];
   const withdrawWaits: Array<() => void> = [];
   const front = serveUdsFront({ claim });
-  front.attach(makeUdsSeat({ standing: null, ...(faceLife !== undefined && { faceLife, mountOrdinal: () => 0, litOrdinals: async () => [0, 1] }), answers: answersFor(daemonHandle), claim, repo, sessions: door,
+  front.attach(makeUdsSeat({ standing: null, ...(faceLife !== undefined && { faceLife, wornOrdinal: () => 0, composedOrdinals: () => [0], faceKey: (o: number) => `atom-h${o}`, litOrdinals: async () => [0, 1] }), answers: answersFor(daemonHandle), claim, repo, sessions: door,
     placeVerb: (o) => { placed.set(o.requestId, o); placedWaits.get(o.requestId)?.(); },
     withdrawAsk: (requestId) => { withdrawn.push(requestId); for (const wake of withdrawWaits.splice(0)) wake(); } }));
   const peers: Peer[] = [];
