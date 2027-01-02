@@ -11,6 +11,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/house-verbs
  */
+import { faceAsks } from "./face-ask.js";
 import { idOfWord, sharesById, type MakerWords } from "./share-words.js";
 import {
   VERB_SURFACE, joinCanonChains, makeAddBagReactor, makeBagCensusReactor, makeCabalRealmReactors, makeCatalogAccessor,
@@ -57,17 +58,14 @@ import { seatGrantee, unseatGrantee, type SharedSeat } from "./share-seat.js";
 import type { SlotNoticeDoor } from "./slot-announcer.js";
 import { wikiShellPorts, type ShellLayerKind } from "./wiki-shell-ports.js";
 
-// A FACELESS FLOOR NAMES THE LIFT — the one refusal every face-scoped verb hands back.
-//
-// The floor is a state a vessel LIFTS out of, so a refusal there carries the act that lifts it
-// (the law `holdings-witness` keeps for its own corrections: a refusal says what would change the
-// answer). The closure reaches for no face, so standing it costs the boot nothing.
+// AN ASK THAT NAMES NO FACE — the one refusal every face-scoped verb hands back, in a house with many faces open and in one with
+// none alike. It names what changes the answer there: a face named or worn. It never counsels a founding, which would clear a house.
 // The refusal is the house's named `VerbRefusal` (reason `waking-floor`), so a caller routes on the
 // reason and never on the prose.
 export const lightAFace = (verb: string): VerbReactor => async () => {
   throw new VerbRefusal("waking-floor",
-    `[daemon] ${verb}: this vessel stands at the WAKING FLOOR and holds no face — ` +
-    "stop the vessel and lift the place with `lares found hearth=true name='<label>'`, then stand the vessel again.",
+    `waking-floor: ${verb}: no open face asks for this, so nothing ran. Name one (\`face=<pet-name>\`), or wear one (\`lares wear <pet-name>\`); ` +
+    "where every face stands shut, open one first.",
   );
 };
 
@@ -151,16 +149,7 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): Hou
       return answer;
     }, HOUSE_VERBS[verb]);
   };
-  /** THE FACE THAT ASKS, never the worn one in its place: a key that names no face lit here refuses. A label of the vessel's own reads as the seat. */
-  const askerOf = (vctx: VerbContext): DaemonAuth | JoinedFaceAuth => {
-    const lit = callingFace(vctx), key = bareKey(vctx.presenter ?? "");
-    if (lit === null && /^[0-9a-f]{64}$/.test(key) && key !== bareKey(auth.placeVerifyingKey)) throw shut(vctx);
-    return lit ?? auth;
-  };
-  const shut = (vctx: VerbContext): VerbRefusal => new VerbRefusal("face-not-open", `face-not-open: ${vctx.invocation.action}: the face that asks stands shut here; nothing ran.`);
-  /** An act that needs a face runs for the one that asks; an ask that names none meets `atFloor`. */
-  const forAFace = (verb: HouseVerb, run: VerbReactor, atFloor: VerbReactor = lightAFace(verb)): VerbReactor =>
-    async (args, vctx) => (askerOf(vctx).atom ? run : atFloor)(args, vctx);
+  const { askerOf, forAFace, shut } = faceAsks(auth, callingFace, lightAFace);
   /** What keeps one lit face's catalog true, from its light until it leaves. */
   const tended = new Map<string, Array<() => void>>();
   ports.onStop(() => { for (const key of [...tended.keys()]) faceLeft(key); });

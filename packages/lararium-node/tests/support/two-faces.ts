@@ -89,7 +89,6 @@ export async function standTwoFaces(): Promise<TwoFaces> {
   const stand = async (): Promise<void> => {
     vessel = await openNodeVessel({
       hostId: "lararium-node", wikiId: "lararium", storageDir: STORAGE, genesisDir: GENESIS,
-      seatAsked: () => { void seat().catch((e: unknown) => console.warn(`[wear] the seat stays: ${String(e)}`)); },
     });
     front = serveUdsFront({ claim: vessel.storeClaim });
     front.attach(makeUdsSeat({

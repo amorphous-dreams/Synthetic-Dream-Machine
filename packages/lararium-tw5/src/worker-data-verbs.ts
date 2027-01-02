@@ -54,6 +54,8 @@ export interface RegistryReach {
   slotDocUrl?: (slug: string, kind: WikiSlotKind, opts: { mint: boolean }) => Promise<string | null>;
   /** A house canon bag's live document, which rests in the Kahu realm (no registry plane names it). */
   systemCanonUrl?: (bag: string) => Promise<string | null>;
+  /** Wikis of the asker's own that no registry plane lists (its daemon wiki): their layers get read too. */
+  ownWikis?: readonly string[];
 }
 
 /** Titles in a registry doc that point at a resolvable doc (an `automerge:` URL) —
@@ -77,14 +79,25 @@ export type ResidencyOpPost = (msg: DaemonMsg_ResidencyOp | DaemonMsg_WikiAlert)
  *  universe (no global now). Cascade-`primaryBag` only means something inside a
  *  recipe — it lives in `resolve`, recipe-scoped; here `primaryBag` is just the
  *  first holder found (membership convenience, not a cascade verdict). */
-export function makeWhereReactor(composite: CompositeStore, reach?: RegistryReach, foldTitle?: (args: Readonly<Record<string, unknown>>, ctx: VerbContext) => Promise<Readonly<Record<string, unknown>>>): VerbReactor {
+export function makeWhereReactor(composite: CompositeStore, reachOf?: RegistryReach | ((ctx: VerbContext) => RegistryReach), foldTitle?: (args: Readonly<Record<string, unknown>>, ctx: VerbContext) => Promise<Readonly<Record<string, unknown>>>): VerbReactor {
   return async (rawArgs, ctx) => {
     // AN ADDRESS READS AS ITS TITLE: `lar://<wiki>/<path>` folds through the one address fold to the hostless title this registry holds.
     const args = foldTitle === undefined ? rawArgs : await foldTitle(rawArgs, ctx);
+    const reach = typeof reachOf === "function" ? reachOf(ctx) : reachOf;
     const tiddler = typeof args["tiddler"] === "string" ? args["tiddler"] : "";
     if (!tiddler) throw new Error("args.tiddler is required");
     // Fast base: the mounted composite (cascade order preserved here).
     const holding = new Set<string>(await composite.listBagsHolding(tiddler));
+    const heldInSlots = async (slug: string): Promise<void> => {
+      if (!reach?.slotDocUrl) return;
+      for (const kind of ["working", "personal"] as const) {
+        const url = await reach.slotDocUrl(slug, kind, { mint: false }).catch(() => null);
+        const doc = url ? (await findOrThrow(reach.repo, url, wikiSlotUri(slug, kind)).catch(() => null))?.doc() : undefined;
+        const held = ownEntry(doc?.tiddlers, tiddler);
+        if (held && !storedDeleted(held)) holding.add(wikiSlotUri(slug, kind));
+      }
+    };
+    for (const slug of reach?.ownWikis ?? []) await heldInSlots(slug);
     // Extend by ACCESS across both registry planes — reach each registered doc.
     const planes = [reach?.catalogUrl, reach?.floorUrl].filter((u): u is string => !!u);
     for (const planeUrl of planes) {
@@ -104,13 +117,7 @@ export function makeWhereReactor(composite: CompositeStore, reach?: RegistryReac
         // typed working/personal slots.
         const slug = wikiSlugOfBagUri(bagUri);
         if (!slug || !reach.slotDocUrl) continue;
-        for (const kind of ["working", "personal"] as const) {
-          const url = await reach.slotDocUrl(slug, kind, { mint: false }).catch(() => null);
-          if (!url) continue;
-          const sh  = await findOrThrow(reach.repo, url, `${wikiSlotUri(slug, kind)}`).catch(() => null);
-          const sr  = ownEntry(sh?.doc()?.tiddlers, tiddler);
-          if (sr && !storedDeleted(sr)) holding.add(wikiSlotUri(slug, kind));
-        }
+        await heldInSlots(slug);
       }
     }
     // The house canon bags rest in the Kahu realm: no registry plane lists them, so each is reached by its realm entry.
@@ -119,13 +126,7 @@ export function makeWhereReactor(composite: CompositeStore, reach?: RegistryReac
       for (const bagUri of houseCanonBagsSeated()) {
         const slug = wikiSlugOfBagUri(bagUri);
         if (slug && reach.slotDocUrl) {
-          for (const kind of ["working", "personal"] as const) {
-            const slotUrl = await reach.slotDocUrl(slug, kind, { mint: false }).catch(() => null);
-            if (!slotUrl) continue;
-            const sh  = await findOrThrow(reach.repo, slotUrl, `${wikiSlotUri(slug, kind)}`).catch(() => null);
-            const sr  = ownEntry(sh?.doc()?.tiddlers, tiddler);
-            if (sr && !storedDeleted(sr)) holding.add(wikiSlotUri(slug, kind));
-          }
+          await heldInSlots(slug);
         }
         if (holding.has(bagUri) || composite.hasBag(bagUri)) continue;
         const url = await reach.systemCanonUrl(bagUri).catch(() => null);
