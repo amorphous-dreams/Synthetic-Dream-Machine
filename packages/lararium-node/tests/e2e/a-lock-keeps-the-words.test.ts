@@ -89,7 +89,6 @@ describe.skipIf(outside)(REAL_DISK ? "a lock on a really full tmpfs" : "a lock o
     empty();
     await two.openKeys();
     expect(await two.vessel.lightFace(1)).toBe("lit");
-    expect(await put("lar://orchard/#Beside", "beside words"), "the same save again, with room: its words stand already, and nothing waits").toMatchObject({ decision: "noop" });
     expect(await landHiveWaits()).toEqual([]);
     await two.wear(1);
     expect(await read(title)).toContain("ben's words");
@@ -102,6 +101,7 @@ describe.skipIf(outside)(REAL_DISK ? "a lock on a really full tmpfs" : "a lock o
     const { whole, waits } = await two.vessel.closeFaces("a whole lock closes every face", { strict: true });
     expect(whole).toBe(true);
     for (const word of ["garden", '"Last"', "ENOSPC"]) expect(waits).toContain(word);
+    expect(waits, "what Ana saved on the full disk landed by itself once the disk had room").not.toContain("Beside");
     await two.dropKey();
     await two.vessel.teardown();
     expect(hiveWaits().length).toBeGreaterThan(0);
@@ -112,6 +112,7 @@ describe.skipIf(outside)(REAL_DISK ? "a lock on a really full tmpfs" : "a lock o
     await two.wear(0);
     expect(await read("lar://garden/#Last")).toContain("last words");
     expect(await read("lar://garden/#Late")).toContain("Late words");
+    expect(await read("lar://orchard/#Beside")).toContain("beside words");
     expect(await landHiveWaits()).toEqual([]);
   });
 });
