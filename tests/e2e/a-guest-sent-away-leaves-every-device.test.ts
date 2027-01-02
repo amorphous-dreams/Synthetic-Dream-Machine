@@ -24,7 +24,12 @@ describe.skipIf(!stagedTarget)("a guest sent away at one device leaves every dev
   const bensView = async (lar: LarInstance, page: string): Promise<string> => { await did(lar, "wear", "1"); const r = await lar.cli(["get", `title=lar://plot/#${page}`, "mu=!0", "json=true"]); await did(lar, "wear", "0"); return said(r); };
   /** Look until the words say so. Two devices hear each other when the crossing carries them; the run's own bound ends a wait nobody answers. */
   const until = async (what: string, look: () => Promise<string>, settled: (text: string) => boolean): Promise<string> => {
-    for (let text = "";;) { text = await look(); if (settled(text)) return text; console.log(`still waiting: ${what}: ${text.slice(-240)}`); await new Promise((next) => setImmediate(next)); }
+    for (let text = "", looks = 1;; looks++) {
+      text = await look(); if (settled(text)) return text;
+      // A wait that drags on tells what each device holds, once: a hung run reads from its log alone.
+      if (looks === 40) for (const lar of up) console.log(`${what}: after ${looks} looks, ${lar.root} says:\n${lar.bootLog().slice(-12_000)}`);
+      console.log(`still waiting: ${what}: ${text.slice(-240)}`); await new Promise((next) => setImmediate(next));
+    }
   };
 
   beforeAll(async () => {
@@ -60,7 +65,8 @@ describe.skipIf(!stagedTarget)("a guest sent away at one device leaves every dev
 
   test("RED: sent away at the tablet alone, he leaves the desk as it hears, and no card gets asked for", async () => {
     const line = await tablet.cli(["wiki", "share", "garden", "read-remove=h1"]);
-    expect(said(line)).not.toMatch(/On that device, run/);
+    console.log(`sent away at the tablet, which answered ${line.code}: ${said(line)}`);
+    expect(line.code, said(line)).toBe(0); expect(said(line)).not.toMatch(/On that device, run/);
     await did(desk, "put", "title=lar://garden/#After", "text=ana digs alone", "create=true");
     await until("the desk says his seat got ended", () => did(desk, "wiki", "share", "garden", "write="), (text) => text.includes("got ended, and it stays ended"));
     for (const lar of [desk, tablet]) expect(await bensView(lar, "After")).not.toContain("ana digs alone");
