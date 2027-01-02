@@ -477,6 +477,21 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    * half or compose the wiki, `cross-face-wiki-unreached` names that gap, which says nothing of what the face holds.
    * The engine lays read-only, opens the catalog half for reading alone (nothing writes it), and closes with the face.
    */
+  /** EACH LIT FACE READS ITS OWN CATALOG at `lar://catalog/`: one engine a face, over that face's entries, closed as the face leaves. */
+  const litCatalogs = new Map<number, WikiEngines>();
+  const litCatalogOf = (ctx: IslandContext, face: number): WikiEngines => {
+    const held = litCatalogs.get(face);
+    if (held) return held;
+    const engines = wikiEngines((slug, need) => composeWikiEngineSource({
+      recipeOf: async () => null, slotStore: async () => null, boot: (recipe) => bootForRecipe(ctx, recipePlugins, recipe),
+      catalog: async () => {
+        const url = litFaceOf(ctx, face).catalogUrl;
+        return url === null || !ctx.catalogUrl ? null : await makeCatalogAccessor(ctx.repo, ctx.catalogUrl, url).homeStoreOf?.(CATALOG_DOC_URI) ?? null;
+      },
+    }, slug, need));
+    litCatalogs.set(face, engines);
+    return engines;
+  };
   const visitedWikis = new Map<string, { readonly face: number; readonly slug: string; readonly engine: Promise<FaceEngine | null> }>();
   const dropVisitedWikis = async (leaves: (held: { readonly face: number; readonly slug: string }) => boolean): Promise<void> => {
     for (const [key, held] of [...visitedWikis]) {
@@ -1055,7 +1070,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       };
       const engineVerb = (verb: string, make: (opts: TiddlerVerbOptions) => VerbReactor): VerbReactor =>
         visited(verb, faceEngineReactor(verb, homed(verb, make(engineOpts), make(storeOpts)), (view) => make({ ...visitOpts(view), directory }), enginePorts,
-          (faceLane) => make({ ...memeOpts, ...casOpts, faceLane })), make, (args, vctx, named) => foldedDoorArgs(engineOpts, named, args, vctx));
+          (faceLane) => make({ ...memeOpts, ...casOpts, faceLane }),
+          (face) => make({ ...engineOpts, wikis: { ...engineOpts.wikis, of: litCatalogOf(ctx, face).of } })), make, (args, vctx, named) => foldedDoorArgs(engineOpts, named, args, vctx));
       // A projection's meme names its wiki in its own address, folded as every record door folds a title; a bag beside it picks one layer there.
       const engineGet = engineVerb("tiddler-get", makeTiddlerGetReactor), canonGet = canonFromTheHerm(engineGet);
       const projects = drawnInTheHerm(visited("meme-project", makeMemeProjectReactor(memeOpts), makeMemeProjectReactor), canonGet, "uri");
@@ -1269,7 +1285,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             houseFaces?.faceLeft(key);
             if (dropped?.personaGroupId) vota.left(dropped.personaGroupId);
             // Its cross-face view closes with it: a shut face receives no visit, cached or fresh.
-            if (typeof dropped?.handleIndex === "number") await dropVisitedWikis((held) => held.face === dropped.handleIndex).catch(() => {});
+            if (typeof dropped?.handleIndex === "number") { await dropVisitedWikis((held) => held.face === dropped.handleIndex).catch(() => {}); const own = litCatalogs.get(dropped.handleIndex); litCatalogs.delete(dropped.handleIndex); await own?.dropAll().catch(() => {}); }
             if (typeof dropped?.handleIndex === "number") await crossFaceViews?.drop(dropped.handleIndex).catch((error: unknown) => console.warn(`[daemon] face ${key.slice(0, 12)}…'s cross-face view closed with a fault: ${error instanceof Error ? error.message : String(error)}`));
             await Promise.allSettled([...(inFlight.get(face.life) ?? [])]);
           }
@@ -1284,7 +1300,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // one that still stands (owed saves drain first), beside the drops a face's leaving and a share's change already make.
     onHooAnu: async () => {
       await dropVisitedWikis(() => true).catch(() => {});
-      for (const [what, pool] of [["a named wiki's engine", namedWikiEngines], ["a cross-face view", crossFaceViews]] as const) {
+      for (const [what, pool] of [["a named wiki's engine", namedWikiEngines], ["a cross-face view", crossFaceViews], ...[...litCatalogs.values()].map((own) => ["a face's catalog", own] as const)] as const) {
         await pool?.dropAll().catch((error: unknown) => console.warn(`[daemon] ${what} closed with a fault at teardown: ${error instanceof Error ? error.message : String(error)}`));
       }
     },

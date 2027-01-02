@@ -44,14 +44,14 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
 import { bareId as bare } from "./bare-id.js";
-import { isPlaceWiki, wikiBagUri, wikiSlotKindOf } from "@lararium/mesh/wiki-recipe";
+import { isPlaceWiki, wikiBagUri, wikiSlotKindOf, wikiSlotUri, WIKI_SLOT_KINDS, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import { faceWho } from "@lararium/mesh/face-who";
 import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { CROSS_FACE_READ_VERBS, crossFacePrivateRefusal, CROSS_FACE_PRIVATE, visitUnsearched } from "@lararium/mesh/cross-face-reach";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
-import { asksAVisit, bagUriOf, type FaceEngine, type VerbContext, type VerbReactor } from "@lararium/tw5";
+import { asksAVisit, bagUriOf, CATALOG_SLUG, type FaceEngine, type VerbContext, type VerbReactor } from "@lararium/tw5";
 
 /** The tiddler door's verbs a lit sibling reaches in its own engine (`faceEngineReactor`). */
 export const FACE_ENGINE_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "tiddler-delete", "tiddler-rename", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status", "oracle-cast", "msg", "carrier-act"]);
@@ -87,6 +87,10 @@ export interface FaceEnginePorts extends Pick<FaceLanePorts, "mountedKey" | "mou
   /** The lit face's shared layers, read-only: what a visit over many wikis lists from. */
   view(face: number): Promise<Pick<FaceEngine, "tw5" | "composite"> | null>;
 }
+
+/** A LAYER SPOKEN BY ITS BARE WORD (`personal`, `working`, `temp`) names that layer of the wiki the call reads. */
+const layerSpoken = (args: Readonly<Record<string, unknown>>, slug: string): Readonly<Record<string, unknown>> =>
+  WIKI_SLOT_KINDS.includes(args["bag"] as WikiSlotKind) ? { ...args, bag: wikiSlotUri(slug, args["bag"] as WikiSlotKind) } : args;
 
 const withFace = (out: unknown, face: number | null): Record<string, unknown> => {
   const answer = out !== null && typeof out === "object" && !Array.isArray(out) ? out as Record<string, unknown> : { value: out };
@@ -144,11 +148,16 @@ export function faceEngineReactor(
   ports: FaceEnginePorts,
   /** The verb over a sibling's own lane (`FACE_LANE_BAG_VERBS` naming `bag`); absent, a bag refuses as any other container. */
   laneOf?: (lane: { readonly bag: string; readonly store: LarTiddlerStore }) => VerbReactor,
+  /** The verb over the one catalog this face reads; absent, the catalog refuses as any other container. */
+  catalogOf?: (face: number) => VerbReactor,
 ): VerbReactor {
-  return async (args, ctx) => {
+  return async (spoken, ctx) => {
     await lightsEnd(ctx, ports);
     const sibling = presenterFace(verb, ctx, ports);
-    if (sibling === "mounted") return withFace(await mounted(args, ctx), ports.mountedOrdinal());
+    if (sibling === "mounted") return withFace(await mounted(spoken, ctx), ports.mountedOrdinal());
+    const inDaemon = spoken["recipe"] === undefined || spoken["recipe"] === "default";
+    const args = inDaemon ? layerSpoken(spoken, DAEMON_WIKI_SLUG) : spoken;
+    if (catalogOf && args["recipe"] === CATALOG_SLUG && args["realm"] === undefined && !asksAVisit(args)) return withFace(await catalogOf(sibling.handleIndex)(args, ctx), sibling.handleIndex);
     const holds = (why: string): VerbRefusal =>
       new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${verb} — face ${faceWho(sibling.handleIndex)} reaches its own daemon wiki (\`title=lar:///<path>\`, in its own engine), the herm, or its own lane by its bag; ${why}, and nothing moved.`);
     const bag = typeof args["bag"] === "string" ? args["bag"] : null;
@@ -162,11 +171,15 @@ export function faceEngineReactor(
       return withFace(await laneOf({ bag, store: resolved.store })(laneArgs, ctx), sibling.handleIndex);
     }
     // THE HERM SERVES EVERY FACE ALIKE (lar:///ha.ka.ba/memory/rulings/one-herm-per-vessel): the ask crosses to its island as this face.
-    if (typeof args["recipe"] === "string" && isPlaceWiki(args["recipe"]) && args["bag"] === undefined && args["realm"] === undefined && !asksAVisit(args)) return withFace(await mounted(args, ctx), sibling.handleIndex);
+    if (typeof args["recipe"] === "string" && isPlaceWiki(args["recipe"]) && args["realm"] === undefined && !asksAVisit(args)) {
+      const inHerm = layerSpoken(args, args["recipe"]), layer = typeof inHerm["bag"] === "string" ? bagUriOf(inHerm["bag"]) : null;
+      if (layer === null || wikiSlotKindOf(args["recipe"], layer) !== null || layer === wikiBagUri(args["recipe"])) return withFace(await mounted(inHerm, ctx), sibling.handleIndex);
+    }
     // A FACE'S OTHER WIKIS RUN IN ISLANDS OF THEIR OWN, as its daemon wiki does: its own layers, under its own catalog.
     if (typeof args["recipe"] === "string" && args["recipe"] !== "default" && args["realm"] === undefined && !asksAVisit(args)) {
       const slug = await ports.wikiOf?.(sibling.handleIndex, args["recipe"]) ?? null;
-      if (slug !== null && (bag === null || wikiSlotKindOf(slug, bagUriOf(bag)) !== null || bagUriOf(bag) === wikiBagUri(slug))) return withFace(await ports.run(sibling.handleIndex, verb, { ...args, recipe: slug }, ctx, slug), sibling.handleIndex);
+      const inWiki = slug === null ? args : layerSpoken(args, slug), layer = typeof inWiki["bag"] === "string" ? bagUriOf(inWiki["bag"]) : null;
+      if (slug !== null && (layer === null || wikiSlotKindOf(slug, layer) !== null || layer === wikiBagUri(slug))) return withFace(await ports.run(sibling.handleIndex, verb, { ...inWiki, recipe: slug }, ctx, slug), sibling.handleIndex);
     }
     if (args["recipe"] !== "default" || args["bag"] !== undefined || args["realm"] !== undefined) throw holds("this container names another");
     // A VISIT WALKS THE ROADS THAT STAND AT THIS DOOR, so its list of wikis reads here.
