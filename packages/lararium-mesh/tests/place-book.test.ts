@@ -8,7 +8,7 @@ import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { beginLayer, joinLayer } from "../src/begin-layer.js";
 import { layerDocUrl, wikiAddressKey } from "../src/layer-address.js";
 import { mintFace, mintThing, ownFace, thingId } from "../src/thing-id.js";
-import { comeBook, linksOf, LISTED_BOOK, listThing, livingLink, nameThing, NAMES_BOOK, readWord, renameThing, spellsId, walk, type PageToSave, type PlaceBook, type ThingKind } from "../src/place-book.js";
+import { comeBook, linksOf, LISTED_BOOK, listThing, livingLink, nameThing, NAMES_BOOK, readWord, renameThing, spellsId, unreadIn, walk, type PageToSave, type PlaceBook, type ThingKind } from "../src/place-book.js";
 import { gatheredThing, settleTwins } from "../src/gather-twins.js";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
@@ -208,11 +208,11 @@ describe("one walk reads every book", () => {
   test("a word my book holds never answers for the place I asked", async () => {
     const w = await world(); await make(w.mine, "cellar"); expect(w.go("garden", "cellar")).toEqual({ stopped: "no-such-name", step: 1, route: [w.start, w.garden], ids: [] });
   });
-  test("a page the book holds and cannot read gets named, so nobody hears that no such name stands", async () => {
+  test("a page the book holds and cannot read stops no other word, and the book names it", async () => {
     const w = await world(), place = await make(w.realm, "camp"), go = (word: string) => w.go("garden", word);
     for (const torn of [{ names: "wiki" }, { names: "tent", caption: "pond" }, { caption: "pond" }]) {
       const id = mintThing(home).id; await save(w.realm, { title: "$:/lares/names/" + id, ...torn } as never);
-      expect(go("pond")).toMatchObject({ stopped: "unread-page", step: 1, ids: [id] });
+      expect(go("pond")).toMatchObject({ stopped: "no-such-name", step: 1, ids: [] }); expect(unreadIn(bookOf(w.realm.doc()))).toEqual([id]);
       await save(w.realm, { title: "$:/lares/names/" + id, names: "wiki", caption: "mended" } as never); expect(go("pond")).toMatchObject({ stopped: "no-such-name" });
       await save(w.realm, { title: "$:/lares/names/" + id, names: "wiki", caption: "old" } as never);
     }

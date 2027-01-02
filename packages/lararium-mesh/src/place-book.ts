@@ -150,20 +150,18 @@ export interface Step { readonly names: ThingKind; readonly word: string }
 /** Where a walk lands: every id it stood at, from its start on, so whoever reads on knows which book named each one. */
 export type Walked =
   | { readonly route: readonly string[] }
-  | { readonly stopped: "no-such-name" | "not-here-yet" | "several" | "unread-page"; readonly step: number; readonly route: readonly string[]; readonly ids: readonly string[] };
+  | { readonly stopped: "no-such-name" | "not-here-yet" | "several"; readonly step: number; readonly route: readonly string[]; readonly ids: readonly string[] };
 
 /**
  * Walk from one place, a step at a time. `open` answers the book at the end of a route, or null where it does not rest here. A miss ends
- * the walk, and no other book answers for it. A miss in a book that holds pages it cannot read says so and names them, since the word may
- * rest on one, and a person told "no such name" would make the thing twice. An id points by itself; where the book knows it joined another thing, the walk follows.
+ * the walk, and no other book answers for it. A page the book cannot read stops nobody else's word: `unreadIn` names it. An id points by itself; where the book knows it joined another thing, the walk follows.
  */
 export function walk(open: (route: readonly string[]) => PlaceBook | null | undefined, start: string, steps: readonly Step[]): Walked {
   const [route, stopped, step, ids] = walkBooks(start, steps.length, (route, at) => {
     const { names, word } = steps[at]!, book = open(route), links = book ? linksOf(book) : [];
     if (!book && !spellsId(word)) return null;
     const named = spellsId(word) ? [livingLink(links, word)?.id ?? word] : readWord(links, names, word).map((link) => link.id);
-    const unread = book && named.length === 0 ? unreadIn(book) : [];
-    return unread.length > 0 ? ["unread", ...unread] : ["", ...named];
+    return ["", ...named];
   }) as [string[], Extract<Walked, { stopped: string }>["stopped"] | undefined, number, string[]];
   return stopped === undefined ? { route } : { stopped, step, route, ids };
 }

@@ -1,0 +1,51 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/place-book`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+hydrate   = true
+role      = "the book every place holds — what its pages name, whose word answers, and how an address walks from one place to the next"
+title     = "lar:///ha.ka.ba/lararium/mesh/place-book"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lararium/mesh/place-book"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/book`>>
+
+! The book every place holds
+
+''A place keeps a book of names.'' A place answers an address from the pages its own book holds; the word names a thing there, and the page's id lets the thing keep its place when its word changes (`packages/lararium-mesh/src/place-book.ts`).
+
+!! What a page holds
+
+Each page carries the thing's id, its kind, and the word this book offers for it (`packages/lararium-mesh/src/place-book.ts`). The id comes from a random seed and the face that made the thing, while the seed stays on the maker's private page (`packages/lararium-mesh/src/thing-id.ts`; `packages/lararium-mesh/src/place-book.ts`).
+
+The maker's private page also keeps the original word and former words, so a typed address may continue to find a renamed thing (`packages/lararium-mesh/src/place-book.ts`). A shared listing page gives readers the id, kind, and offered word, while leaving the maker out (`packages/lararium-mesh/src/place-book.ts`).
+
+!! Whose word answers
+
+The reader's own page answers first for a thing that reader names; the list a place shares answers for things its reader has not named privately (`packages/lararium-mesh/src/thing-at.ts`). A word compares after trimming, Unicode normalization, and lowercasing, so spelling case and composed accents do not split a name (`packages/lararium-mesh/src/place-book.ts`).
+
+One match leads on, no match says `no-such-name`, and multiple matches say `several` with their ids so the reader can choose (`packages/lararium-mesh/src/place-book.ts`). A page with a blank word or an unknown kind stops no other word: the walk passes it by, and the book names it apart, so a hand may mend it (`[prefix[$:/lares/names/]lar.thing:torn[]]`; `packages/lararium-mesh/src/place-book.ts`).
+
+!! How a walk goes on
+
+An address begins in the reader's own book and asks one step at a time; each step names a kind and a word, and the route records each id the walk reaches (`packages/lararium-mesh/src/place-book.ts`; `packages/lararium-mesh/src/onomancy-walk.ts`). An id can name a thing without a book, and a page that joins one id to another sends the walk onward through that join (`packages/lararium-mesh/src/place-book.ts`).
+
+A realm word names the realm, while a realm-qualified wiki word asks which wiki there wears that word; the realm's home wiki follows the realm's id (`packages/lararium-mesh/src/thing-at.ts`). When a requested realm list has not reached the reader, a miss may answer `not-here-yet` instead of claiming the name does not exist (`packages/lararium-mesh/src/thing-at.ts`).
+
+!! Books with different homes
+
+The face keeps its private names book in its daemon wiki's private layer, derived from that face's private name, and the face's own page opens the book when it first comes (`packages/lararium-keyhive/src/face-book.ts`; `packages/lararium-mesh/src/layer-address.ts`). A blank joined device waits for that book's pages to travel, so it does not make the same named place twice (`packages/lararium-mesh/src/place-book.ts`; `packages/lararium-keyhive/src/face-book.ts`).
+
+A realm's list names its wikis for whoever belongs there (`lar:///ha.ka.ba/memory/rulings/three-places-hold-the-names`).
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kpsFk3eP3hUzsF6TG1qrIcw1ZvmBNhvaX0iJJay7EsY`>>
+
+<<^ code=`&#x0004;` to=`?`>>

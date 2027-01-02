@@ -22,7 +22,7 @@ import { VerbRefusal } from "./verb-refusal.js";
 import { mintFace, mintThing, ownFace } from "./thing-id.js";
 
 /** Why a word names nothing here. The first two may heal by themselves; the rest want a person. */
-export type WikiShut = "not-here-yet" | "no-such-name" | "several" | "unread-page";
+export type WikiShut = "not-here-yet" | "no-such-name" | "several";
 
 /** Whether the house itself names this wiki: its word reads as a role, no person renames it, and no making takes it. */
 export const houseWiki = (word: string): boolean => word === DAEMON_WIKI_SLUG || isPlaceWiki(word) || isHouseCanonBag(word);

@@ -35,12 +35,14 @@ describe.skipIf(!!wikiSkip)(`a wiki reads its own book of things${skipNote}`, ()
     expect(comeBook({ titles: () => wiki.allTitles(), page: (title) => wiki.getTiddler(title)?.fields }, ownFace)).not.toBeNull();
   });
 
-  test("two things under one word answer both, and a page nobody can read stops the walk", async () => {
+  test("two things under one word answer both, and a page nobody can read stops no other word", async () => {
     const other = mintThing(own.id), { wiki, ask } = await rig([ownPage, nameThing({ ...garden, word: "garden", names: "wiki" }), listThing({ id: other.id, word: "garden", names: "wiki" })]);
     expect(ask("[[garden]lar.thing[wiki]]").sort()).toEqual([garden.id, other.id].sort());
     expect(ask("[[garden]lar.thing:why[wiki]]")).toEqual(["several"]);
     wiki.addTiddler({ title: `$:/lares/names/${shed.id}`, caption: "shed", names: "nobody-knows" });
-    expect(ask("[[shed]lar.thing:why[wiki]]")).toEqual(["unread-page"]);
+    const torn = `$:/lares/names/${shed.id}`;
+    expect(ask("[[shed]lar.thing:why[wiki]]")).toEqual(["no-such-name"]);
+    expect(ask("[prefix[$:/lares/names/]lar.thing:torn[]]"), "the book names the page a hand may mend").toEqual([torn]);
   });
 
   test("people and things share one shelf, and neither filter hears the other's pages", async () => {

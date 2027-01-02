@@ -10,6 +10,7 @@ import { listThing, nameThing, NAMES_BOOK, renameThing, walk, type PageToSave, t
 import { realmTag } from "../src/stands-in.js";
 import { MY_BOOK, thingAt } from "../src/thing-at.js";
 import { mintFace, mintThing } from "../src/thing-id.js";
+import { makeThing } from "../src/wiki-by-word.js";
 
 const shelf = (...pages: PageToSave[]): PlaceBook => { const held = new Map(pages.map((page) => [page.title, page])); return { titles: () => held.keys(), page: (title) => held.get(title) }; };
 const me = mintFace(), ben = mintFace(), cy = mintFace(), face = nameThing({ ...me, word: "ana", names: "face" });
@@ -109,9 +110,10 @@ describe("what a realm lists for its members", () => {
 });
 
 describe("the walk itself", () => {
-  test("a book whose page tore names that page", () => {
+  test("a torn page leaves the walk alone, and a fresh thing still gets made", () => {
     const torn = `${NAMES_BOOK}id-${"t".repeat(26)}`;
-    expect(walk(() => shelf(face, { title: torn, names: "wiki" }), MY_BOOK, [{ names: "wiki", word: "camp" }])).toEqual({ stopped: "unread-page", step: 0, route: [MY_BOOK], ids: [`id-${"t".repeat(26)}`] });
+    expect(walk(() => shelf(face, { title: torn, names: "wiki" }), MY_BOOK, [{ names: "wiki", word: "camp" }])).toEqual({ stopped: "no-such-name", step: 0, route: [MY_BOOK], ids: [] });
+    expect(makeThing(shelf(face, { title: torn, names: "wiki" }), "wiki", "camp")).toMatchObject({ page: { caption: "camp", names: "wiki" } });
   });
   test("a book that breaks while it answers breaks the caller too, and the next walk goes on", () => {
     expect(() => walkBooks("here", 1, () => { throw new Error("the book broke"); })).toThrow("the book broke");

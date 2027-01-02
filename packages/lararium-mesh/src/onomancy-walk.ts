@@ -12,8 +12,8 @@
 import { base64ToBytes } from "./keeper-wire.js";
 import { startWalk, WALK_BYTES } from "./onomancy-walk.generated.js";
 
-/** What one book says at one step: null where it does not rest here, else a mark (`unread`, or blank) and the ids it names. */
-export type BookSays = readonly ["" | "unread", ...string[]] | null;
+/** What one book says at one step: null where it does not rest here, else a blank mark and the ids it names. */
+export type BookSays = readonly ["", ...string[]] | null;
 
 let engine: ReturnType<typeof startWalk> | undefined;
 /** Walk `steps` steps from `start`: `[route]` where it lands, `[route, why, step, ids]` where it stops. What `ask` throws reaches the caller. */

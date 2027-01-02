@@ -29,9 +29,9 @@ test("a house whose disk holds no book opens one, and each folder takes a fresh 
   const book = bookOf(first, made.page); expect(makeThing(book, "wiki", "Garden"), "its capitals change nothing").toEqual({ id: made.id, page: null });
   expect(openBook(book, "mine")).toBeNull();
 });
-test("a word two wikis wear, or an unread page, makes nothing; the daemon wiki takes no page", () => {
+test("a word two wikis wear makes nothing, and a page nobody can read stops no making; the daemon wiki takes no page", () => {
   const other = mintThing(home.id), twin = nameThing({ ...other, word: "garden", names: "wiki" });
-  expect(makeThing(bookOf(mine, page, twin), "wiki", "garden")).toMatchObject({ shut: "several" }); expect(makeThing(bookOf(mine, { ...page, names: "nobody-knows" }), "wiki", "shed")).toMatchObject({ shut: "unread-page" });
+  expect(makeThing(bookOf(mine, page, twin), "wiki", "garden")).toMatchObject({ shut: "several" }); expect(makeThing(bookOf(mine, { ...page, names: "nobody-knows" }), "wiki", "shed")).toMatchObject({ page: { caption: "shed" } });
   expect(makeThing(null, "wiki", "daemon")).toEqual({ id: "daemon", page: null });
 });
 
