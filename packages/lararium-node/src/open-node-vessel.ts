@@ -2625,7 +2625,8 @@ async function prepareNodeBootOn(
     if (!plane || await plane.restOf(handleIndex) !== "sealed") return;
     await plane.write(handleIndex, "petname", petname, { fill: true });
     if (personaSelves === plane) personaSelves = null;
-    await leaveDocuments([id]);
+    // An open face listens on this record for its other devices, and its close lets it go (`removeSibling`). One that closed meanwhile leaves here.
+    if (!siblings.has(group)) await leaveDocuments([id]);
   };
   const sharesName = (handleIndex: number): void => { void shareName(handleIndex).catch((e: unknown) => console.warn(`[faces] the name of ${faceWho(handleIndex)} rests on this device alone: ${e instanceof Error ? e.message : String(e)}`)); };
   let selvesCatalogEntry: ((record: SelvesRecordRef) => void) | null = null;   // each record's entry in its own face's catalog
