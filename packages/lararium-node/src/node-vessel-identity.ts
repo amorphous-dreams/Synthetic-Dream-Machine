@@ -782,9 +782,9 @@ function daemonMountOf(open: readonly number[]): number | undefined {
 }
 
 /**
- * WHETHER THE SOVEREIGN COMPOSITION MAY STAND: the node key (S) held AND a daemon mount standing open. A pure query: it reads
+ * WHETHER THE SOVEREIGN COMPOSITION MAY STAND: the node key (S) held AND any face standing open, worn or not. A pure query: it reads
  * the seated holder and the floor index and changes nothing, so a preflight reads the same answer the composition does. A
- * place the floor index names no face for needs S alone; a place whose faces all rest shut, or whose named mount rests shut,
+ * place the floor index names no face for needs S alone; a place whose faces all rest shut
  * stands at the floor.
  */
 export function sovereignStands(): boolean {
@@ -795,12 +795,18 @@ export function sovereignStands(): boolean {
   if (named.length === 0) return true;
   const open = new Set(holder.unlockedFaces());
   const openOrdinals = named.filter((f) => open.has(f.custodyId)).map((f) => f.ordinal);
-  return daemonMountOf(openOrdinals) !== undefined;
+  return openOrdinals.length > 0;
 }
 
 /** The face the composition mounts, as `sovereignStands` reads it; undefined where none stands open. */
 export async function daemonMountOrdinal(): Promise<number | undefined> {
   return daemonMountOf(await unlockedFaceOrdinals());
+}
+
+/** Whether faces stand open while the composition mounts none of them: every open face then lights the same way. */
+export async function nobodyMounts(): Promise<boolean> {
+  const open = await unlockedFaceOrdinals();
+  return open.length > 0 && daemonMountOf(open) === undefined;
 }
 
 /** The face the unlock named for the composition to mount, or undefined where it named none. */

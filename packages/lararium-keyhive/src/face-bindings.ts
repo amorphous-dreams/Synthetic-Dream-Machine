@@ -181,11 +181,12 @@ export function faceBindings(ports: FaceBindingPorts) {
     return !hiveDoor || !atom ? {} : canonHomeAt(ctx, atom.key, () => daemonAuth.faceAddressSecret);
   };
   /** Stand the worn face's meeting with its other devices (`wiki-meeting`); null where this island wears no face or its name rests elsewhere. */
-  const wornMeeting = async (ctx: BindingContext, catalog: DocHandle<LarDoc>, fault: (error: unknown) => void): Promise<(() => void) | null> => {
-    const { atom, personaGroupId: circle } = daemonAuth, { book } = wornCanonHome(ctx);
-    if (!atom || !circle || !book || !daemonAuth.faceAddressSecret) return null;
+  const meetingOf = async (ctx: BindingContext, who: DaemonAuth | JoinedFaceAuth, catalog: DocHandle<LarDoc>, fault: (error: unknown) => void): Promise<(() => void) | null> => {
+    const { atom, personaGroupId: circle, faceAddressSecret: secret } = who;
+    const book = who === daemonAuth ? wornCanonHome(ctx).book : atom ? canonHomeAt(ctx, atom.key, () => secret).book : undefined;
+    if (!atom || !circle || !book || !secret) return null;
     const door = await doorOf(atom.key);
-    const meeting = await standWikiMeeting({ catalog, book, home: homeOf(ctx, atom.key), door, circle, privateName: privateNameOf(() => daemonAuth.faceAddressSecret), fault });
+    const meeting = await standWikiMeeting({ catalog, book, home: homeOf(ctx, atom.key), door, circle, privateName: privateNameOf(() => secret), fault });
     void meeting.tend().catch(fault);
     return meeting.stop;
   };
@@ -283,7 +284,6 @@ export function faceBindings(ports: FaceBindingPorts) {
    * shares there, then its three layers. A face whose circle has not seated this device begins nothing: its words would rest
    * in the place's own document.
    */
-  const begunAtWake = new Set<string>();
   const hatSeats = async (ctx: BindingContext, lit: JoinedFaceAuth, fingerprint: string, trace: { wikiDocId: string; libraryBagDocIds: readonly string[] }): Promise<SlotBindings> => {
     const at = litFaceOf(ctx, lit.handleIndex!), door = await doorOf(at.key);
     if (!(await door.knows(bareKey(at.group)))) throw new VerbRefusal("face-unseated", `face-unseated: ${faceWho(lit.handleIndex!)} waits for its seat in its own circle on this device, so its daemon wiki begins no layer yet`);
@@ -601,26 +601,21 @@ export function faceBindings(ports: FaceBindingPorts) {
       }
       // A PAGE OF THAT FACE SEATS IT (`seatBinding`), so its layers begin here as the worn face's do. An island that only visits or
       // reads takes the layers that stand.
-      // Pages that rest in the face's own folder here begin its layer too: they pour ahead of any answer, and a layer that stood nowhere
-      // would leave them unread. An empty folder begins none, and neither does a face its circle has not seated here.
+      // A VESSEL THAT RUNS THE FACE'S OWN ENGINE BEGINS THEM AS IT WAKES (`beginsHere`), so its folders, its first save and its first wear all
+      // meet a layer. A face its circle has not seated here begins none.
       const stands = () => hatLayersOf({
         face, docs: makeLitFaceDocs(litDaemonDocs(ctx)),
         ...(lit.diskMirrors ? { diskMirrors: lit.diskMirrors } : {}), hearth: hat,
       });
-      let stood = await stands();
-      const pours = !seats && stood.workingUrl === null && lit.folderHolds === true;
+      const stood = await stands();
+      const pours = !seats && stood.workingUrl === null && lit.beginsHere === true;
       const begun = seats || pours ? await hatSeats(ctx, lit, fingerprint, recipeTrace).catch((cause: unknown) => {
         if (pours && cause instanceof VerbRefusal && cause.reason === "face-unseated") return null;
         throw cause;
       }) : null;
-      if (begun !== null) {
-        if (pours) begunAtWake.add(hat);
-        stood = await stands();
-      }
-      const layers = begunAtWake.has(hat) ? { ...stood.hat, unseated: true as const } : stood.hat;
-      if (begun !== null) return { ...begun, hat: layers };
+      if (begun !== null) return { ...begun, hat: (await stands()).hat };
       const userId = await hatSlotsOf(ctx, lit).userId(DAEMON_WIKI_SLUG);
-      return { ...stood, hat: layers, ...(userId === null ? {} : { userId }) };
+      return { ...stood, ...(userId === null ? {} : { userId }) };
     }
     const slots = slotDocsOf(ctx);
     const bind = (): Promise<SlotBindings> => slots.bindings(fingerprint, recipeTrace, wikiSlug);
@@ -694,7 +689,7 @@ export function faceBindings(ports: FaceBindingPorts) {
     for (const wikiId of [...boundTraces.keys()]) if (hatOfWikiId(wikiId) === hearthName(key)) wikiLeft(wikiId);
   };
   return {
-    mintedByHex, callingFace, wikisOfFace, bookOfLit, wordsOfFaces, slugAtFace, joinedOf, canonHomeAt, wornCanonHome, wornMeeting, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace, beginsCatalog,
+    mintedByHex, callingFace, wikisOfFace, bookOfLit, wordsOfFaces, slugAtFace, joinedOf, canonHomeAt, wornCanonHome, meetingOf, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace, beginsCatalog,
     announced, floorOf, slotDocsOf, ownSlotsOf, hatSlotsOf, seatWatchOf, standSeat, seatOver, resolveBinding, seatBinding, userIdsOf, signsAs, wikiLeft, faceLeft,
     /** An event that may have moved a seat, under one wiki or any. */
     seatsMoved: (slug?: string): void => { seatWatch?.moved(slug); },

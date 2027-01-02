@@ -35,7 +35,7 @@ import { hivesOverPort, serveHives } from "@lararium/keyhive/hive-port";
 import { readLeaseUnderFace } from "@lararium/keyhive/lease-frontier";
 import { HOUSE_READS, standHouseReads, standJournalRead } from "@lararium/keyhive/house-reads";
 import { journalRead, memoryJournal } from "@lararium/mesh/vessel-journal";
-import { HOUSE_VERBS, standHouseVerbs } from "@lararium/keyhive/house-verbs";
+import { HOUSE_VERBS, standHouseVerbs, type HouseFaces } from "@lararium/keyhive/house-verbs";
 import type { RealmWord } from "@lararium/mesh/island";
 import { censusOf, makersOf, reachedWikis } from "@lararium/keyhive/reached-wikis";
 import { gateOf } from "@lararium/keyhive/verb-gate";
@@ -127,6 +127,7 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
     ...(secretHome ? { vesselState: vesselStateStoreOf(secretHome), secretStore: islandSecretHome(repo, secretHome.url).store } : {}),
   };
   const channel = new MessageChannel();
+  let houseFaces: HouseFaces | null = null;
   const stops: (() => void)[] = [serveHives(ports.hives, channel.port1), () => { channel.port1.close(); channel.port2.close(); }];
   const hiveDoor = hivesOverPort(channel.port2);
   // The slot names stay on this thread: the vessel files each one before its first byte.
@@ -303,7 +304,7 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
 
   return {
     calls,
-    verbs: (registry) => standHouseVerbs(registry, {
+    verbs: (registry) => { houseFaces = standHouseVerbs(registry, {
       ctx, auth, bindings, siblings: () => siblings, stands: (key) => siblings.has(key), slotNotices: road(toVessel, toBindings),
       // The island waits for its own lit faces before it hands a share on, and a face stands here ahead of its island.
       facesSettled: async () => {},
@@ -314,7 +315,7 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
         return run(args, context);
       },
       onStop: (stop) => { stops.push(stop); },
-    }),
+    }); },
     stand: () => { if (bindings.faceComposed) void bindings.seatOver(ctx).catch(() => {}); },
     shores: {
       resolveBinding: (fingerprint, trace, slug) => bindings.resolveBinding(ctx, fingerprint, trace, slug),
@@ -327,7 +328,7 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
     },
     composite,
     pageSeat: { resolveBinding: (fingerprint, trace, slug) => bindings.seatBinding(ctx, fingerprint, trace, slug) },
-    lit: (face) => { siblings.set(bareId(face.atom.key), face); void standDoor(face); },
+    lit: (face) => { siblings.set(bareId(face.atom.key), face); houseFaces?.faceLit(face); void standDoor(face); },
     seated: (atomKey) => seated(atomKey),
     userIds: (atomKey, slugs) => bindings.userIdsOf(ctx, atomKey, slugs),
     onSeated: (atomKey, hear) => {
@@ -347,7 +348,7 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
       const key = bareId(atomKey);
       if (repoReach(repo, key)?.startsWith(`${ownReach}/`)) turnRepoReach(repo, key);
       const face = siblings.get(key);
-      bindings.faceLeft(key); siblings.delete(key); owned.delete(key);
+      bindings.faceLeft(key); houseFaces?.faceLeft(key); siblings.delete(key); owned.delete(key);
       if (face) vota?.left(face.personaGroupId);
       await vota?.doors.drop(key);
     },

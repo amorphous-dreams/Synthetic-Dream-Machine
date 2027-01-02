@@ -68,7 +68,7 @@ export async function backUpBrowserFace(vessel: {
     recoveryContacts: async () => null,
   };
   const cut = await cutFaceBundleBody({ face: 0, shore, door: {
-    mountFace: () => 0,
+    lit: (at) => at === 0,
     ownEdgeShadowed: async () => {
       if (!anchors?.signerDid) return false;   // no root signs here, and the cut refuses that by its own name
       const at = await vessel.standing(anchors.signerDid, device);

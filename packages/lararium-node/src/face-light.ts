@@ -22,7 +22,7 @@ import { unlitServedFaces } from "@lararium/mesh/joined-face-auth";
 /** What the watch reads and asks of the vessel and its custody. */
 export interface FaceLightPorts {
   readonly faceLife: Pick<FaceLives, "lit" | "close" | "custodyOf" | "state" | "adopt" | "noteCustody">;
-  /** The face this composition mounts lit, or null at the floor (no light watch runs there). */
+  /** The face this composition mounts lit, or null where nobody sits. */
   readonly mount: number | null;
   /** The ordinals the custody serves now (the lit set); a fault skips this sweep. */
   readonly served: () => Promise<number[]>;
@@ -120,7 +120,6 @@ export function faceLight(ports: FaceLightPorts): FaceLight {
 
   return {
     async sweep() {
-      if (mount === null) return;
       let served: number[];
       try { served = await ports.served(); } catch { return; }
       const closingAtSource = new Set(ports.closingAtSource());

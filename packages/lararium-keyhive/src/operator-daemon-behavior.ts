@@ -39,7 +39,7 @@ import {
 } from "@lararium/tw5";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { offerBoardOver, standHouseReads, standJournalRead } from "./house-reads.js";
-import { lightAFace, movesASeat, standHouseVerbs, type AnsweredHouse } from "./house-verbs.js";
+import { lightAFace, movesASeat, standHouseVerbs, type AnsweredHouse, type HouseFaces } from "./house-verbs.js";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
 import { DAEMON_WIKI_SLUG, defaultWritableSlot, daemonFaceCanonBag, hatWikiId, isPlaceWiki, wikiBagUri, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { ACTION_VERBS } from "@lararium/mesh/residency-actions";
@@ -246,6 +246,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const lightRefused = new Map<string, string>();
   /** What ends with this island's stands: each watch a seat or a door opened. */
   const stops: Array<() => void> = [];
+  /** Hears each face that lights and leaves once the house's verbs stand. */
+  let houseFaces: HouseFaces | null = null;
   /** Every composed face's light has ended, lit or refused. */
   const facesSettled = async (): Promise<void> => { while (lighting.size > 0) await Promise.all([...lighting.values()]); };
   /** The light a composed face still runs, named by its handle index; undefined once it ended or where the composition names none. */
@@ -292,6 +294,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     litInputs.set(key, faceInputsDigest(face));
     // THE LIT SET: the sibling joins the faces a face-named wave may name, under its own handle index and relation.
     litSiblings.set(key, face);
+    houseFaces?.faceLit(face);
   };
   // THE BAGS A FACE COMES TO OWN AFTER THIS ISLAND STANDS: the ones its catalog names, and its own layers of each wiki bound here. The
   // worn face's join its own set (the place's, where no face sits), a hat's its own.
@@ -569,6 +572,60 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    * none, and a face's layer waits the same way on a home the vessel cannot open. The layer then rests in this island's memory
    * alone: no document, no rest, no sync, gone at the next composition. Every keyed act still refuses by name.
    */
+  const lightComposed = (ctx: IslandContext): void => {
+    // THE COMPOSITION'S OTHER FACES LIGHT AFTER THE ISLAND'S EA, each on its own queue and one after another: the daemon wiki
+    // answers a read while they light. Each stands in `lighting` until its light ends, and the vessel hears every face's
+    // settled word by name (`composed`), lit or refused: it adopted the face lit before the island opened, and no ask of
+    // its own stands behind a manifest light.
+    let prior: Promise<void> = Promise.resolve(ctx.eaSent);
+    for (const face of daemonAuth.joinedFaces ?? []) {
+      const key = bareKey(face.atom.key), after = prior;
+      lightRefused.delete(key);
+      // Its light and its door open as one: a leave that names this face waits for both.
+      const opened = vota.opens(face.personaGroupId);
+      const lit = onFaceQueue(key, async () => {
+        await after;
+        try { await bootWait(`island-face-${typeof face.handleIndex === "number" ? `h${face.handleIndex}` : key.slice(0, 12)}`, "a joined face's light: its keyhive boot, its bags' registration and its archive's rest", lightJoinedFace(face, ctx)); }
+        catch (error) {
+          console.warn(`[daemon] face ${face.atom.key} refused: ${String(error)}`);
+          lightRefused.set(key, String(error));
+          ctx.post(mkDaemonFaceSettled(face.atom.key, "composed", false, String(error)));
+          return;
+        }
+        ctx.post(mkDaemonFaceSettled(face.atom.key, "composed", true));
+      }).catch(() => {}).finally(() => {
+        if (lighting.get(key) === lit) lighting.delete(key);
+        // THE WAKING ENDS BY HEEDING THE DOORS: a leave that waited on this face's light waits on a door's next pass, and this
+        // call gives it one, whether the face lit or refused.
+        void vota.flush();
+      });
+      lighting.set(key, lit);
+      prior = lit;
+      // A SIBLING LIT WITH THE COMPOSITION takes its lit pass behind its light, on its own queue.
+      void onFaceQueue(key, async () => {
+        if (!litSiblings.has(key)) return;
+        try { await vota.standSibling(face, ctx); }
+        catch (error) { console.log(`[daemon] face ${key.slice(0, 12)}… stands no intent door: ${String(error)}`); }
+        vota.doors.turn(key);
+      }).finally(opened);
+    }
+  };
+  const standHouseVerifier = (ctx: IslandContext): CapabilityVerifier => {
+    // The Kahu predicate stands in the verifier as well: a verb routed into a wiki island clears its cap HERE.
+    intentVerifier = houseVerifier({
+      ctx, auth: daemonAuth, bindings, siblings: () => litSiblings, stands: (key) => litLives.has(key), settled: litOrRefused,
+      lightRefused: (key) => lightRefused.get(key),
+      owns: (key, bag) => daemonAuth.atom !== undefined && key === bareKey(daemonAuth.atom.key) ? ownBags.has(bag) : hatBags.get(key)?.has(bag) === true,
+      kahuReach: kahuReachOf(ctx),
+    });
+    const house = intentVerifier;
+    if (daemonAuth.atom) return house;
+    // NOBODY SITS: an ask no lit face presents answers from the place's own ground, and each lit face answers for itself.
+    return { ...house, verify: async (args) => {
+      await litOrRefused(args.presenter);
+      return args.presenter !== undefined && litLives.has(bareKey(args.presenter)) ? house.verify(args) : placeVerifier.verify(args);
+    } };
+  };
   const attachDaemonLayers = async (ctx: IslandContext): Promise<void> => {
     const slug = ctx.recipe.wikiSlug;
     for (const kind of ["working", "personal"] as const) {
@@ -1151,7 +1208,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           await namedWikiEngines?.dropAll().catch((error: unknown) => console.warn(`[${verb}] a named wiki's engine closed with a fault: ${error instanceof Error ? error.message : String(error)}`));
         }
       };
-      standHouseVerbs(registry, {
+      houseFaces = standHouseVerbs(registry, {
         ctx, auth: daemonAuth, bindings, siblings: () => litSiblings, stands: (key) => litLives.has(key), facesSettled,
         kahuReach, slotNotices, bagTier, post: ctx.post, answered,
         left: (wikiId) => { bindings.wikiLeft(wikiId); },
@@ -1224,6 +1281,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             litSiblings.delete(key);
             hatBags.delete(key);
             bindings.faceLeft(key);
+            houseFaces?.faceLeft(key);
             if (dropped?.personaGroupId) vota.left(dropped.personaGroupId);
             // Its cross-face view closes with it: a shut face receives no visit, cached or fresh.
             if (typeof dropped?.handleIndex === "number") await dropVisitedWikis((held) => held.face === dropped.handleIndex).catch(() => {});
@@ -1261,7 +1319,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     verifierFactory: async (ctx: IslandContext) => {
       if (!daemonAuth.atom && !daemonAuth.personaGroupId && !daemonAuth.deviceEdge) {
         await attachDaemonLayers(ctx);
-        return placeVerifier;
+        lightComposed(ctx);
+        return standHouseVerifier(ctx);
       }
       await standWorking(ctx);
       // THE SEAT STOOD OVER THE COMPOSITION (`standSeat`): ea reads its verdict and stands the face's intent door, which reads the engine.
@@ -1290,50 +1349,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       console.log(`[daemon] unbound documents: ${(await unboundMints(ctx.composite)).length} (list them with \`lares vessel unbound\`; nothing removes one)`);
       litLives.set(bareKey(daemonAuth.atom!.key), { life: {}, group: daemonAuth.personaGroupId! });
       litInputs.set(bareKey(daemonAuth.atom!.key), mountedInputs!);
-      // THE COMPOSITION'S OTHER FACES LIGHT AFTER THE ISLAND'S EA, each on its own queue and one after another: the daemon wiki
-      // answers a read while they light. Each stands in `lighting` until its light ends, and the vessel hears every face's
-      // settled word by name (`composed`), lit or refused: it adopted the face lit before the island opened, and no ask of
-      // its own stands behind a manifest light.
-      let prior: Promise<void> = Promise.resolve(ctx.eaSent);
-      for (const face of daemonAuth.joinedFaces ?? []) {
-        const key = bareKey(face.atom.key), after = prior;
-        lightRefused.delete(key);
-        // Its light and its door open as one: a leave that names this face waits for both.
-        const opened = vota.opens(face.personaGroupId);
-        const lit = onFaceQueue(key, async () => {
-          await after;
-          try { await bootWait(`island-face-${typeof face.handleIndex === "number" ? `h${face.handleIndex}` : key.slice(0, 12)}`, "a joined face's light: its keyhive boot, its bags' registration and its archive's rest", lightJoinedFace(face, ctx)); }
-          catch (error) {
-            console.warn(`[daemon] face ${face.atom.key} refused: ${String(error)}`);
-            lightRefused.set(key, String(error));
-            ctx.post(mkDaemonFaceSettled(face.atom.key, "composed", false, String(error)));
-            return;
-          }
-          ctx.post(mkDaemonFaceSettled(face.atom.key, "composed", true));
-        }).catch(() => {}).finally(() => {
-          if (lighting.get(key) === lit) lighting.delete(key);
-          // THE WAKING ENDS BY HEEDING THE DOORS: a leave that waited on this face's light waits on a door's next pass, and this
-          // call gives it one, whether the face lit or refused.
-          void vota.flush();
-        });
-        lighting.set(key, lit);
-        prior = lit;
-        // A SIBLING LIT WITH THE COMPOSITION takes its lit pass behind its light, on its own queue.
-        void onFaceQueue(key, async () => {
-          if (!litSiblings.has(key)) return;
-          try { await vota.standSibling(face, ctx); }
-          catch (error) { console.log(`[daemon] face ${key.slice(0, 12)}… stands no intent door: ${String(error)}`); }
-          vota.doors.turn(key);
-        }).finally(opened);
-      }
-      // The Kahu predicate stands in the verifier as well: a verb routed into a wiki island clears its cap HERE.
-      intentVerifier = houseVerifier({
-        ctx, auth: daemonAuth, bindings, siblings: () => litSiblings, stands: (key) => litLives.has(key), settled: litOrRefused,
-        lightRefused: (key) => lightRefused.get(key),
-        owns: (key, bag) => key === bareKey(daemonAuth.atom!.key) ? ownBags.has(bag) : hatBags.get(key)?.has(bag) === true,
-        kahuReach: kahuReachOf(ctx),
-      });
-      return intentVerifier;
+      lightComposed(ctx);
+      return standHouseVerifier(ctx);
     },
 
     // NO PEER ADMISSION HERE. A sealed gate (`face-gate`) proves the face key in its Noise finish and sorts the socket

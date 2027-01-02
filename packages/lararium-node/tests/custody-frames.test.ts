@@ -406,10 +406,10 @@ describe("the custody door's backup frame", () => {
   });
 
   test("B5 — a cut that refuses answers its own name; a custody fault answers the record it met; the door serves on", async () => {
-    let fault: Error = new BackupRefused("face-not-worn", "this vessel wears h0");
+    let fault: Error = new BackupRefused("face-dark", "this vessel wears h0");
     const h = cutting(async () => { throw fault; });
     await h.send(unlockFrame(RIGHT)).answer;
-    expect(await h.send(backupFrame(RIGHT)).answer).toMatchObject({ op: "backup", status: "error", errorMessage: "this vessel wears h0", refusal: { reason: "face-not-worn" } });
+    expect(await h.send(backupFrame(RIGHT)).answer).toMatchObject({ op: "backup", status: "error", errorMessage: "this vessel wears h0", refusal: { reason: "face-dark" } });
     fault = new CustodyRecordUnavailable("identity", ".persona-roster.json", "torn");
     expect(await h.send(backupFrame(RIGHT)).answer).toMatchObject({ refusal: { reason: "record-unavailable", home: "identity", file: ".persona-roster.json", reading: "torn" } });
     fault = new Error("the port closed");

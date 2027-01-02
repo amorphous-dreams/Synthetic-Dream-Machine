@@ -36,6 +36,7 @@ import { canonicalJsonBytes, hex, sha256HexBytesSync, utf8Bytes } from "./crypto
 import { rootAddressOf } from "./family.js";
 import { verifyEd25519 } from "./ed25519-door.js";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
+import { stringifyDate } from "./field-form.js";
 import { storedLarRecord } from "./stored-record.js";
 import { carrierHashOf } from "./carrier-form.js";
 import { digestsEqual } from "./agile-digest.js";
@@ -155,17 +156,13 @@ export function offerWithheldTitle(title: string): boolean {
 
 // ── FIELDS AND DIGESTS ────────────────────────────────────────────────────────────────────────────────
 
-const pad = (n: number, l = 2): string => String(n).padStart(l, "0");
-const dateString = (d: Date): string =>
-  `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}${pad(d.getUTCMilliseconds(), 3)}`;
-
 /** A record's fields as an offer carries them: residency stamps out, null and undefined skipped, a date as TW5 writes it. */
 export function offeredFieldsOf(record: LarTiddlerRecord): Record<string, OfferedValue> {
   const out: Record<string, OfferedValue> = {};
   for (const [k, v] of Object.entries(record.tiddler as Record<string, unknown>)) {
     if (v === undefined || v === null || k === "bag" || k === "creator" || k === "modifier") continue;
     if (Array.isArray(v)) out[k] = v.map((x) => String(x));
-    else if (Object.prototype.toString.call(v) === "[object Date]") out[k] = dateString(v as Date);
+    else if (Object.prototype.toString.call(v) === "[object Date]") out[k] = stringifyDate(v as Date);
     else out[k] = String(v);
   }
   return out;
