@@ -72,7 +72,7 @@ describe("UDS session socket", () => {
     const door: UdsSessionDoor = { anchorNow: async () => ({ kind: "place" as const, aid: "place-fixture", head: "place-head" }), open: async ({ faceRef }) => ({ ok: true, supply: {
       face: face(faceRef), ordinal: Number(faceRef.slice(1)), profile: "seat", presenter: faceRef, anchor: { kind: "place" as const, aid: "place-fixture", head: "place-head" }, caps: [], mint: fixtureMint,
     } }) };
-    const channel = startUdsChannel({ standing: null, answers: answersFor(daemonHandle), claim, repo, sessions: door, mountOrdinal: () => worn, placeVerb: () => {} });
+    const channel = startUdsChannel({ standing: null, answers: answersFor(daemonHandle), claim, repo, sessions: door, wornOrdinal: () => worn, composedOrdinals: () => worn === null ? [] : [worn], faceKey: (o) => `atom-h${o}`, placeVerb: () => {} });
     const peers: Peer[] = [];
     try {
       for (const ordinal of [1, 2]) {

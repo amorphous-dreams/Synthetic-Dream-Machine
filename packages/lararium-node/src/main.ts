@@ -1031,15 +1031,13 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     sessions:     result.sessionDoor,
     // THE HEARTH ROSTER reads each worn face's intent plane through the intent door's own fold, over this vessel's Repo.
     hearthPlanes: hearthPlanesOver((face) => readHearthPlane(result.repo, result.catalogHandleUrl, face)),
-    // THE AI SEAT ACTS INSIDE THE LIT SET (`seat-hand`): a call marked `seat: "ai"` naming a face outside it refuses.
-    mountOrdinal:  () => result.mountOrdinal(),
     waits:         () => result.waits(),
     // THE WORN FACE BESIDE THE SEAT: an ask that names none acts as it, and an act only the seat carries brings the seat to it first.
     wornOrdinal:   () => result.wornOrdinal(),
     faceKey:       (ordinal) => result.faceKey(ordinal),
     pourReturns:   pourReturnsTo,
     litOrdinals: () => unlockedFaceOrdinals(),
-    // EACH HAT REACHED BY NAME: a lit sibling's session carries its own lane's chores as itself and books its own face key.
+    // EACH FACE REACHED BY NAME: every face that runs here carries its own chores as itself and books its own face key.
     composedOrdinals:  () => result.composedOrdinals(),
     // EACH FACE LIVES ONE LIFE: each session verb and act admits on its face's actor, so a face closing takes no new work.
     faceLife:     result.faceLife,

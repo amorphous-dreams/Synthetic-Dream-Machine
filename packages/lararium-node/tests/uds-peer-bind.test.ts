@@ -59,7 +59,7 @@ async function stand(opts: { peerKind?: (sock: Socket) => Promise<PeerKind> } = 
   front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo: { flush: (ids) => repo.flush(ids) }, sessions: door,
     handOnlyActs: STORE_DOOR_HAND_ONLY_ACTS, handOnlyCodes: STORE_DOOR_HAND_CODES, ...(opts.peerKind ? { peerKind: opts.peerKind } : {}),
     switchActs: { write: async () => {} },
-    mountOrdinal: () => 0,
+    wornOrdinal: () => 0, composedOrdinals: () => [0], faceKey: (o) => `atom-h${o}`,
     litOrdinals: async () => [0],
     placeVerb: (o) => {
       placed.push(o);

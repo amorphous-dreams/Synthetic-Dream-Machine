@@ -11,7 +11,6 @@
 import { faceWho } from "@lararium/mesh/face-who";
 import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import { qualifiedLarOf } from "@lararium/mesh/realm-prefix";
-import { FACE_LANE_CHORES } from "./chore-face.js";
 import { mountedFaceOrdinal } from "./node-vessel-identity.js";
 
 let mark: { readonly face: number; readonly returns: number } | null = null;
@@ -28,6 +27,9 @@ export async function wearMarked<T>(face: number, returns: number | undefined, w
 /** The face a pour returns the mount to, or null where the mount stands by the operator's own wear. */
 export const pourReturnsTo = (): number | null => (mark !== null && mountedFaceOrdinal() === mark.face ? mark.returns : null);
 
+/** The writes that land where the reader stands, so a borrowed face would take them: a record, a msg, a cast, a wiki's founding, leaving and sharing, a circle. */
+const LANDS_HERE: ReadonlySet<string> = new Set(["tiddler-put", "tiddler-delete", "tiddler-rename", "msg", "oracle-cast", "init-wiki", "place-make", "place-turn", "retire-wiki", "leave-wiki", "share-set", "share-apply", "circle-add", "circle-remove"]);
+
 /** Whether a call's own words name a place: an address with a realm, a seat or a wiki in it, another face, or a wiki by recipe. */
 function namesPlace(params: Readonly<Record<string, unknown>>): boolean {
   if (typeof params["recipe"] === "string" && params["recipe"] !== "" && params["recipe"] !== "default") return true;
@@ -42,7 +44,7 @@ function namesPlace(params: Readonly<Record<string, unknown>>): boolean {
 export function pourRefusal(verb: string, args: Readonly<Record<string, unknown>> | undefined, returns: number | null): string | null {
   if (returns === null) return null;
   const inner = callInnerVerbOf(verb, args);
-  if (inner !== "call" && !FACE_LANE_CHORES.has(inner)) return null;
+  if (inner !== "call" && !LANDS_HERE.has(inner)) return null;
   const params = verb === "call" ? args?.["params"] : args;
   if (params !== null && typeof params === "object" && !Array.isArray(params) && namesPlace(params as Record<string, unknown>)) return null;
   return `mount-pours: the stand pours another face and returns to ${faceWho(returns)}, so a call that names no place would run in the face the pour borrowed; nothing ran. Ask again once ${faceWho(returns)} wears, or name the place in the address (lar://<face>@/<path>)`;

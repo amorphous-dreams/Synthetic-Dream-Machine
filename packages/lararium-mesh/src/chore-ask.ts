@@ -39,7 +39,7 @@ export function actingFaceOf(ask: ChoreAsk, set: LitFaces, carried: readonly num
   if (carried.includes(face)) return { ok: true, face };
   const held = carried.length === 0 ? "no face" : `${renderLitFaces(carried.map((ordinal) => ({ ordinal })))} alone`;
   return { ok: false, refusal: "chore-face-not-mounted",
-    message: `chore-face-not-mounted: "${ask.chore}" acts for h${face}, and this vessel carries ${held} (the daemon mount); the chore refuses rather than run as another face` };
+    message: `chore-face-not-mounted: "${ask.chore}" acts for h${face}, and this vessel runs ${held}; the chore refuses rather than run as another face` };
 }
 
 /** The acting face on an existing receipt (a verb's answer, a hand-store receipt, an effect record): house-local, never a key, id or signature. */

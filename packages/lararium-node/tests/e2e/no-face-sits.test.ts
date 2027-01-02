@@ -114,7 +114,7 @@ describe("the herm stands, each face runs in its own place, and no act takes one
       front.attach(makeUdsSeat({
         standing: vessel.daemon.standing, answers: vessel.daemon.answers, placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo,
         floorVerbs: floorVerbsFor(vessel.floorKey === "stands"), faceLife: vessel.faceLife, peerKind: async () => "hand", siblingFaceOf: (p) => vessel.siblingFaceOf(p),
-        mountOrdinal: () => vessel.mountOrdinal(), composedOrdinals: () => vessel.composedOrdinals(),
+        composedOrdinals: () => vessel.composedOrdinals(),
         litOrdinals: () => unlockedFaceOrdinals(), wornOrdinal: () => vessel.wornOrdinal(), faceKey: (ordinal) => vessel.faceKey(ordinal),
       }));
     })).release;

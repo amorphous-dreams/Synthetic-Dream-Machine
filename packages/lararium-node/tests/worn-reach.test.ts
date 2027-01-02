@@ -5,7 +5,6 @@
 import { describe, expect, test } from "vitest";
 import { bindsAlone, readsByName, runsAsHouse } from "../src/worn-reach.js";
 import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
-import { FACE_LANE_CHORES } from "../src/chore-face.js";
 
 describe("whose act a call speaks", () => {
   test("the vessel's readings and the entries of the place run as the house", () => {
@@ -22,7 +21,7 @@ describe("whose act a call speaks", () => {
     }
   });
   test("a guest leaves a wiki by the bare act and by every spelling of its card", () => {
-    for (const word of ["wiki leave", "lares wiki leave", "lar:///engine.wiki.leaves", "engine.wiki.leaves"]) expect(FACE_LANE_CHORES.has(callInnerVerbOf("call", { verb: word })), word).toBe(true);
+    for (const word of ["wiki leave", "lares wiki leave", "lar:///engine.wiki.leaves", "engine.wiki.leaves"]) expect(callInnerVerbOf("call", { verb: word }), word).toBe("leave-wiki");
   });
   test("a bind of a word runs nothing", () => {
     expect([bindsAlone("call", { bind: true }), bindsAlone("call", { bind: "true" }), bindsAlone("wiki-seat", { bind: true })]).toEqual([true, false, false]);
