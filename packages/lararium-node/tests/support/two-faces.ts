@@ -44,8 +44,9 @@ export interface TwoFaces {
   /** The same house stood again over the same store, by the same process; `vessel` names the new one. */
   standAgain(): Promise<void>;
   close(): Promise<void>;
-  /** The hearth clears as a re-founding clears it (the faces, realms and share file stay), and the same two people found again. */
-  refound(order?: readonly string[]): Promise<void>;
+  /** The hearth clears as a re-founding clears it (the faces, realms and share file stay), and the same two people found again. `wornOnce`:
+   *  the second face takes the seat as the house stands, as a founding by the runbook seats each one; false leaves it unworn. */
+  refound(order?: readonly string[], opts?: { readonly wornOnce?: boolean }): Promise<void>;
 }
 
 export async function standTwoFaces(): Promise<TwoFaces> {
@@ -100,7 +101,7 @@ export async function standTwoFaces(): Promise<TwoFaces> {
 
     mkdirSync(STORAGE, { recursive: true });
     cpSync(join(import.meta.dirname, "..", "..", "..", "..", "genesis"), GENESIS, { recursive: true, filter: (src) => !src.endsWith("social-bootstrap.json") });
-    const foundIt = async (order: readonly string[] = ["ana", "ben"]): Promise<void> => {
+    const foundIt = async (order: readonly string[] = ["ana", "ben"], wornOnce = true): Promise<void> => {
       await direct(runInit)({ storageDir: STORAGE, genesisDir: GENESIS, custody: TEST_CUSTODY, placeFoundingCard: { readBack: async () => {} } });
       await foundSeedCharter({ name: "two hats", readBack: async () => {} });
       // No face stands yet, so each label kept from before belongs to an earlier hearth: the founding command's own step.
@@ -114,18 +115,19 @@ export async function standTwoFaces(): Promise<TwoFaces> {
       requestedBy = `0x${await loadVesselVerifyingKey()}`;
       setMountedFace(0);
       await stand();
+      if (!wornOnce) return;
       // The second face takes the seat once, so its daemon wiki holds a layer of its own from here on.
       await wear(1);
       expect(vessel.mountOrdinal(), "a face no wear ever seated takes the seat").toBe(1);
       await vi.waitFor(() => { expect(vessel.composedOrdinals()).toEqual([0]); }, { timeout: 60_000 });
     };
     release = (await holdLarRoot(ROOT, () => foundIt())).release;
-    const refound = async (order?: readonly string[]): Promise<void> => {
+    const refound = async (order?: readonly string[], { wornOnce = true }: { readonly wornOnce?: boolean } = {}): Promise<void> => {
       await front?.close(); await vessel.teardown(); seatCustody(null);
       for (const gone of ["hearth", "genesis", "config/last-worn-face", "run", "lock"]) rmSync(join(ROOT, gone), { recursive: true, force: true });
       mkdirSync(STORAGE, { recursive: true });
       cpSync(join(import.meta.dirname, "..", "..", "..", "..", "genesis"), GENESIS, { recursive: true, filter: (src) => !src.endsWith("social-bootstrap.json") });
-      await foundIt(order);
+      await foundIt(order, wornOnce);
     };
   const openKeys = async (): Promise<void> => {
     await custody.unlock([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
