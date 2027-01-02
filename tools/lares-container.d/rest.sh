@@ -80,6 +80,10 @@ rite_down() {
   # 2  THE VESSEL, while the key keeper still stands.
   if rest_has "$rd_up" lares; then
     rd_id=$(compose ps -q --status running lares) || { rest_short "the vessel" "docker compose ps failed, so what it holds reads unknown"; return 1; }
+    # A VESSEL ALREADY LEAVING (a rite cut short) stands at the first look and reads gone at this one: what stands now decides.
+    [ -n "$rd_id" ] || rd_up=$(rest_services) || { rest_short "the vessel" "docker compose ps failed, so what it holds reads unknown"; return 1; }
+  fi
+  if rest_has "$rd_up" lares; then
     if [ -z "$rd_id" ]; then
       rest_short "the vessel" "it reads paused or restarting, so no census can ask it; read \`lares logs\`, and unpause a paused one with \`$(compose_line unpause lares)\`"; return 1
     fi

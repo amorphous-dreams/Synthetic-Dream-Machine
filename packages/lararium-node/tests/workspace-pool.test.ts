@@ -214,6 +214,23 @@ describe("WP3 — the workspace's ports: an unattended wave in the wiki's own is
     expect(waves).toHaveLength(1);
   });
 
+  test("★ a kāpae the folder brings rides the wave into the layer, alone or beside a page; one the house wrote itself rides none ★", async () => {
+    const isl = island(), sh = shore(), lines: string[] = [];
+    const ports = is.workspaceIngestPorts({ workspace: ws, slug: "notes", submit: isl.submit, sense: sh.sense, did: "did:hat", tree: () => tree, log: (l) => lines.push(l) });
+    const hidden = "lar:///ha.ka.ba/hidden", mark = (title: string): string => `${JSON.stringify({ title, kapae: "raised" })}\n`;
+    const file = put("ha.ka.ba/hidden.kapae", mark(hidden));
+    await ports.catchUp();
+    expect(isl.waves.map((w) => [w.toBag, w.candidates.length, w.kapae]), "a folder holding one mark alone").toEqual([[NOTES_WORKING, 0, [hidden]]]);
+    put("ha.ka.ba/seen.tid", tid("lar:///ha.ka.ba/seen"));
+    await ports.wave([file, join(ws, "ha.ka.ba", "seen.tid")]);
+    expect(isl.waves[1]).toMatchObject({ kapae: [hidden] });
+    expect(isl.waves[1]!.candidates.map((c) => c.uri)).toEqual(["lar:///ha.ka.ba/seen"]);
+    const wrote = carrierHash(mark(hidden));
+    tree.shadows().set(syncedTreeKey(NOTES_WORKING, hidden), file, wrote, wrote);
+    await ports.wave([file]);
+    expect(isl.waves.length, "CONTROL: the house's own write of the same bytes asks nothing").toBe(2);
+  });
+
   test("a conflict goes to the shore by name; the catch-up reads the whole workspace but its tooling", async () => {
     const plain = put("My Notes.tid", tid("My Notes", "the disk's words"));
     agreed(NOTES_WORKING, "My Notes", plain, tid("My Notes", "the old words"));

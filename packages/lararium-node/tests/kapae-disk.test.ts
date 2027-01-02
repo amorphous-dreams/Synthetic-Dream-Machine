@@ -1,6 +1,6 @@
 import { vendoredCore } from "../../lararium-tw5/tests/test-wiki.js";
 import { afterEach, expect, test } from "vitest";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CompositeStore } from "@lararium/mesh/composite-store";
@@ -90,6 +90,17 @@ test("★ retracting a kāpae that shadows nothing (a plain delete of a tombston
   expect(existsSync(stem + ".mem")).toBe(false);
   expect(existsSync(stem + ".kapae")).toBe(false);
   expect(shadowWrite()).toBeNull();
+});
+
+test("★ a kāpae a folder brought, which the house never wrote, stays on disk until the wiki takes it in", async () => {
+  const { store, internal, stem, shadowWrite } = await rig();
+  await store.remove(title, origin);
+  await internal.reconcile(title);
+  const brought = JSON.stringify({ title, kapae: "raised" });
+  writeFileSync(stem + ".kapae", brought);
+  expect([await store.get(title), shadowWrite()], "CONTROL: the bag holds nothing there, and the house remembers no such write").toEqual([null, null]);
+  await internal.reconcile(title);
+  expect(readFileSync(stem + ".kapae", "utf8")).toBe(brought);
 });
 
 test("★ a delete family=true over nothing beneath raises no tombstone and no .kapae: the sink retracts, the carrier leaves, no shadow rises ★", async () => {
