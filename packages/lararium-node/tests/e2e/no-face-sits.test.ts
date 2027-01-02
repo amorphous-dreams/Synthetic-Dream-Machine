@@ -41,8 +41,6 @@ const threads = (): Map<string, string> => new Map(readdirSync("/proc/self/task"
   try { return [[id, readFileSync(`/proc/self/task/${id}/comm`, "utf8").trim()] as const]; } catch { return []; }
 }));
 
-/** The id a wiki took at its making: a verb pressed by its own name takes it. */
-const madeId = (said: string): string => { expect(said, said.slice(0, 600)).toContain('"status":"done"'); return /"slug":"(id-[a-z2-7]{26})"/.exec(said)![1]!; };
 
 describe("the herm stands, each face runs in its own place, and no act takes one down for another", () => {
   let vessel: NodeVesselResult, requestedBy: string, front: ReturnType<typeof serveUdsFront>;

@@ -107,13 +107,13 @@ const CIRCLE: FaceBundleCircle = {
   key: "ab".repeat(32), archive: "AAEC", missed: ["AwQ="], group: "cd".repeat(32), meshCabal: "ef".repeat(32), personaUrl: "automerge:test", planes: { "automerge:test": "AAEC" },
   acts: [], leaseEpoch: 0, frontier: { records: [], snapshots: [] } as unknown as FaceBundleCircle["frontier"],
 };
-/** A composition's lit set, as a standing vessel mounting face `mounted` would hand it. `asked` counts how often the circle was read. */
-function door(over: Partial<BackupDoor> & { mounted?: number | null } = {}): { door: BackupDoor; asked: number[] } {
+/** A composition's lit set, as a standing vessel with the faces `open` lit would hand it. `asked` counts how often the circle was read. */
+function door(over: Partial<BackupDoor> & { open?: readonly number[] } = {}): { door: BackupDoor; asked: number[] } {
   const asked: number[] = [];
   return {
     asked,
     door: {
-      mountFace: () => (over.mounted === undefined ? 0 : over.mounted),
+      lit: (face) => (over.open ?? [0]).includes(face),
       ownEdgeShadowed: over.ownEdgeShadowed ?? (async () => false),
       circle: over.circle ?? (async () => { asked.push(1); return { circle: CIRCLE, people: 2 }; }),
       kel: over.kel ?? (async () => kel0),
@@ -173,7 +173,7 @@ describe("a cut carries one face's standing section and its memory section", () 
     expect(text.includes("the gardener")).toBe(true);
     const otherKey = mintBundleKey();
     const kel1 = [mintPersonaInception(`0x${keys.face1}`, "cd".repeat(32))];
-    const other = await cutFaceBundle({ shore: cutShoreHere(undefined), face: 1, bundleKey: otherKey, door: door({ mounted: 1, kel: async () => kel1 }).door });
+    const other = await cutFaceBundle({ shore: cutShoreHere(undefined), face: 1, bundleKey: otherKey, door: door({ open: [1], kel: async () => kel1 }).door });
     const otherText = opened(other.sealedBody, otherKey).text;
     for (const word of [otherSeed, "PETNAME-OF-FACE-ONE", "HANDLE-OF-FACE-ONE", hex(secretOf(5)), hex(secretOf(32))]) expect(otherText.includes(word)).toBe(true);
     expect(otherText.includes("the gardener")).toBe(false);
@@ -203,7 +203,7 @@ describe("the table picks the records a bundle carries", () => {
 
 describe("a cut refuses by name, and a refused cut seals nothing", () => {
   test("C4 — the refusal names stand closed", () => {
-    expect([...CUT_REFUSALS]).toEqual(["face-not-held", "face-not-worn", "own-edge-shadowed", "key-history-unread", "circle-unread", "no-address-secret"]);
+    expect([...CUT_REFUSALS]).toEqual(["face-not-held", "face-dark", "own-edge-shadowed", "key-history-unread", "circle-unread", "no-address-secret"]);
   });
 
   test("C4 — a face whose address secret stands nowhere here refuses `no-address-secret`, before any island ask", async () => {
@@ -216,14 +216,28 @@ describe("a cut refuses by name, and a refused cut seals nothing", () => {
     expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: door().door }))).toBe("ANSWERED");
   });
 
+  test("★ C5 — two faces stand lit and nobody sits: each cuts for itself, and each reads its own circle and its own edge ★", async () => {
+    const read: number[] = [], weighed: number[] = [], kel1 = [mintPersonaInception(`0x${keys.face1}`, "cd".repeat(32))];
+    const lend = (aside: readonly number[]) => door({ open: [0, 1], kel: async (prefix) => (prefix === kel1[0]!.prefix ? kel1 : kel0),
+      circle: async (face) => { read.push(face); return { circle: CIRCLE, people: 2 }; }, ownEdgeShadowed: async (face) => { weighed.push(face); return aside.includes(face); } }).door;
+    for (const face of [0, 1]) {
+      const bundleKey = mintBundleKey(), cut = await cutFaceBundle({ shore: cutShoreHere(undefined), face, bundleKey, door: lend([]) });
+      expect(opened(cut.sealedBody, bundleKey).body.root.verifyingKey).toBe(face === 0 ? keys.face0 : keys.face1);
+    }
+    expect([read, weighed]).toEqual([[0, 1], [0, 1]]);
+    // A device one face set aside performs no key act for that face; the other face's own list still holds it.
+    const of = (face: number) => refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face, bundleKey: mintBundleKey(), door: lend([1]) }));
+    expect([await of(1), await of(0)]).toEqual(["own-edge-shadowed", "ANSWERED"]);
+  });
+
   test("C4 — a face this vessel holds no root for refuses `face-not-held`", async () => {
     expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 7, bundleKey: mintBundleKey(), door: door().door }))).toBe("face-not-held");
   });
 
-  test("C4 — a face the composition does not mount refuses `face-not-worn`: another face mounted, no face mounted, no composition", async () => {
-    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: door({ mounted: 1 }).door }))).toBe("face-not-worn");
-    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: door({ mounted: null }).door }))).toBe("face-not-worn");
-    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: null }))).toBe("face-not-worn");
+  test("C4 — a face that stands dark here refuses `face-dark`: another face lit, no face lit, no composition", async () => {
+    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: door({ open: [1] }).door }))).toBe("face-dark");
+    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: door({ open: [] }).door }))).toBe("face-dark");
+    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: null }))).toBe("face-dark");
     // CONTROL: mounted, the same cut answers.
     expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: door().door }))).toBe("ANSWERED");
   });
@@ -239,9 +253,9 @@ describe("a cut refuses by name, and a refused cut seals nothing", () => {
     expect(lend.asked).toEqual([]);
     expect(openCold).not.toHaveBeenCalled();
     expect(readHot, "no record opens under the shadow: not the roster, not a name").not.toHaveBeenCalled();
-    // A shadowed vessel asked for a face it does not hold answers the shadow, and still opens no record.
-    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 7, bundleKey: mintBundleKey(), door: lend.door }))).toBe("own-edge-shadowed");
-    expect(readHot).not.toHaveBeenCalled();
+    // A face this vessel does not hold keeps no list of devices here, so no shadow gets weighed for it, and no root opens.
+    expect(await refusalOf(cutFaceBundle({ shore: cutShoreHere(undefined), face: 7, bundleKey: mintBundleKey(), door: lend.door }))).toBe("face-not-held");
+    expect([reads, openCold.mock.calls.length]).toEqual([1, 0]);
     // CONTROL: the clear cut reads the shadow once too, and does open the root record.
     let clearReads = 0;
     await cutFaceBundle({ shore: cutShoreHere(undefined), face: 0, bundleKey: mintBundleKey(), door: door({ ownEdgeShadowed: async () => { clearReads++; return false; } }).door });

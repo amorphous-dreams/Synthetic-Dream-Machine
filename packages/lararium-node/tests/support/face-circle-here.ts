@@ -32,7 +32,7 @@ export async function bookHere(repo: Repo, ordinal: number): Promise<FaceBook> {
 }
 
 export const backupDoorHere = (withRepo: WithRepo, ordinal = 0): BackupDoor => ({
-  mountFace: () => ordinal, ownEdgeShadowed: async () => false,
+  lit: (face) => face === ordinal, ownEdgeShadowed: async () => false,
   circle: () => withRepo(async (repo) => faceCircleHere(repo, ordinal, (await hiveHere(repo, ordinal)).key)),
   kel: (prefix) => withRepo((repo) => readLocalPersonaKelChain(repo, prefix)),
 });

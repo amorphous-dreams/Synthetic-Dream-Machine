@@ -76,7 +76,7 @@ import { TEST_HAND_NOTICE, testHandReader } from "./test-hand.js";
 import { bannerMemo, foldedBanner } from "./boot-banner.js";
 import { seatCustody, unlockedFaceOrdinals } from "./custody-seat.js";
 import { custodyFrameHandler, doorDarkLine, type CustodyDoor } from "./custody-frames.js";
-import { SESSION_ACTS, runSealedAct, SEATED_ACTS, type PersonaSelvesPlane, type SealedActContext } from "./sealed-acts.js";
+import { SESSION_ACTS, runSealedAct, type PersonaSelvesPlane, type SealedActContext } from "./sealed-acts.js";
 import { cutFaceBundle, cutFaceBundleBody, type BackupDoor } from "@lararium/keyhive/face-bundle-cut";
 import { cutShoreHere } from "./cut-shore-here.js";
 import { makeLocalPersonaKelHeadAndSeqResolver } from "./local-persona-kel.js";
@@ -659,15 +659,14 @@ async function main(): Promise<void> {
     closeFaces: async () => (await composition?.closeFaces?.())?.waits ?? null,
     // A SEALED RECORD'S ACT RUNS HERE, on the main thread, against the one seated holder: the act table decides
     // what it reads and answers, and the standing composition lends it the board it may read a KEL head from.
-    runAct: async (act, args) => { if (typeof act === "string" && SEATED_ACTS.has(act)) await seatWorn(act); return runSealedAct(act, args, {
+    runAct: async (act, args) => runSealedAct(act, args, {
       kelHead: composition?.kelHead ?? null, personaSelves: composition?.personaSelves ?? null, walk: composition?.walk ?? null,
       hosting: composition?.hosting ?? null, backup: composition?.backup ?? null, island: composition?.island ?? null,
-    }); },
-    // A BACKUP'S CUT RUNS HERE TOO, against the same seated holder, once the frame's own route proves: the
-    // standing composition lends it the mounted face, its own edge's shadow, the face's circle and the
-    // board's key history (custody#/the-cut).
-    backup: async (face, bundleKey, ward) => { await seatWorn("a backup"); return cutFaceBundle({ face, bundleKey, door: composition?.backup ?? null, shore: cutShoreHere(ward) }); },
-    backupBody: async (face) => { await seatWorn("a backup"); return cutFaceBundleBody({ face, door: composition?.backup ?? null, shore: cutShoreHere("at-the-pulama") }); },
+    }),
+    // A BACKUP'S CUT RUNS HERE TOO, against the same key holder, once the frame's own route proves: the standing composition lends it
+    // what it reads of the face named: whether it stands lit, its own edge's shadow there, its circle and its key history (custody#/the-cut).
+    backup: async (face, bundleKey, ward) => cutFaceBundle({ face, bundleKey, door: composition?.backup ?? null, shore: cutShoreHere(ward) }),
+    backupBody: async (face) => cutFaceBundleBody({ face, door: composition?.backup ?? null, shore: cutShoreHere("at-the-pulama") }),
     standing: () => composition?.standing ?? "recomposing",
     floorStanding: () => composition?.floorStanding() ?? null,
     wikiAwaits: () => composition?.wikiAwaits ?? null,
