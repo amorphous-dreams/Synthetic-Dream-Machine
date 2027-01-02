@@ -1254,7 +1254,12 @@ export class VerbDispatcher {
     void this.intake(async () => {
       const prior = await this.opts.answers.getLive(OUTCOME_URI_PREFIX + requestId);
       return { run: this.startAsk(invocation, prior?.tiddler, abort.signal) };
-    }).then((started) => started.run).catch((err) => {
+    }).then((started) => started.run).then(async () => {
+      // A CALLER THAT LEFT BEFORE ITS ASK RAN still gets an outcome, in this one place for every queue it may have waited in: the seat's wait
+      // ends on that outcome alone, and a face closes only once each wait it admitted has ended.
+      if (!abort.signal.aborted || await this.opts.answers.getLive(OUTCOME_URI_PREFIX + requestId)) return;
+      await dispatchVerb(this.opts.answers, invocation, () => Promise.reject(watchWithdrawn()), this.opts.choreOf?.(invocation));
+    }).catch((err) => {
       console.error("[verb-dispatcher] verb dispatch crashed:", err);
     }).finally(() => {
       this.inFlightAbort.delete(requestId);

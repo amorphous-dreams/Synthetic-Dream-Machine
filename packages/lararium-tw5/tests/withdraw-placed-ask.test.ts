@@ -12,7 +12,8 @@ import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { isVesselToIslandMsg, mkDaemonWithdrawVerb } from "@lararium/mesh/island-protocol";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { VerbDispatcher, VerbTable } from "../src/verb-dispatcher.js";
-import { dropEarly } from "../src/daemon-behavior.js";
+import { standEarly } from "../src/daemon-behavior.js";
+import { OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 
 function makeDaemon(): CompositeStore {
   const composite = new CompositeStore();
@@ -76,11 +77,19 @@ describe("the island withdraws a placed ask whose caller left", () => {
 });
 
 describe("an ask withdrawn before the dispatcher stands", () => {
-  test("RED: every early copy of the id leaves, so a re-send never runs after its caller left; CONTROL: other ids stay", () => {
-    const early = [{ requestId: "a" }, { requestId: "b" }, { requestId: "a" }];
-    expect(dropEarly(early, "a")).toBe(true);
-    expect(early).toEqual([{ requestId: "b" }]);
-    expect(dropEarly(early, "z")).toBe(false);
-    expect(early).toEqual([{ requestId: "b" }]);
+  test("a caller that left in the instant its ask got placed, or before the dispatcher stood, still gets its end told, and nothing runs", async () => {
+    const registry = new VerbTable(), ran: string[] = [], answers = memoryAnswerStore();
+    registry.register("hold", async (_args, ctx) => { ran.push(ctx.invocation.requestId); return {}; });
+    const dispatcher = new VerbDispatcher({ daemon: makeDaemon(), answers, registry, localOf: () => true });
+    dispatcher.start();
+    const place = (requestId: string): void => { dispatcher.placeVerb({ verb: "hold", args: {}, requestedBy: "me", requestId }); };
+    place("at-once");
+    dispatcher.withdraw("at-once");
+    standEarly([{ requestId: "early" }, { requestId: "stays" }, { requestId: "early" }], new Set(["early"]), (msg) => place(msg.requestId), dispatcher);
+    await settle();
+    dispatcher.stop();
+    const said = async (id: string): Promise<unknown> => (await answers.getLive(OUTCOME_URI_PREFIX + id))?.tiddler["refusal"];
+    expect([await said("at-once"), await said("early")]).toEqual(["watch-withdrawn", "watch-withdrawn"]);
+    expect(ran, "CONTROL: an ask nobody withdrew runs").toEqual(["stays"]);
   });
 });

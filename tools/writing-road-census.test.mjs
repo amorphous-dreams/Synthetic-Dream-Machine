@@ -40,7 +40,7 @@ const TABLE = {
   "mesh/wiki-stores.ts": own(1, "a wiki's name in the catalog"),
   "node/island-behaviors.ts": own(1, "the temp layer's read-back"),
   "node/lease-rekey.ts": own(1, "a signed lease"),
-  "node/open-node-vessel.ts": own(1, "the share settings"),
+  "node/open-node-vessel.ts": own(3, "the share settings, and the hand a realm goes by"),
   "mesh/realm-plane.ts": own(4, "a realm's register"),
   "tw5/action-handler.ts": told(15, ["lararium-tw5/tests/move-promotes-the-layer.test.ts", "puts the tiddler there whole, over words saved since"]),
   "tw5/cabal-realm-verbs.ts": own(1, "a realm's feed"),

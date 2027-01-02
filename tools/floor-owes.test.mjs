@@ -26,7 +26,7 @@ const REPLAY_585 = [
   "packages/lares-cli/src/ingest-core.ts", "packages/lares-cli/src/shore-core.ts",
 ];
 const MISSED_CLI = "packages/lares-cli/tests/ingest-settles-every-entry.test.ts";
-const MISSED_NODE_E2E = "packages/lararium-node/tests/e2e/lit-face-home-wiki.test.ts";
+const MISSED_NODE_E2E = "packages/lararium-node/tests/e2e/no-face-sits.test.ts";
 
 const darkDoor = () => ({ ok: false, stdout: "", why: "no hearth on this bench" });
 const own = () => checkoutJudge(ROOT);

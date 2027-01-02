@@ -16,7 +16,7 @@ import { armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, type FacePoolWatc
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { larConfigHome } from "./vessel-paths.js";
 import { houseWiki } from "@lararium/mesh/wiki-by-word";
-import { isHouseCanonBag } from "@lararium/mesh";
+import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { spellsId } from "@lararium/mesh/place-book";
 import { SHARE_CONFIG_FILE } from "@lararium/mesh/share-config";
 import { faceWho } from "@lararium/mesh/face-who";

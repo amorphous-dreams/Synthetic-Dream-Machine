@@ -152,6 +152,8 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
   const localAsks = makeLocalAskBook();
   /** Asks that arrived before the dispatcher stood, held in arrival order until it does. */
   const early: DaemonMsg_PlaceVerb[] = [];
+  /** The early ones whose caller left before then. */
+  const leftEarly = new Set<string>();
   const takeAsk = (dispatcher: VerbDispatcher, msg: DaemonMsg_PlaceVerb): void => {
     const requestId = msg.requestId || newRequestId();
     // A re-send under a running id books nothing, so the running act keeps what it arrived with.
@@ -272,7 +274,7 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
         onConcluded: (requestId) => localAsks.retire(requestId),
       });
       _dispatcher.start();
-      for (const msg of early.splice(0)) takeAsk(_dispatcher, msg);
+      standEarly(early, leftEarly, (msg) => takeAsk(_dispatcher!, msg), _dispatcher);
       // The daemon's verb OUT-path rides the kernel: `IslandKernel.bootTw5` forwards every `tm-verse-event` the
       // reaction router fires (a projected switcher click, a summon button) as ONE island `event`, for the daemon as
       // for every pool wiki; main's daemon-vm listener routes it to placeVerb. A forwarder here posts each summon a
@@ -312,11 +314,12 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
         return true;
       }
 
-      // A CALLER THAT LEFT WITHDRAWS ITS ASK: a running handler's signal aborts; an ask still held early leaves unrun.
+      // A CALLER THAT LEFT WITHDRAWS ITS ASK: a running handler's signal aborts; an ask still held early leaves as it gets placed.
       if (type === "daemon:withdraw-verb") {
         const requestId = (raw as { requestId?: unknown }).requestId;
         if (typeof requestId !== "string" || requestId === "") return true;
-        if (!dropEarly(early, requestId)) _dispatcher?.withdraw(requestId);
+        if (_dispatcher) _dispatcher.withdraw(requestId);
+        else leftEarly.add(requestId);
         return true;
       }
 
@@ -492,9 +495,11 @@ export function makeLocalAskBook(bound = 4096): {
 
 export function placedAskIsLocal(msg: Pick<DaemonMsg_PlaceVerb, "origin">): boolean { return msg.origin === "channel" || msg.origin === "surface"; }
 
-/** A withdrawn id leaves the early queue whole: a re-send before the dispatcher stood may have queued it twice. Answers whether any left. */
-export function dropEarly(early: { requestId?: string }[], requestId: string): boolean {
-  const before = early.length;
-  for (let i = early.length - 1; i >= 0; i--) if (early[i]!.requestId === requestId) early.splice(i, 1);
-  return early.length < before;
+/** Place each ask that waited for the dispatcher, in arrival order. One whose caller left goes in and out in one turn, so nothing runs and its waiter still hears its end. */
+export function standEarly<T extends { requestId?: string }>(early: T[], left: Set<string>, place: (msg: T) => void, dispatcher: Pick<VerbDispatcher, "withdraw">): void {
+  for (const msg of early.splice(0)) {
+    place(msg);
+    if (msg.requestId !== undefined && left.has(msg.requestId)) dispatcher.withdraw(msg.requestId);
+  }
+  left.clear();
 }

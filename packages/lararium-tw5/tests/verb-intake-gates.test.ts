@@ -176,7 +176,7 @@ describe("reads coalesce, acts accumulate", () => {
 });
 
 describe("a withdrawn ask at the queue", () => {
-  test("waiting behind its effect key, it never reaches its handler and leaves no outcome", async () => {
+  test("waiting behind its effect key, it never reaches its handler, and its waiter hears it withdrew", async () => {
     const hold = gate();
     const ran: string[] = [];
     const registry = new VerbTable();
@@ -190,6 +190,6 @@ describe("a withdrawn ask at the queue", () => {
     await settle();
     expect(ran).toEqual(["ahead"]);
     expect(dispatcher.holds("left")).toBe(false);
-    expect(await answers.getLive(OUTCOME_URI_PREFIX + "left")).toBeNull();
+    expect((await answers.getLive(OUTCOME_URI_PREFIX + "left"))?.tiddler["refusal"]).toBe("watch-withdrawn");
   });
 });
