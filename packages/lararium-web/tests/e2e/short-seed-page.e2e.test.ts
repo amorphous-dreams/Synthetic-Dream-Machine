@@ -4,7 +4,8 @@
  *
  *   P1  the seed lacks the page's bytes, the browser starts, the person opens the title, and its words draw; the house, which cut them
  *       out of the git history its code runs from, hands every page over in one pack and refuses none
- *   P2  CONTROL: the same page where nobody hands its bytes says it has not arrived, and never reads as an empty page
+ *   P2  CONTROL: the same page where nobody hands its bytes says so, and never reads as an empty page: it travels until the house
+ *       answers, and from then on it says the house holds none of its words
  */
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
@@ -19,7 +20,7 @@ import { LIMIT, reportsWaits } from "./walk-waits.js";
 const REPO = resolve(import.meta.dirname, "../../../..");
 /** The seed under test: the tracked one, or a bake `SEED_UNDER_TEST` names. */
 const GENESIS = process.env["SEED_UNDER_TEST"] ?? join(REPO, "genesis");
-const PAGE = "lar:///ha.ka.ba/lares/ref/RFC-2119", WORDS = "never invented";
+const PAGE = "lar:///ha.ka.ba/lares/ref/RFC-2119", WORDS = "never invented", LACKED = "does not hold this page's words";
 
 let hearth: LarInstance | null = null;
 let browser: Browser | null = null;
@@ -113,10 +114,11 @@ test("P1 a canon page the seed left out arrives when a person opens it", async (
   expect(asked.filter((path) => path.startsWith("/cas/")), "no page travels alone").toEqual([]);
 });
 
-test("P2 CONTROL: a page nobody hands over says it has not arrived", async () => {
+test("P2 CONTROL: a page nobody hands over says the house holds none of its words", async () => {
   const { page, lines } = await open(false);
-  await frame(page).getByText("has not arrived yet").first().waitFor({ state: "visible", timeout: LIMIT }).catch(() => undefined);
+  // The page says it has not arrived only until the house answers, which takes a moment here, so the walk waits for the word that stays.
+  await frame(page).getByText(LACKED).first().waitFor({ state: "visible", timeout: LIMIT }).catch(() => undefined);
   const drawn = await frame(page).innerText().catch(() => "no frame");
-  expect(drawn, lines.slice(-40).join("\n")).toContain("has not arrived yet");
+  expect(drawn, lines.slice(-40).join("\n")).toContain(LACKED);
   expect(drawn).not.toContain(WORDS);
 });

@@ -16,7 +16,9 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift
  */
 import { hearthName } from "@lararium/mesh/hearth-roster";
+import { litFacesOf, wearInside } from "@lararium/mesh/lit-faces";
 import type { LitHat, LitHats } from "@lararium/mesh/lit-hat";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { hatOfWikiId, hatSlugOf, hatWikiId, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 
 /** The face a session wears; null for a session of a vessel that wears none. */
@@ -31,6 +33,12 @@ export interface FaceIslands {
   wordOf(island: string): string;
   /** The face whose own island this names; undefined for a wiki the place holds. */
   ownerOf(island: string): SessionFace | undefined;
+  /**
+   * The face that answers a press. A press names its face by key; the house's own words and the place's own key name none, and the
+   * one picker (`wearInside`) answers the worn face there. A key this tab lights no face for refuses `face-dark`, so a press meant for
+   * one face never lands with another. Null where no face stands at all.
+   */
+  pressedBy(presenter: string | undefined): SessionFace;
   /** The word a face's page shows now. */
   shownBy(face: SessionFace): string;
   /** Show a word to one face; answers whether it moved. No other face's page turns. */
@@ -42,7 +50,12 @@ export interface FaceIslands {
   boundFace(binding: string, island: string): SessionFace | undefined;
 }
 
-export function faceIslands(o: { readonly hats: LitHats; readonly daemon: string }): FaceIslands {
+/** A key as every spelling of it compares: bare, lowercase hex. */
+const bareKey = (key: string): string => key.trim().toLowerCase().replace(/^0x/, "");
+const KEY = /^[0-9a-f]{64}$/;
+
+/** `place` names this vessel's own key: a press under it speaks for the house and names no face. */
+export function faceIslands(o: { readonly hats: LitHats; readonly daemon: string; readonly place: string }): FaceIslands {
   const shown = new Map<SessionFace, string>();
   const bound = new Map<string, SessionFace>();
   const wornGroup = (): SessionFace => o.hats.worn()?.group ?? null;
@@ -62,9 +75,20 @@ export function faceIslands(o: { readonly hats: LitHats; readonly daemon: string
     // A hat's island whose face went dark belongs to nobody standing: the empty name matches no session.
     return key === null ? wornGroup() : o.hats.all().find((hat) => hat.atom !== null && hearthName(hat.atom.key) === key)?.group ?? "";
   };
+  const pressedBy = (presenter: string | undefined): SessionFace => {
+    const key = bareKey(presenter ?? ""), worn = o.hats.worn(), named = KEY.test(key) && key !== bareKey(o.place);
+    const lit = o.hats.all().filter((hat) => hat.atom !== null || hat === worn);
+    const hat = named ? lit.find((each) => each.atom !== null && bareKey(each.atom.key) === key) : undefined;
+    if (named && hat === undefined) throw new VerbRefusal("face-dark", "face-dark: this press names a face that stands dark in this tab; open that face here, then press again");
+    const set = litFacesOf(lit.map((each) => each.ordinal));
+    if (!set.ok) { if (set.refusal === "lit-faces-empty") return null; throw new VerbRefusal(set.refusal, set.message); }
+    const pick = wearInside(set.faces, hat?.ordinal ?? null, worn?.ordinal ?? null);
+    if (!pick.ok) throw new VerbRefusal(pick.refusal, pick.message);
+    return lit.find((each) => each.ordinal === pick.face.ordinal)!.group;
+  };
   const shownBy = (face: SessionFace): string => shown.get(face) ?? o.daemon;
   return {
-    stands, islandOf, ownerOf, shownBy,
+    stands, islandOf, ownerOf, pressedBy, shownBy,
     hatOf: (face) => (face === null ? null : o.hats.of(face)),
     wordOf: (island) => hatSlugOf(island) ?? island,
     show: (face, word) => { const moved = shownBy(face) !== word; shown.set(face, word); return moved; },

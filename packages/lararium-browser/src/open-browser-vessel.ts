@@ -1362,7 +1362,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
 
   // EACH LIT FACE SHOWS A SURFACE OF ITS OWN (`face-surfaces`): which island its page's words reach, and which it shows now. A
   // switch flips that one face's gate live, with no reboot, and turns no other face's page.
-  const islands = faceIslands({ hats, daemon: DAEMON_SURFACE_ID });
+  const islands = faceIslands({ hats, daemon: DAEMON_SURFACE_ID, place: vesselVerifyingKey });
   const wornFace = (): SessionFace => hats.worn()?.group ?? null;
 
   // ── Residency MECHANISM (parity with node — a tab has finite memory too) ────
@@ -1384,8 +1384,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const promotePanels = new Map<string, { readonly verbs: ReturnType<typeof promoteMainVerbs>; readonly wardAnswer: (args: Record<string, unknown>, page?: string) => Promise<Record<string, unknown>>; readonly refresh: (whole?: boolean) => Promise<void> }>();
   /** Each lit sibling's own catalog, by its address. */
   const siblingCatalogs = new Map<string, string>();
-  /** The face whose surface raised a verb: its presenter's own hat, else the booted face. */
-  const pressedBy = (presenter: string | undefined): SessionFace => hats.all().find((hat) => hat.atom !== null && presenter !== undefined && bareAtom(hat.atom.key) === bareAtom(presenter))?.group ?? wornFace();
+  const { pressedBy } = islands;
   const panelOf = (presenter: string | undefined) => {
     const face = pressedBy(presenter), panel = face === null ? undefined : promotePanels.get(face);
     if (!panel) throw new Error("promote-board-dark: the face that pressed stands no approval board here");
