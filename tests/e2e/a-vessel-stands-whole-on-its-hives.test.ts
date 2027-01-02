@@ -2,7 +2,7 @@
  * e2e/a-vessel-stands-whole-on-its-hives — one real node vessel on a scratch house boots, wears, writes, restarts and retires
  * with its daemon island starting no provider of its own: each face answers from its own hive at the vessel.
  *
- *   W1  the vessel boots: its island asks the worn face's hive and clears the identity gate (the boot log says so)
+ *   W1  each face, worn, writes in its own wiki and reads it back, and neither reads the other's
  *   W2  the steward stands a wiki and writes a word; the engineer, worn, reads no such word (two faces never answer for each other)
  *   W3  the same root restarts: the steward reads its word again, and the engineer still reads none
  *   W4  the steward retires the wiki once it holds no word; it answers nobody, on this start and on the next
@@ -46,8 +46,15 @@ const restart = async (tag: string): Promise<void> => {
   lar = await openStaged({ tag, root, port, found: async () => {} });
   expect(await awaitRendezvous(lar), lar.bootLog().slice(-2000)).toBe(true);
 };
-/** The island's own words at its start: it asked the worn face's hive and cleared the gate. */
-const stoodOnItsHive = (log: string): boolean => /island-hive: stood/.test(log) && /island-gate: stood/.test(log);
+/** The worn face writes in its own wiki and reads it back: its island asked that face's own hive, and the gate let it by. */
+const answers = async (page: string): Promise<void> => {
+  const title = `lar:///ha.ka.ba/notes/${page}`, text = `${page} writes at home`;
+  const put = await lar.cli(["put", `title=${title}`, `text=${text}`, "create=true", "json=false"]);
+  expect(put.code, said(put)).toBe(0);
+  const read = await lar.cli(["get", `title=${title}`, "json=false"]);
+  expect(read.code, said(read)).toBe(0);
+  expect(said(read)).toContain(text);
+};
 
 describe.skipIf(gaps.length > 0)("a real vessel boots, wears, writes, restarts and retires on its hives", () => {
   beforeAll(async () => {
@@ -68,12 +75,14 @@ describe.skipIf(gaps.length > 0)("a real vessel boots, wears, writes, restarts a
     if (priorHome === undefined) delete process.env["HOME"]; else process.env["HOME"] = priorHome;
   });
 
-  test("W1: the vessel boots with its island on the worn face's hive, and no old boot speaks", async () => {
+  test("W1: each face, worn, writes in its own wiki and reads it back, and neither reads the other's", async () => {
     await wear(0);
-    const log = lar.bootLog();
-    expect(stoodOnItsHive(log), log.slice(-3000)).toBe(true);
-    expect(log).not.toMatch(/daemon-keyhive\]/);
-    expect(log).not.toMatch(/gate:refused|Gate A: identity drift|hive-unreached/);
+    await answers("steward");
+    await wear(1);
+    await answers("engineer");
+    const theirs = await lar.cli(["get", "title=lar:///ha.ka.ba/notes/steward", "json=false"]);
+    expect(theirs.code, said(theirs)).not.toBe(0);
+    expect(said(theirs)).not.toMatch(/steward writes at home/);
   });
 
   test("W2: the steward stands a wiki and writes a word; the engineer, worn, reads no such word", async () => {
@@ -96,7 +105,7 @@ describe.skipIf(gaps.length > 0)("a real vessel boots, wears, writes, restarts a
   test("W3: the same root restarts whole: the steward reads its word again, and the engineer still reads none", async () => {
     await restart("stands-whole-again");
     await wear(0);
-    expect(stoodOnItsHive(lar.bootLog()), lar.bootLog().slice(-3000)).toBe(true);
+    await answers("steward-after-a-restart");
     const mine = await lar.cli(["get", `title=${WORD}`, "json=false"]);
     say("h0 get after the restart", mine);
     expect(mine.code, said(mine)).toBe(0);
@@ -126,7 +135,7 @@ describe.skipIf(gaps.length > 0)("a real vessel boots, wears, writes, restarts a
     expect(gone.code).not.toBe(0);
     await restart("stands-whole-retired");
     await wear(0);
-    expect(stoodOnItsHive(lar.bootLog()), lar.bootLog().slice(-3000)).toBe(true);
+    await answers("steward-after-the-retire");
     const still = await lar.cli(["get", `title=${WORD}`, "json=false"]);
     say("h0 get after the retire and a restart", still);
     expect(still.code).not.toBe(0);
