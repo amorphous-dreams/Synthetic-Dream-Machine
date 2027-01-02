@@ -16,7 +16,7 @@ import { groundOfRecipe, islandOfGrant, wikiGrantOf } from "../src/wiki-grant.js
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bootTestWiki, wikiSkip } from "./test-wiki.js";
 import { makeGrantAsker, serveGranted } from "../src/wiki-granted-verbs.js";
-import { makeVesselResidency } from "../src/vessel-residency-wiring.js";
+import { UNWORN_RESTS_AFTER_CALLS, makeVesselResidency } from "../src/vessel-residency-wiring.js";
 
 let n = 0;
 const url = (): string => deterministicDocUrl(`hat-islands-${n++}`);
@@ -124,6 +124,25 @@ describe("a hat's light and close decide its island", () => {
     await cap.hats.light("key1", { holds: false });
     expect(hats()).toEqual([hatWikiId("key2")]);
     expect(await cap.ensureActive(H1)).toEqual({ ok: true });
+  });
+
+  test("RED: a wiki called awake for an unworn face rests once enough calls went elsewhere; one the wear holds stays, and rests after the wear leaves", async () => {
+    const { cap, hats } = rig();
+    const elsewhere = async (times: number): Promise<void> => { for (let i = 0; i < times; i++) await cap.ensureActive("daemon"); await new Promise((resolve) => setImmediate(resolve)); };
+    await cap.hats.light("key1", { holds: false });
+    await cap.hats.light("key2", { holds: true });
+    await cap.ensureActive(H1);
+    await elsewhere(UNWORN_RESTS_AFTER_CALLS - 1);
+    expect(hats().sort(), "CONTROL: a few calls elsewhere rest nothing").toEqual([H1, hatWikiId("key2")].sort());
+    await cap.ensureActive(H1);   // called again, it counts afresh
+    await elsewhere(UNWORN_RESTS_AFTER_CALLS - 1);
+    expect(hats()).toContain(H1);
+    await elsewhere(1);
+    expect(hats(), "the unworn face's rests; the worn one's stays").toEqual([hatWikiId("key2")]);
+    expect(await cap.ensureActive(H1), "its next call wakes it").toEqual({ ok: true });
+    await cap.hats.loose("key2");
+    await elsewhere(UNWORN_RESTS_AFTER_CALLS);
+    expect(hats(), "nobody wears either").toEqual([]);
   });
 
   test("RED: a hat that stands answers its first call before any light wakes it; one whose close still settles waits for that close; CONTROL: a rest shuts it again", async () => {

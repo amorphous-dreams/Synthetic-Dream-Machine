@@ -228,7 +228,7 @@ export async function buildWikiMountSpec(
     mirrorBags: [...PRIMARY_MIRROR_BAGS, wikiSlotUri(wikiSlug, "temp"), ...(writeSlot === "personal" ? [] : [wikiSlotUri(wikiSlug, "working")]), wikiSlotUri(wikiSlug, "personal"), wikiBagUri(wikiSlug)],
   };
 
-  return { spec: { coreHash: inputs.coreHash, recipe, grants, canonUrl: wikiUrl, ...(hat ? { hat: { hearth: hat.hearth, ...(named?.seatSlug ? { seatSlug: named.seatSlug } : {}), ...(hat.diskMirrors ? { diskMirrors: hat.diskMirrors } : {}) } } : {}) }, personalUrl, workingUrl };
+  return { spec: { coreHash: inputs.coreHash, recipe, grants, canonUrl: wikiUrl, ...(hat ? { hat: { hearth: hat.hearth, ...(hat.unseated ? { unseated: true as const } : {}), ...(named?.seatSlug ? { seatSlug: named.seatSlug } : {}), ...(hat.diskMirrors ? { diskMirrors: hat.diskMirrors } : {}) } } : {}) }, personalUrl, workingUrl };
 }
 
 /**

@@ -74,7 +74,7 @@ const dropEmpty = (p: string): boolean => {
 };
 
 /** Every file below `dir`, posix paths, sorted. */
-const filesUnder = (dir: string, at = ""): string[] => readdirSync(join(dir, at), { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)
+export const filesUnder = (dir: string, at = ""): string[] => readdirSync(join(dir, at), { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)
   .flatMap((e) => e.isDirectory() ? filesUnder(dir, posix.join(at, e.name)) : [posix.join(at, e.name)]);
 
 /**
