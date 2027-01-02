@@ -8,7 +8,7 @@
  * THE MARKS say which bag a folder holds and which bags each of her wikis reads: `<root>/config/bag-marks/<relation>.json`. They rest beside
  * the folder marks, outlive a founding as those do, and this island alone writes them while the house stands.
  */
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -24,6 +24,8 @@ import { markTaken, type MarkedFolder } from "@lararium/mesh/wiki-folder";
 import { DAEMON_WIKI_SLUG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { findOrThrow, type IslandContext } from "@lararium/tw5";
 import { ENTITY_SHELVES, LABEL_SHELF_CLASS } from "./bag-paths.js";
+import { readFaceLabelsHere } from "./face-labels.js";
+import type { FolderFace } from "./folder-marks.js";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 
 const SCHEMA = "lar-bag-marks", BAG_MARKS_DIR = "bag-marks";
@@ -53,6 +55,27 @@ function writeMarks(root: string, relation: string, marks: BagMarks): void {
   atomicWriteFileSync(path, `${JSON.stringify({ schema: SCHEMA, relation, ...marks }, null, 2)}\n`, undefined, { mode: 0o600 });
 }
 
+/**
+ * WHAT A POUR BRINGS BACK: this card's marks, and after them those an earlier card of the same pet name left, since a founding prints new
+ * cards. Null where any of them reads torn. `former` names the earlier cards' files, which leave once everything they say stands again.
+ */
+export function bagMarksForPour(root: string, face: FolderFace & { readonly relation: string }): (BagMarks & { readonly former: readonly string[] }) | null {
+  const earlier = readFaceLabelsHere(root).filter((one) => one.relation !== face.relation && (one.petname === face.petname || one.petname.normalize("NFC") === face.folder.normalize("NFC")));
+  const bags: MarkedFolder[] = [], former: string[] = [];
+  let reads: Record<string, readonly string[]> = {};
+  for (const relation of [face.relation, ...earlier.map((one) => one.relation)]) {
+    const held = bagMarksOf(root, relation);
+    if (held === null) return null;
+    for (const one of held.bags) if (!bags.some((kept) => kept.id === one.id || kept.word === one.word)) bags.push(one);
+    reads = { ...held.reads, ...reads };
+    if (relation !== face.relation && (held.bags.length > 0 || Object.keys(held.reads).length > 0)) former.push(relation);
+  }
+  return { bags, reads, former };
+}
+
+/** An earlier card's marks leave: this card's own say all of it now. */
+export const dropFormerBagMarks = (root: string, former: readonly string[]): void => { for (const relation of former) rmSync(pathOf(root, relation), { force: true }); };
+
 /** What a face's own catalog says she made: each bag no wiki publishes, with its document, and the added bags each of her wikis reads. */
 export function bagsMadeIn(doc: LarDoc | null | undefined): { readonly bags: ReadonlyMap<string, string>; readonly reads: Readonly<Record<string, readonly string[]>> } {
   const bags = new Map<string, string>(), reads: Record<string, string[]> = {};
@@ -76,10 +99,13 @@ const retired = (doc: LarDoc | null | undefined, bag: string): boolean =>
   isRetirementMarker(plainRecordOrNull(ownEntry(doc?.tiddlers, effectRecordUri(bag, RETIRED_EVENT_ID)))?.tiddler as Record<string, unknown> | undefined, bag);
 
 /** The made bags this thread's island holds, or null. */
-let mounted: { opens(bagId: string): Promise<boolean> } | null = null;
+let mounted: { opens(bagId: string, word: string): Promise<boolean> } | null = null;
 
-/** THE POUR WAITS HERE for a bag it just made: true once the bag stands beside the view with its folder, false once this island goes. */
-export const madeBagOpens = (bagId: string): Promise<boolean> => mounted === null ? Promise.resolve(false) : mounted.opens(bagId);
+/**
+ * THE POUR WAITS HERE for a bag it just made, whose files rest in the folder `word`: true once the bag stands beside the view with that
+ * folder, false once nothing here will open it. Only a bag her catalog does not name yet keeps its asker waiting.
+ */
+export const madeBagOpens = (bagId: string, word: string): Promise<boolean> => mounted === null ? Promise.resolve(false) : mounted.opens(bagId, word);
 
 /**
  * Open each made bag beside the view of this face's daemon island, and hand its folder to `join`. Undefined on every other island. A bag
@@ -92,18 +118,20 @@ export function standMadeBags(
   if (ctx.recipe.wikiSlug !== DAEMON_WIKI_SLUG || canon === undefined || personal === undefined) return undefined;
   const relation = canon.bagId.slice(bagUri(`${DAEMON_WIKI_SLUG}-`).length), shelf = dirname(canon.mirrorRoot), root = dirname(dirname(dirname(shelf)));
   if (basename(shelf) !== ENTITY_SHELVES.bags) return undefined;
-  const open = new Map<string, { readonly url: string; readonly leave: () => void }>(), waiting = new Map<string, Array<(stands: boolean) => void>>();
+  const open = new Map<string, { readonly url: string; readonly leave: () => void }>(), waiting = new Map<string, Array<(stands: boolean) => void>>(), folders = new Map<string, string>();
+  const tell = (id: string, stands: boolean): void => { const heard = waiting.get(id) ?? []; waiting.delete(id); for (const one of heard) one(stands); };
+  const tellNobodyComes = (): void => { for (const id of [...waiting.keys()]) tell(id, false); };
   let closed = false, turning: Promise<void> = Promise.resolve(), catalogOff = (): void => {}, catalog: { doc(): LarDoc | undefined } | null = null;
 
   const settle = async (): Promise<void> => {
     if (closed || catalog === null) return;
     const made = bagsMadeIn(catalog.doc()), marks = bagMarksOf(root, relation);
     // Marks nobody can read stay for a person to weigh: no bag takes a folder another one may hold.
-    if (marks === null) { console.warn(`[made-bags] config/${BAG_MARKS_DIR}/${relation}.json reads torn, so no bag takes a folder until it reads again`); return; }
+    if (marks === null) { console.warn(`[made-bags] config/${BAG_MARKS_DIR}/${relation}.json reads torn, so no bag takes a folder until it reads again`); tellNobodyComes(); return; }
     for (const [id, held] of open) if (made.bags.get(id) !== held.url) { held.leave(); open.delete(id); }
     const words = wordsOfWikis(bookOfDoc(() => personal.doc()), "bag"), bags = [...marks.bags];
     for (const id of made.bags.keys()) {
-      const word = words.get(id), taken = word === undefined ? null : markTaken(bags, { id, word });
+      const word = folders.get(id) ?? words.get(id), taken = word === undefined ? null : markTaken(bags, { id, word });
       if (taken !== null && !bags.includes(taken)) bags.push(taken);
     }
     // A wiki this catalog does not hold yet keeps what an earlier founding wrote of it, until the pour reads it back.
@@ -123,11 +151,11 @@ export function standMadeBags(
       ctx.composite.standBeside(bag, new AutomergeDocStore(handle, bag));
       const leave = joined(bag, join(shelf, folder));
       open.set(id, { url, leave: () => { handle.off("change", hearsDrop); leave(); ctx.composite.standBeside(bag, null); } });
-      for (const heard of waiting.get(id) ?? []) heard(true);
-      waiting.delete(id);
     }
+    // Each asker hears how its bag stands. One the catalog does not name yet waits for the change that names it.
+    for (const id of [...waiting.keys()]) if (open.has(id)) tell(id, true); else if (ownEntry(catalog.doc()?.tiddlers, bagUri(id)) !== undefined) tell(id, false);
   };
-  const look = (): void => { turning = turning.then(settle).catch((error: unknown) => console.warn(`[made-bags] ${error instanceof Error ? error.message : String(error)}`)); };
+  const look = (): void => { turning = turning.then(settle).catch((error: unknown) => { console.warn(`[made-bags] ${error instanceof Error ? error.message : String(error)}`); tellNobodyComes(); }); };
   const hear = async (): Promise<void> => {
     if (closed || !ctx.faceCatalogUrl) return;
     const handle = await findOrThrow(ctx.repo, ctx.faceCatalogUrl, "the face's catalog");
@@ -140,15 +168,17 @@ export function standMadeBags(
   };
   personal.on("change", look);
   const faceOff = ctx.faceCatalogWatch?.(hear) ?? ((): void => {});
-  void hear().catch((error: unknown) => console.warn(`[made-bags] the catalog did not open (${error instanceof Error ? error.message : String(error)})`));
+  let deaf = !ctx.faceCatalogUrl;
+  void hear().catch((error: unknown) => { deaf = true; console.warn(`[made-bags] the catalog did not open (${error instanceof Error ? error.message : String(error)})`); tellNobodyComes(); });
   const here = mounted = {
-    opens: (bagId) => {
+    opens: (bagId, word) => {
       const id = faceBagWord(bagId);
-      if (closed || id === null) return Promise.resolve(false);
-      return open.has(id) ? Promise.resolve(true) : new Promise((resolve) => { waiting.set(id, [...waiting.get(id) ?? [], resolve]); });
+      if (closed || id === null || (catalog === null && deaf)) return Promise.resolve(false);
+      folders.set(id, word);
+      return new Promise((resolve) => { waiting.set(id, [...waiting.get(id) ?? [], resolve]); look(); });
     },
   };
   return {
-    close: async () => { closed = true; if (mounted === here) mounted = null; for (const heard of [...waiting.values()].flat()) heard(false); waiting.clear(); personal.off("change", look); faceOff(); catalogOff(); await turning; for (const held of open.values()) held.leave(); open.clear(); },
+    close: async () => { closed = true; if (mounted === here) mounted = null; tellNobodyComes(); personal.off("change", look); faceOff(); catalogOff(); await turning; for (const held of open.values()) held.leave(); open.clear(); },
   };
 }

@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { openSyncedTree } from "../../src/ingest-scan.js";
+import { printNewCards } from "../support/test-face-card.js";
 import { standTwoFaces, type TwoFaces } from "../support/two-faces.js";
 
 let two: TwoFaces, id = "", larder = "", attic = "";
@@ -75,7 +76,8 @@ test("an empty bag keeps its mark, and a dropped one leaves it", async () => {
   await vi.waitFor(() => expect(marks()).not.toContain('"attic"'), { timeout: 30_000 });
 });
 
-test("after a founding with fresh keys, the kitchen reads the jam out of the same pantry", async () => {
+test.each([["the same cards", () => {}], ["new cards, as a person's own founding prints", printNewCards]] as const)("after a founding with %s, the kitchen reads the jam out of the same pantry", async (_, print) => {
+  print();
   await two.refound();
   await both();
   await two.wear(ANA);
@@ -83,7 +85,9 @@ test("after a founding with fresh keys, the kitchen reads the jam out of the sam
   await expect.poll(() => two.call({ title, bag: id }, "get", ANA), { timeout: 60_000 }).toContain("plums and honey");
   expect(await two.call({ title, bag: "pantry" }, "get", ANA), "the bag by its maker's word").toContain("plums and honey");
   await expect.poll(() => two.call({ title: "lar://kitchen/ha.ka.ba/plum-jam" }, "get", ANA), { timeout: 60_000 }).toContain("plums and honey");
+  expect(await two.call({ title }, "get", ANA), "her own wiki reads the bag nowhere, since no list of hers names it").not.toContain("plums and");
+  expect(files().split("\n").filter((path) => path.includes("plum-jam")), "one file holds the page").toHaveLength(1);
   expect(await two.call({ title, bag: id }, "get", BEN), "and never for the other face").not.toContain("plums and honey");
-  expect(await two.call({ title: "lar:///ha.ka.ba/flour", text: "one sack", bag: larder, because: "sibling-lane", create: true }, "put", ANA), "the empty bag stands").toContain('"status":"done"');
+  expect(await two.call({ title: "lar:///ha.ka.ba/flour", text: "one sack", bag: larder, because: "sibling-lane" }, "put", ANA), "the empty bag stands").toContain('"status":"done"');
   expect(await two.call({ title: "lar:///ha.ka.ba/dust", text: "old", bag: attic, because: "sibling-lane", create: true }, "put", ANA), "the dropped bag stays away").not.toContain('"status":"done"');
 });

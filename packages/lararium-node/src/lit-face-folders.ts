@@ -29,7 +29,7 @@ import { islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, wo
 import { handedRoot, healOwnWikis, markWikiFounded, nameRealm, placeInRealm, readRealmLabels, realmPlacement, wikiOwnerOf } from "./realm-labels.js";
 import { wikiAtPlace } from "./face-realm-folders.js";
 import { watchNewLeaves, type NewLeafWatch } from "./new-leaves.js";
-import { bagMarksOf } from "./made-bags.js";
+import { bagMarksForPour, dropFormerBagMarks } from "./made-bags.js";
 import { bagLeavesOf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 import { fillsFolder, keepsItsOwn, runsUnder, settleHandedWiki, settleOwnWiki, wikiHomeOf } from "./wiki-home.js";
 import { poolHeads } from "./pool-head.js";
@@ -244,23 +244,23 @@ export function standFaceFolders(o: FaceFoldersOptions): FaceFolders {
       /** What the pour says of the realm whose folder holds a wiki. The house's own realms take no wiki a person makes, so their folders say nothing. */
       const realmAtPour = (pet: string | null): { readonly realm?: string; readonly "realm-or-none"?: string } => pet === null || houseWiki(pet) ? {} : { realm: pet, "realm-or-none": "yes" };
       // EACH BAG THIS FACE MADE COMES BACK BEFORE ANY WIKI THAT READS IT (`made-bags`): made again under the id its mark holds, then poured.
-      const bagMarks = wornFace.key === null ? { bags: [], reads: {} } : bagMarksOf(houseRoot, wornFace.key);
+      const bagMarks = wornFace.key === null ? { bags: [], reads: {}, former: [] } : bagMarksForPour(houseRoot, { ...markFace, relation: wornFace.key });
       if (bagMarks === null) {
-        const why = `the marks that say which bag each folder holds read torn (config/bag-marks/${wornFace.key}.json), so no made bag comes back from its folder; its files rest whole`;
+        const why = `the marks that say which bag each folder holds read torn (config/bag-marks/), so no made bag comes back from its folder; its files rest whole`;
         named.push({ leaf: `${leafOf(pool)}/bags/`, failed: why }); console.warn(`[faces] ${why}`);
       }
       const readsAtPour = (word: string): { readonly reads?: readonly string[] } => {
-        const reads = bagMarks?.reads[idAtFolder(houseRoot, markFace, word) ?? word];
-        return reads === undefined ? {} : { reads };
+        const ids = [idAtFolder(houseRoot, markFace, word) ?? word, ...formerIdsAt(houseRoot, markFace, word)], reads = ids.flatMap((id) => bagMarks?.reads[id] ?? []);
+        return reads.length === 0 ? {} : { reads: [...new Set(reads)] };
       };
       for (const { id, word } of bagMarks?.bags ?? []) {
         if (downed) return;
         const bag = bagUri(id), dir = join(pool, ENTITY_SHELVES.bags, word), at = leafOf(dir);
         try {
           await askDaemon("CREATE", { "bag-uri": bag, bag, yes: true });
-          const stands = await Promise.race([o.place(DAEMON_SHELF_SLUG, "shore", { op: "bag-opens", bag }), pourEnds.then(() => null)]) as { stands?: unknown } | null;
+          const stands = await Promise.race([o.place(DAEMON_SHELF_SLUG, "shore", { op: "bag-opens", bag, word }), pourEnds.then(() => null)]) as { stands?: unknown } | null;
           if (downed || stands === null) return;
-          if (stands.stands !== true) throw new Error("this face's own wiki went to rest before the bag stood open");
+          if (stands.stands !== true) throw new Error("the bag did not open here");
           pouring.push({ leaf: at, watch: armWorkspace(DAEMON_SHELF_SLUG, dir, at, pool, { bag }) });
         } catch (e) {
           const why = `the bag "${word}" did not come back (${e instanceof Error ? e.message : String(e)}); its files rest whole, and each wiki that reads it stands without it`;
@@ -322,6 +322,8 @@ export function standFaceFolders(o: FaceFoldersOptions): FaceFolders {
         }
       };
       for (const leaf of [...leaves, ...bagOnly]) { if (downed) return; await mintLeaf(leaf); }
+      // An earlier card's marks leave once all they say stands under this card; anything that failed keeps them for the next start.
+      if (!downed && bagMarks !== null && !named.some((one) => one.failed !== undefined)) dropFormerBagMarks(houseRoot, bagMarks.former);
       if (downed) return;
       // A REALM ALWAYS HOLDS A WIKI OF ITS OWN NAME: each label whose own-named wiki stands missing mints it by the same `init-wiki`, under the worn face.
       // The worn face's list names only what it reaches; a label that already names its own wiki founds no second one (`healOwnWikis`).

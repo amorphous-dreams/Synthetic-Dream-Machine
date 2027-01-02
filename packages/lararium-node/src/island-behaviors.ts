@@ -72,7 +72,7 @@ export function claimShoreVerb(
   const args = msg.args ?? {};
   const run = async (): Promise<Record<string, unknown>> => mounted === null
     ? { ok: false, refusal: "no-disk-shore", why: "this island mounts no disk projection" }
-    : args["op"] === "bag-opens" ? { ok: true, stands: await madeBagOpens(String(args["bag"] ?? "")) }
+    : args["op"] === "bag-opens" ? { ok: true, stands: await madeBagOpens(String(args["bag"] ?? ""), String(args["word"] ?? "")) }
     : answerShore(mounted, args, msg.asker);
   const answer = requestId ? inCallScope(requestId, run) : run();
   void answer.then(

@@ -1476,6 +1476,8 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
   }
 
   const results: Array<Record<string, unknown>> = [];
+  // A bag beside the view lies over nothing, so no page of this wiki answers for one of its own.
+  const answersBeneath = (title: string): Promise<LarTiddlerRecord | null> => opts.composite.isBeside(action.toBag) ? Promise.resolve(null) : opts.composite.getLive(title);
   // The composite's visible titles, read once a wave and only where a floor compare asks (`floorAnswersFamily`).
   const floorTitles = lazyOnce(() => opts.composite.listVisible());
   const unattended = action.unattended === true;
@@ -1511,7 +1513,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
     // write that lands the title first turns the bag read non-null and the early floor never answers. A title the lane never
     // read reads here.
     const floorOf = (title: string): Promise<LarTiddlerRecord | null> =>
-      ahead?.floor.has(title) ? Promise.resolve(ahead.floor.get(title)!) : opts.composite.getLive(title);
+      ahead?.floor.has(title) ? Promise.resolve(ahead.floor.get(title)!) : answersBeneath(title);
     // NO RECORD, NO BASE (face-pools A5): a base the gesture read off the pool's HEAD vouches only for a record the house
     // still holds. Where the records hold nothing under the carrier, it drops, and the carrier weighs as one that holds no
     // base: the file lands as an arrival, and no echo of HEAD pins a base for a record that stands nowhere.
@@ -1812,7 +1814,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
     let parsed: ParsedCarrier;
     try { parsed = parseCarrier(text, c, tw5); } catch { return undefined; }
     const titles = new Set([c.uri, ...parsed.fields.map((fields) => typeof fields["title"] === "string" && fields["title"] !== "" ? fields["title"] as string : c.uri)]);
-    const floor = new Map(await Promise.all([...titles].map(async (title) => [title, await opts.composite.getLive(title)] as const)));
+    const floor = new Map(await Promise.all([...titles].map(async (title) => [title, await answersBeneath(title)] as const)));
     return { parsed, floor };
   };
   // THE WAVE'S CARRIERS. A body that rides a reference waits on the corpus CAS outside the write, `INGEST_BODIES_IN_FLIGHT`

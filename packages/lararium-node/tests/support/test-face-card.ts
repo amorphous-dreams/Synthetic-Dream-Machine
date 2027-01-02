@@ -11,7 +11,10 @@ import { larIdentityDir } from "../../src/vessel-paths.js";
 
 export const testFaceCard = (n: number, face = 0): Promise<FaceFromCard> => faceFromCard(new Uint8Array(32).fill(n), face);
 
-const houseSeed = (): Uint8Array => new Uint8Array(createHash("sha256").update(`test-face-card:${larIdentityDir()}`).digest());
+let printed = 0;
+/** The next founding prints a card nobody held before, as a person's own founding does. */
+export const printNewCards = (): void => { printed += 1; };
+const houseSeed = (): Uint8Array => new Uint8Array(createHash("sha256").update(`test-face-card:${larIdentityDir()}${printed === 0 ? "" : `:${printed}`}`).digest());
 /** The code of the card the house at `LAR_ROOT` keeps, as a person types it. */
 export const houseCardCode = (): string => coldKeyCode(houseSeed());
 
