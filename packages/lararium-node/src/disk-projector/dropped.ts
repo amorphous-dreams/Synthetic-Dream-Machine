@@ -6,6 +6,7 @@
 
 import { mkdirSync, unlinkSync, existsSync, readFileSync } from "fs";
 import { dirname, resolve as resolvePath } from "path";
+import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { confineMirrorWrite, carrierBaseRelPath } from "../bag-paths.js";
 import type { BagMirrorConfig } from "../bag-paths.js";
@@ -70,8 +71,8 @@ export async function _scheduleUnlinkByTitle(core: ProjectorCore, title: string,
 /**
  * THE KĀPAE SHADOW FOLLOWS THE LAYER (`kapae-shadow.ts`). Where this mirror's own bag holds a raised kāpae
  * over the title, `<base>.kapae` stands, written only where its bytes differ, so a standing shadow takes
- * no write and wakes no watcher. Where the bag holds nothing under the title (a retract to absent), a
- * shadow standing there leaves: the record fell through and nothing stays set aside. The bag's own store
+ * no write and wakes no watcher. Where the bag holds nothing under the title (a retract to absent), the
+ * shadow the house wrote there leaves: the record fell through and nothing stays set aside. The bag's own store
  * answers; a projector with no store door reads no kāpae and writes no shadow.
  */
 export async function settleShadow(core: ProjectorCore, mirror: BagMirrorConfig, title: string, base: string): Promise<void> {
@@ -104,6 +105,10 @@ export async function settleShadow(core: ProjectorCore, mirror: BagMirrorConfig,
     return;
   }
   if (record !== null || !existsSync(gate.path)) return;
+  // A SHADOW THE HOUSE NEVER WROTE STAYS: a folder brought it, and the pour that raises its kāpae may still stand on the way. The
+  // house's own memory of the same bytes alone lets the file leave.
+  const wrote = core.syncedTree.shadows().baseAt(syncedTreeKey(mirror.bagId, title), gate.path)?.disk ?? null, bytes = bytesAt(gate.path);
+  if (wrote === null || bytes === null || !digestsEqual(carrierHash(bytes.toString("utf8")), wrote)) return;
   core.writing.add(title);
   try { lowerShadowAt(core, mirror.bagId, title, gate.path); } finally { core.writing.delete(title); }
 }

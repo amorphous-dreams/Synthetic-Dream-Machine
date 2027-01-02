@@ -1832,21 +1832,24 @@ async function folderWave(
   const all = candidatesOf(scan.entries);
   const candidates = all.filter(ridesInline);
   for (const c of all) if (!ridesInline(c)) { log(`${c.file} rides a pointer to its bytes, which the vessel's wave stages none of: the shore weighs it`); sense.push(c.uri); }
-  const ride = pairedDeletions(gone, candidates);
-  if (candidates.length === 0 && ride.length === 0) return { ...owed, sense, vanishedNow, pour: quiet };
+  const ride = pairedDeletions(gone, candidates), kapae = broughtKapae(folder, [...files], scan, tree);
+  if (candidates.length === 0 && ride.length === 0 && kapae.length === 0) return { ...owed, sense, vanishedNow, pour: quiet };
   // A FILE NO AGREEMENT COVERS (a house founded again over its folders) begins where the folder's last close says canon stood.
   const canonFloor = candidates.some((c) => c.syncedHash === null || c.headBase === true) ? canonDrawnOver(folder.dir, folder.bag) : null;
   // EVERY WATCHED WAVE READ ITS WORDS OFF DISK: the wave names its writer `disk`, so the records it lands carry that provenance.
   const settled = await settleIngest({
     source: folder.dir, toBag: folder.bag, candidates, did: o.did, deletions: ride, unattended: true, writer: "disk", ...(canonFloor !== null ? { canonFloor } : {}),
-    ...(folder.wiki !== undefined ? { wiki: folder.wiki } : {}),
+    ...(kapae.length > 0 ? { kapae } : {}), ...(folder.wiki !== undefined ? { wiki: folder.wiki } : {}),
   }, tree, o.submit, {}, o.base?.(tree));
   if (settled.first.status === "error") {
-    log(`a wave over ${folder.label} refused (${settled.first.errorMessage ?? "the island named no reason"}): the shore weighs its ${candidates.length} carrier(s)`);
+    log(`a wave over ${folder.label} refused (${settled.first.errorMessage ?? "the island named no reason"}): the shore weighs its ${candidates.length} carrier(s)${kapae.length > 0 ? `, and ${kapae.length} page(s) set aside wait on the disk` : ""}`);
     sense.push(...candidates.map((c) => c.uri));
     const reason = settled.first.refusal?.reason;
     return { ...owed, sense, vanishedNow, pour: { ...quiet, waveRefused: { why: settled.first.errorMessage ?? "the island named no reason", ...(typeof reason === "string" ? { reason } : {}) } } };
   }
+  const aside = (summaryOf(settled.first) as { kapae?: { raised?: unknown; refused?: unknown } } | undefined)?.kapae;
+  if (Array.isArray(aside?.raised) && aside.raised.length > 0) log(`sets ${aside.raised.length} page(s) aside in ${folder.bag}, by ${folder.label}: ${aside.raised.map(String).join(", ")}`);
+  for (const r of Array.isArray(aside?.refused) ? aside.refused as Array<Record<string, unknown>> : []) log(`refuses to set aside: ${String(r["uri"])} (${String(r["code"])})`);
   const relinked = renamedSources(settled.deletions);
   const absent = absentSources(settled.deletions);
   for (const d of ride) {
@@ -2079,6 +2082,21 @@ function looksOwed(folder: WaveFolder, files: readonly string[], scan: ReturnTyp
   }
   for (const held of [tree, shadowTree]) for (const entry of held.entries()) if (entry.bagId === folder.bag && inside(entry.base.path) && !standsAt(entry.base.path)) looks.add(entry.uri);
   return [...looks];
+}
+
+/**
+ * THE KĀPAE A FOLDER BRINGS: each title a shadow file names where the house holds no agreement over those bytes. The house's own write of a
+ * shadow pins one, so it asks nothing; a shadow that came with a folder asks its layer to raise it.
+ */
+function broughtKapae(folder: WaveFolder, files: readonly string[], scan: ReturnType<typeof scanFiles>, tree: SyncedTree): readonly string[] {
+  const named = new Set(scan.shadows ?? []), held = tree.shadows(), brought = new Set<string>();
+  for (const file of named.size === 0 ? [] : files) {
+    if (extname(file) !== KAPAE_EXT) continue;
+    const title = titleOf(folder.site(file, tree));
+    if (typeof title !== "string" || !named.has(title)) continue;
+    try { if (held.baseAt(syncedTreeKey(folder.bag, title), file)?.disk !== carrierHash(readFileSync(file, "utf8"))) brought.add(title); } catch { /* it left since the scan read it */ }
+  }
+  return [...brought].sort();
 }
 
 /** The carriers a wave leaves for the shore's look, or null for every carrier: a watched wave that saw a file leave names none. */
