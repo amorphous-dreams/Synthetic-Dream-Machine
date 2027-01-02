@@ -14,6 +14,7 @@ import { handRefusalOf } from "../hand-act-gate.js";
 import { HEARTH_CLOSING, HEARTH_ROSTER_VERB, hearthRosterOf } from "../hearth-roster-read.js";
 import { choreAtDoor, entersADrain, FACE_LANE_CHORES, isChore } from "../chore-face.js";
 import { pourRefusal } from "../pour-mount.js";
+import { litFacesOf, wearInside } from "@lararium/mesh/lit-faces";
 import { bindsAlone, readsByName, runsAsHouse } from "../worn-reach.js";
 import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import type { ChoreReceiptMark } from "@lararium/mesh/chore-ask";
@@ -155,6 +156,14 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
   const mountOf = (): number | null => opts.mountOrdinal?.() ?? null;
   /** The worn face's ordinal: the one an ask that names none acts as. It may stand lit beside the seated face. */
   const wornOf = (): number | null => opts.wornOrdinal?.() ?? mountOf();
+  /** WHICH FACE ANSWERS AN ASK: the one picker (`wearInside`) over the faces lit here. Where no set reads, the face asked stands as the set. */
+  const answering = async (named: number | null): Promise<{ readonly ok: true; readonly face: number } | { readonly ok: false; readonly refusal: string; readonly message: string }> => {
+    const asked = named ?? wornOf(), lit = await litOf(), set = litFacesOf(lit ?? (asked === null ? [] : [asked]));
+    const pick = set.ok ? wearInside(set.faces, named, wornOf()) : null;
+    if (pick?.ok) return { ok: true, face: pick.face.ordinal };
+    if (pick?.refusal === "face-dark") return pick;
+    return { ok: false, refusal: "face-not-worn", message: "face-not-worn: no face wears here, so nobody answers this ask; nothing ran. Wear one: lares wear" };
+  };
   /**
    * THE FACE A ONE-SHOT ASK RUNS AS (`worn-reach`): the one it names, else the worn one. Answers the presenter the door writes into the
    * ask, read fresh for that ask; null where the house runs it, or where that face sits at the mount, which answers as itself. A face
@@ -163,14 +172,17 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
   const faceRoad = async (named: number | null, verb: string, args: Readonly<Record<string, unknown>> | undefined): Promise<{ readonly presenter: string; readonly ordinal: number } | null> => {
     if (runsAsHouse(verb, args)) return null;
     for (;;) {
-      const face = named ?? wornOf();
-      if (face === null) {
-        if (opts.composedOrdinals === undefined || !entersADrain(callInnerVerbOf(verb, args)) || bindsAlone(verb, args)) return null;
-        throw new Error("face-not-worn: no face wears here, so this act has nobody to run as; nothing ran. Wear one: lares wear");
+      const asked = named ?? wornOf();
+      if (asked !== null && asked === mountOf()) return null;
+      if (asked !== null) await lightSettled(asked);
+      const pick = await answering(named);
+      if (!pick.ok) {
+        // A read with nobody to answer it keeps the herm's own road; a write refuses.
+        if (asked === null && (opts.composedOrdinals === undefined || !entersADrain(callInnerVerbOf(verb, args)) || bindsAlone(verb, args))) return null;
+        throw new Error(asked === null ? pick.message : shutRefusal(asked, "verb").message);
       }
-      if (face === mountOf()) return null;
-      await lightSettled(face);
-      if (face !== (named ?? wornOf()) || face === mountOf()) continue;
+      const face = pick.face;
+      if (asked !== (named ?? wornOf()) || face === mountOf()) continue;
       const key = opts.faceKey?.(face) ?? null;
       if (key === null) throw new Error(shutRefusal(face, "verb").message);
       return { presenter: `0x${key}`, ordinal: face };
@@ -264,9 +276,9 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       }
       if (!opts.sessions) return sessionRefuse(sock, "no-session-door", requestId);
       if (frame["faceRef"] === "worn") {
-        const worn = wornOf();
-        if (worn === null) return sessionRefuse(sock, "face-not-worn", requestId, "No face is worn; use lares wear first.");
-        frame["faceRef"] = `h${worn}`;
+        const worn = await answering(null);
+        if (!worn.ok) return sessionRefuse(sock, worn.refusal, requestId, worn.message);
+        frame["faceRef"] = `h${worn.face}`;
       }
       // THE PEER BINDS THE HAND (`uds-peer`): ANY session opened from a harness's branch (`cli`, `tab`, `watcher` alike) wears
       // the seat's hand and profile, so no hand a client names lifts a harness's line past the seat's gates.

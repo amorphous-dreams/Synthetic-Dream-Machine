@@ -95,17 +95,13 @@ describe("wearInside: the face a session wears inside the lit set", () => {
 
   test("no face named and none worn takes the single lit face", () => {
     expect(wearInside(lent([2]), null, null)).toEqual({ ok: true, face: { ordinal: 2 } });
-    expect(wearInside(lent([2]), null, 5)).toEqual({ ok: true, face: { ordinal: 2 } });
   });
 
-  test("no face named, several lent and none worn inside them refuses face-not-named", () => {
-    for (const worn of [null, 1]) {
-      const r = wearInside(two, null, worn);
-      expect(r.ok).toBe(false);
-      if (!r.ok) {
-        expect(r.refusal).toBe("face-not-named");
-        expect(r.message).toBe("face-not-named: this vessel serves h0, h2; name the face this session wears (`face=N`)");
-      }
-    }
+  test("RED: a worn face that stands dark refuses by name, and the one face still lit never answers in its place", () => {
+    expect(wearInside(lent([2]), null, 5)).toEqual({ ok: false, refusal: "face-dark", message: "face-dark: h5 wears, and this vessel serves h2 lit alone" });
+  });
+
+  test("no face named, several lent and none worn refuses face-not-named", () => {
+    expect(wearInside(two, null, null)).toEqual({ ok: false, refusal: "face-not-named", message: "face-not-named: this vessel serves h0, h2; name the face this session wears (`face=N`)" });
   });
 });
