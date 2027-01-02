@@ -38,7 +38,7 @@ const ownPages = (pet: string): number => {
   const dir = facePrivateDir(two.root, pet, { realm: "daemon", slug: "daemon", layer: "personal" });
   return readdirSync(dir).filter((name) => /^names: face$/m.test(readFileSync(join(dir, name), "utf8"))).length;
 };
-const pour = async (face: number): Promise<void> => { await two.wear(face); await two.seat(); await two.vessel.poolSettled(); };
+const pour = async (face: number): Promise<void> => { await two.wear(face); await two.vessel.poolSettled(); };
 
 beforeAll(async () => { two = await standTwoFaces(); });
 afterAll(async () => { await two?.close(); });

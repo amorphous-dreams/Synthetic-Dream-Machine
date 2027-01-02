@@ -10,7 +10,7 @@ import { lightAFace } from "../src/house-verbs.js";
 const from = "lar:///test/from", to = "lar:///test/to", origin = { kind: "tw-local", instanceId: "test" } as const;
 const keys = ["a".repeat(64), "b".repeat(64)], faces = keys.map((key, handleIndex) => ({ atom: { key }, handleIndex }));
 const asks = faceAsks({ placeVerifyingKey: "c".repeat(64), registerBags: [] } as never, ((at: { presenter?: string }) => faces.find((face) => face.atom.key === at.presenter) ?? null) as never, lightAFace);
-const context = (action: string, presenter?: string) => ({ presenter, cap: async () => ({ ok: true }), invocation: { action, requestId: "request", requestedBy: "test" } } as VerbContext);
+const context = (action: string, presenter?: string) => ({ presenter, cap: async () => ({ ok: true }), invocation: { action, requestId: "request", requestedBy: "test" } } as unknown as VerbContext);
 
 for (const verb of ["ADD", "COPY", "MOVE", "CLEAR", "DROP"] as const satisfies readonly ActionVerb[]) {
   test(`${verb} acts on the requesting face's own bags`, async () => {

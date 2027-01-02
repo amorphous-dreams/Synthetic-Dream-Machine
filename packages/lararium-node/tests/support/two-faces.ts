@@ -37,8 +37,6 @@ export interface TwoFaces {
   /** One verb placed by its own name, as the terminal places it. */
   place(verb: string, args: Record<string, unknown>): Promise<string>;
   wear(face: number): Promise<void>;
-  /** The seat follows the worn face, as an act only the seat carries brings it. */
-  seat(): Promise<void>;
   /** The face's custody key drops, or every key opens again, as the lock door and the unlock door do it. */
   dropKey(face?: number): Promise<void>;
   openKeys(): Promise<void>;
@@ -73,14 +71,9 @@ export async function standTwoFaces(): Promise<TwoFaces> {
     sock.on("data", (chunk: string) => { buf += chunk; const nl = buf.indexOf("\n"); if (nl !== -1) { sock.end(); resolve(buf.slice(0, nl)); } });
     sock.on("error", reject);
   });
-  // One turn at a time, as the vessel's own process runs them (`main`), and a seat that stands with the worn face moves nothing.
+  // One turn at a time, as the vessel's own process runs them (`main`).
   let turning: Promise<unknown> = Promise.resolve();
   const inTurn = <T>(turn: () => Promise<T>): Promise<T> => { const run = turning.then(turn); turning = run.catch(() => undefined); return run; };
-  const seat = (): Promise<void> => inTurn(async () => {
-    if (vessel.wornOrdinal() === vessel.mountOrdinal()) return;
-    const out = await vessel.seatWorn();
-    if (!("turned" in out && out.turned)) throw new Error(`face-not-seated: ${JSON.stringify(out)}`);
-  });
   const wear = (face: number): Promise<void> => inTurn(async () => {
     setMountedFace(face);
     expect(await vessel.wearMounted()).toEqual({ turned: true });
@@ -133,7 +126,7 @@ export async function standTwoFaces(): Promise<TwoFaces> {
     await custody.unlockFaces([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
   };
   return {
-    get vessel() { return vessel; }, root: ROOT, call, place, wear, seat, openKeys,
+    get vessel() { return vessel; }, root: ROOT, call, place, wear, openKeys,
     dropKey: async (face) => { if (face === undefined) await custody.lock(); else await custody.lockFace((await custody.faceStanding({ ordinal: face }))!.custodyId); },
     standAgain: stand, refound,
     restand: async (between) => { await front.close(); await vessel.teardown(); between?.(); await stand(); },

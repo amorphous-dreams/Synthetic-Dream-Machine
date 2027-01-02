@@ -13,7 +13,7 @@ test("LOAD lands each face's carrier in that face's layer", async () => {
   const composites = stores.map((store) => { const composite = new CompositeStore(); void composite.addLayer({ bagId: bag, store, writable: true }); return composite; });
   const asks = faceAsks({ placeVerifyingKey: "c".repeat(64), registerBags: [] } as never, ((at: { presenter?: string }) => faces.find((face) => face.atom.key === at.presenter) ?? null) as never, lightAFace);
   const load = faceAction("LOAD", asks, (face) => ({ composite: composites[face.handleIndex!]!, tw5 }));
-  const ctx = (presenter?: string) => ({ presenter, cap: async () => ({ ok: true }), invocation: { action: "LOAD", requestId: "request" } } as VerbContext);
+  const ctx = (presenter?: string) => ({ presenter, cap: async () => ({ ok: true }), invocation: { action: "LOAD", requestId: "request" } } as unknown as VerbContext);
   for (let i = 0; i < keys.length; i++) {
     await expect(load({ "to-bag": bag, "source-uri": "file:///load", "change-id": `id-${i}`, carriers: [{ title: `lar:///page-${i}`, text: `words-${i}` }] }, ctx(keys[i]))).resolves.toMatchObject({ verb: "LOAD" });
   }

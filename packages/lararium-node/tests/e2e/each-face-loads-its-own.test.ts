@@ -1,6 +1,6 @@
 /** Each carrier load belongs to the face that asked, independently of the worn face. */
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
-import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { standTwoFaces, type TwoFaces } from "../support/two-faces.js";
 
 let two: TwoFaces;
@@ -36,4 +36,22 @@ test.each([0, 1])("h%i finds and drafts its own page, and the other face finds n
   // The wiki writes in an island of its own, so the house reads the lifted page as it arrives.
   await vi.waitFor(async () => expect(await two.place("where", { face, tiddler: resting }), `where after h${face}`).toContain(bag), { timeout: 60_000 });
   expect(await two.place("where", { face: other, tiddler: resting }), `where after h${other}`).not.toContain(bag);
+});
+
+test.each([0, 1])("h%i loads, copies and moves inside a wiki of its own, whoever stands worn", async (face) => {
+  const other = 1 - face;
+  await two.wear(other);
+  const made = await two.place("init-wiki", { face, slug: `kitchen-${face}` });
+  expect(made).toContain('"status":"minted"');
+  const id = /id-[a-z0-9]{20,}/.exec(made)![0], title = `lar:///ha.ka.ba/recipe/soup-${face}`, working = wikiSlotUri(id, "working");
+  const act = (verb: string, args: Record<string, unknown>) => two.place("wiki-act", { face, wiki: id, verb, args: { "change-id": `${verb}-${face}`, ...args } });
+  expect(await act("LOAD", { "source-uri": "soup.txt", "to-bag": working, carriers: [{ title, text: "leek" }] }), "LOAD").toContain('"status":"done"');
+  expect(await two.call({ title: title.replace("lar:///", `lar://kitchen-${face}/`) }, "get", face), "its own face reads it").toContain("leek");
+  expect(await act("MOVE", { title, "from-bag": working, "to-bag": wikiBagUri(id) }), "MOVE").toContain('"status":"done"');
+  await vi.waitFor(async () => expect(await two.place("where", { face, tiddler: title })).toContain(wikiBagUri(id)), { timeout: 60_000 });
+  const daemonPage = `lar:///ha.ka.ba/memory/load-for-face-${face}`;
+  const stack = await two.place("wiki-status", { face, recipe: "default" }), canon = /lar:\/\/\/ha\.ka\.ba\/bags\/daemon-[a-z0-9-]+/.exec(stack)?.[0];
+  expect(canon, `the canon its daemon wiki stacks, in ${stack.slice(0, 600)}`).toBeDefined();
+  expect(await two.place("MOVE", { face, title: daemonPage, "from-bag": wikiSlotUri("daemon", "working"), "to-bag": canon, "change-id": `down-${face}` }), "MOVE to daemon canon").toContain('"status":"done"');
+  expect(await two.call({ title: daemonPage }, "get", face)).toContain(`carrier for h${face}`);
 });

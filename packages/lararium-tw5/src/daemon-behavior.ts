@@ -96,6 +96,8 @@ export interface DaemonBehaviorOptions {
    * summons carried: the channel decides authority, never the unsigned `requestedBy` claim.
    */
   presenterOf?: (invocation: Verb, local: boolean) => string;
+  /** The id a wiki runs under for whoever presents (`verb-dispatcher`). */
+  islandOf?: (slug: string, presenter: string) => string;
   /**
    * Whom the lit face a presenter's key belongs to signs as in a wiki (`userIdOf`), or null where it signs nobody there.
    * `bound` reads true where the vessel's door bound a session to that face; without one the mounted face alone speaks.
@@ -253,6 +255,7 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
         routeFn:  (invocation, signal, beside) => delegations.route(invocation, signal, beside),
         ...(opts.grantOf ? { grantOf: (slug: string, context: VerbContext, hat?: string) => opts.grantOf!(ctx, slug, context, hat) } : {}),
         ...(verifier ? { verifier } : {}),
+        ...(opts.islandOf ? { islandOf: opts.islandOf } : {}),
         ...(opts.presenterOf ? { presenterOf: (inv: Verb) => opts.presenterOf!(inv, localAsks.has(inv)) } : {}),
         localOf: (inv: Verb) => localAsks.has(inv),
         surfaceOf: (inv: Verb) => localAsks.isSurface(inv),

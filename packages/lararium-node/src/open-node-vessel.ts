@@ -4780,14 +4780,18 @@ async function prepareNodeBootOn(
       const source = innerArgs["from-bag"];
       const sourceWiki = verb === "MOVE" && typeof source === "string" && slot(source)
         ? wikiSlugOfBag(source) : null;
-      const target = typeof args["wiki"] === "string" && args["wiki"]
+      const named = typeof args["wiki"] === "string" && args["wiki"]
         ? args["wiki"] : sourceWiki ?? destinationWiki;
       // NO WIKI STANDS FOR THE WHOLE VESSEL: each terminal and tab reads its own, so an act that names none refuses here.
-      if (target === null) throw new VerbRefusal(ROUTING_ARG_MALFORMED, `${ROUTING_ARG_MALFORMED}: wiki-act names the wiki it acts in (\`wiki\`), or a bag that belongs to one`);
+      if (named === null) throw new VerbRefusal(ROUTING_ARG_MALFORMED, `${ROUTING_ARG_MALFORMED}: wiki-act names the wiki it acts in (\`wiki\`), or a bag that belongs to one`);
       // THE TW5 DOCS LIBRARY TAKES NO WRITE: neither as the wiki an act lands in, nor as its destination or source bag.
-      for (const name of [target, destination, source]) refuseTw5DocsWrite(typeof name === "string" ? name : null, "wiki-act");
-      // An unworn hat's daemon wiki answers its own face, at the door that reads who asks. This road names no face, so it carries the shore alone.
-      if (hatOfWikiId(target) !== null && verb !== SHORE_VERB) throw new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${verb}: ${target} takes this act from its own face; wear that face first`);
+      for (const name of [named, destination, source]) refuseTw5DocsWrite(typeof name === "string" ? name : null, "wiki-act");
+      // AN ACT RUNS IN THE ASKING FACE'S OWN WIKI, read off the presenter its door booked: a bare word would stand on the place's ground, where
+      // no face reads what lands. The shore names islands by their own ids, and a place's wiki serves everybody.
+      const own = ctx.worn?.presenter === undefined ? null : hearthName(ctx.worn.presenter), at = hatOfWikiId(named);
+      if (verb !== SHORE_VERB && at !== null && at !== own) throw new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${verb}: ${named} takes this act from its own face alone; nothing moved`);
+      if (verb !== SHORE_VERB && at === null && own === null && !isPlaceWiki(named)) throw new VerbRefusal("waking-floor", `waking-floor: ${verb}: no open face asks for this, so nothing ran. Name one (\`face=<pet-name>\`), or wear one (\`lares wear <pet-name>\`)`);
+      const target = verb === SHORE_VERB || at !== null || own === null || isPlaceWiki(named) ? named : hatWikiId(own, named);
       const activation = await wikiActivation.ensureActive(target, { now: true });
       if (!activation.ok) throw new Error(`wiki-act: ${activation.cause}: ${activation.detail}`);
       return vmManager.placeWikiVerb(target, {

@@ -20,7 +20,7 @@ test("LOAD resolves a face's slot ahead of a catalog entry for another document"
     const keys = ["a".repeat(64), "b".repeat(64)], faces = keys.map((key, handleIndex) => ({ atom: { key }, handleIndex }));
     const asks = faceAsks({ placeVerifyingKey: "c".repeat(64), registerBags: [] } as never, ((at: { presenter?: string }) => faces.find((face) => face.atom.key === at.presenter) ?? null) as never, lightAFace);
     const load = faceAction("LOAD", asks, (face) => ({ composite: new CompositeStore(), tw5, reach: { repo, catalogUrl: floor.url, floorUrl: null, slotDocUrl: async () => docs[face.handleIndex!]!.url } }));
-    const context = { presenter: keys[1], cap: async () => ({ ok: true }), invocation: { action: "LOAD", requestId: "request", requestedBy: "test" } } as VerbContext;
+    const context = { presenter: keys[1], cap: async () => ({ ok: true }), invocation: { action: "LOAD", requestId: "request", requestedBy: "test" } } as unknown as VerbContext;
     await load({ "to-bag": bag, "source-uri": "file:///load", "change-id": "change", carriers: [{ title: "lar:///only-face-1", text: "private" }] }, context);
     expect((await stores[1]!.get("lar:///only-face-1"))?.tiddler.text).toBe("private");
     expect(await stores[0]!.get("lar:///only-face-1")).toBeNull();

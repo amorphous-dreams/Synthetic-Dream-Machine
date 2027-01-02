@@ -32,7 +32,7 @@ test("each face offers its own page under its own offer key", async () => {
       const i = face.handleIndex!;
       return { ...reads, composite: stores[i]!, tw5: {} as never, signer: () => async () => ({ key: atoms[i]!.key, sign: atoms[i]!.sign }) };
     });
-    const context = (presenter: string) => ({ presenter, cap: async () => ({ ok: true }), invocation: { requestId: "r", action: "offer-make" } } as VerbContext);
+    const context = (presenter: string) => ({ presenter, cap: async () => ({ ok: true }), invocation: { requestId: "r", action: "offer-make" } } as unknown as VerbContext);
     const made = await Promise.all(faces.map((face) => offer({ bag: "lararium", titles: [TITLE] }, context(face.atom.key))));
     expect(made).toEqual([expect.objectContaining({ ok: true, landed: true }), expect.objectContaining({ ok: true, landed: true })]);
     const show = makeOfferShowReactor(reads);

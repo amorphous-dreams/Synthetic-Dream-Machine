@@ -49,7 +49,7 @@ describe("a wiki folder laid in a standing house", () => {
   beforeAll(async () => {
     two = await standTwoFaces();
     await two.wear(0);
-    await two.seat();
+   
     await two.vessel.poolSettled();
     shelf = join(two.root, "faces", readdirSync(join(two.root, "faces")).find((f) => f.includes("ana"))!, "wikis");
   });
@@ -179,7 +179,7 @@ describe("a wiki folder laid in a standing house", () => {
     await two.vessel.poolSettled();
     expect(await named("pond"), "Ana's list never names it").toBe(0);
     await two.wear(1);
-    await two.seat();
+   
     await two.vessel.poolSettled();
     await expect.poll(() => reads("pond", "Frog"), LONG).toContain("ben met a frog");
   });
