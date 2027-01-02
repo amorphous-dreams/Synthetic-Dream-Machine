@@ -3749,7 +3749,7 @@ async function prepareNodeBootOn(
           try {
             const petname = await petnameOf(entry.handleIndex, group);
             if (!current()) return;
-            nameFaceHere({ relation, petname, handleIndex: entry.handleIndex }, projections);
+            nameFaceHere({ relation, petname, handleIndex: entry.handleIndex, group }, projections);
             sharesName(entry.handleIndex);
             // The sibling's pool takes its git tree where none stands (a face lit for the first time), then tends its own ignore
             // block here, whichever face the vessel wears: no watch arms over it.
