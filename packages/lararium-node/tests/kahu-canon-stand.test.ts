@@ -138,6 +138,13 @@ describe("a household stands its live canon for every face it wears", () => {
           const small = (carried: readonly string[]) => standKahuCanon({ repo, sealHome: larSealHome(), vesselKey, personaGroupId: h1, carried });
           expect(await small([groupPin(), h1]), "a small house: h1 beside the steward's own face").toEqual(await standKahuCanon({ repo, sealHome: larSealHome(), vesselKey, personaGroupId: groupPin() }));
           expect(await small([h1, "not-a-group"]), "another person's vessel carries no admitted face").toEqual({});
+          // NOBODY WORN (every house opens so): the faces it carries answer, and the steward's open key lands what the set gained.
+          const unworn = (carried: readonly string[]) => standKahuCanon({ repo, sealHome: larSealHome(), vesselKey: "", personaGroupId: null, carried });
+          expect((await unworn([h1, groupPin()])).lararium, "nobody worn, the steward's face carried").toBe(canon.lararium);
+          expect(await unworn([h1]), "nobody worn and no admitted face").toEqual({});
+          seatHouseCanon(["sdm"]);
+          expect((await unworn([h1, groupPin()])).bags?.["lar:///ha.ka.ba/bags/sdm"], "the gained bag lands with nobody worn").toMatch(/^automerge:/);
+          seatHouseCanon([]);
           expect((await runCabalAct({ repo, sealHome: larSealHome(), group: kahuRealmGroup(groupPin()), action: "remove" })).landed).toBe(true);
           expect(await small([groupPin(), h1]), "the cabal removed the one admitted face").toEqual({});
         });
