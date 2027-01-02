@@ -5184,9 +5184,12 @@ async function prepareNodeBootOn(
     const asks: ShoreIslandAsk[] = [];
     // EACH ISLAND NAMES THE HEADS IT HOLDS FIRST (`heads`), and each flush waits until its view landed every writer's: a put
     // lands through the daemon island's engine and reaches a wiki island's projector only by sync.
-    if (daemonHolder && only === undefined) {
+    if (daemonHolder) {
       const daemonShore = (args: Record<string, unknown>) => askHouse("shore", args);
-      asks.push({ island: "daemon", heads: () => daemonShore({ op: "heads" }), ask: (holds) => daemonShore({ op: "flush", holds, leaving: leaving !== "none" }) });
+      // A flush of one face's wikis still hears the daemon island's heads, since a page saved as the face closes lands there first.
+      const ask = async (holds: Parameters<ShoreIslandAsk["ask"]>[0]): Promise<unknown> => only === undefined
+        ? await daemonShore({ op: "flush", holds, leaving: leaving !== "none" }) : { ok: false, refusal: "no-disk-shore", why: "this flush names its wikis alone" };
+      asks.push({ island: "daemon", heads: () => daemonShore({ op: "heads" }), ask });
     }
     for (const wikiId of mirroredWikis().filter((id) => only?.(id) ?? true)) {
       const wikiShore = (args: Record<string, unknown>) => vmManager.placeWikiVerb(wikiId, { verb: "shore", args, requestedBy });

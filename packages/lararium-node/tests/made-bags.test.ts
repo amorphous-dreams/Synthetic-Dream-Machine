@@ -17,7 +17,7 @@ let root: string, stop: (() => Promise<void>) | undefined;
 const marks = (relation: string, held: unknown): void => { const at = join(root, "config", "bag-marks", `${relation}.json`); mkdirSync(dirname(at), { recursive: true }); writeFileSync(at, typeof held === "string" ? held : JSON.stringify({ schema: "lar-bag-marks", relation, ...held as object })); };
 
 /** One document a test holds by hand: its tiddlers, and the change it tells. */
-const held = (tiddlers: Record<string, unknown>) => { const ears = new Set<() => void>(); return { doc: () => ({ tiddlers }), on: (_: string, f: () => void) => { ears.add(f); }, off: (_: string, f: () => void) => { ears.delete(f); }, change: () => { for (const f of [...ears]) f(); } }; };
+const held = (tiddlers: Record<string, unknown>) => { const listeners = new Set<() => void>(); return { doc: () => ({ tiddlers }), on: (_: string, f: () => void) => { listeners.add(f); }, off: (_: string, f: () => void) => { listeners.delete(f); }, change: () => { for (const f of [...listeners]) f(); } }; };
 const entry = (title: string, url: string) => ({ tiddler: { title, text: url }, meta: {} });
 const stand = (catalog: ReturnType<typeof held> | null, documents: Record<string, unknown> = {}) => {
   const beside = vi.fn(), personal = held({});

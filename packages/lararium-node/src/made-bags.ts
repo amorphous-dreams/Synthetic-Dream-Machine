@@ -168,12 +168,12 @@ export function standMadeBags(
   };
   personal.on("change", look);
   const faceOff = ctx.faceCatalogWatch?.(hear) ?? ((): void => {});
-  let deaf = !ctx.faceCatalogUrl;
-  void hear().catch((error: unknown) => { deaf = true; console.warn(`[made-bags] the catalog did not open (${error instanceof Error ? error.message : String(error)})`); tellNobodyComes(); });
+  let catalogShut = !ctx.faceCatalogUrl;
+  void hear().catch((error: unknown) => { catalogShut = true; console.warn(`[made-bags] the catalog did not open (${error instanceof Error ? error.message : String(error)})`); tellNobodyComes(); });
   const here = mounted = {
     opens: (bagId, word) => {
       const id = faceBagWord(bagId);
-      if (closed || id === null || (catalog === null && deaf)) return Promise.resolve(false);
+      if (closed || id === null || (catalog === null && catalogShut)) return Promise.resolve(false);
       folders.set(id, word);
       return new Promise((resolve) => { waiting.set(id, [...waiting.get(id) ?? [], resolve]); look(); });
     },
