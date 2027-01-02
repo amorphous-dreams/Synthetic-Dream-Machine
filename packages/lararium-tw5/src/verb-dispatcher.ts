@@ -871,6 +871,8 @@ export interface VerbDispatcherOptions {
   readonly verifier?: CapabilityVerifier;
   /** Who a verb presents as. Absent: the invocation's own `requestedBy`. The one place every cap check resolves it. */
   readonly presenterOf?: (invocation: Verb) => string;
+  /** The id a wiki runs under for whoever presents: each open face's wiki runs in an island of its own. Absent, the slug names it. */
+  readonly islandOf?: (slug: string, presenter: string) => string;
   /** True for a verb the vessel's own presence channel took; the verifier reads it as `channel: "local"`. */
   readonly localOf?: (invocation: Verb) => boolean;
   readonly surfaceOf?: (invocation: Verb) => boolean;
@@ -1077,7 +1079,7 @@ export class VerbDispatcher {
       const slug = routedWikiSlug(invocation);
       const unregistered = refusal instanceof RoutedCapDenied && refusal.kind === "layers-unlaid" ? refusal.bagUrl : undefined;
       if (!slug || !unregistered || wikiSlugOfBag(unregistered) !== slug) throw refusal;
-      await this.mountAimedWiki(slug, invocation);
+      await this.mountAimedWiki(this.opts.islandOf?.(slug, presenter) ?? slug, invocation);
       await gateRoutedVerb(invocation, this.opts.verifier, presenter, local);
     }
   }

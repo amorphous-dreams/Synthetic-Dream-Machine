@@ -19,7 +19,7 @@ test("CREATE registers each face's bag in its own catalog", async () => {
     const keys = ["a".repeat(64), "b".repeat(64)], faces = keys.map((key, handleIndex) => ({ atom: { key }, handleIndex }));
     const asks = faceAsks({ placeVerifyingKey: "c".repeat(64), registerBags: [] } as never, ((at: { presenter?: string }) => faces.find((face) => face.atom.key === at.presenter) ?? null) as never, lightAFace);
     const create = faceAction("CREATE", asks, (face) => ({ composite: new CompositeStore(), tw5, reach: { repo, catalogUrl: floor.url, faceCatalogUrl: catalogs[face.handleIndex!]!.url, floorUrl: null } }));
-    const ctx = (presenter?: string) => ({ presenter, cap: async () => ({ ok: true }), invocation: { action: "CREATE", requestId: "request", requestedBy: "test" } } as VerbContext);
+    const ctx = (presenter?: string) => ({ presenter, cap: async () => ({ ok: true }), invocation: { action: "CREATE", requestId: "request", requestedBy: "test" } } as unknown as VerbContext);
     const bag = "lar:///ha.ka.ba/bags/face-create";
     const first = await create({ bag }, ctx(keys[0]));
     expect(tiddlerText(ownEntry(catalogs[0]!.doc()?.tiddlers, bag))).toBe(first["docUrl"]);

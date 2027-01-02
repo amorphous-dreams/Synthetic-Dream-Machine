@@ -13,7 +13,7 @@ import { standTwoFaces, type TwoFaces } from "../support/two-faces.js";
 let two: TwoFaces;
 const at = (...rel: string[]): string => join(two.root, ...rel);
 const lay = (rel: string, title: string, text: string): void => { mkdirSync(dirname(at(rel)), { recursive: true }); writeFileSync(at(rel), `title: ${title}\n\n${text}\n`); };
-const pour = async (): Promise<void> => { await two.wear(0); await two.seat(); await two.vessel.poolSettled(); };
+const pour = async (): Promise<void> => { await two.wear(0); await two.vessel.poolSettled(); };
 const again = async (): Promise<void> => { await two.vessel.teardown(); await two.standAgain(); await two.openKeys(); await pour(); };
 /** Which realms' folders hold a page of this wiki. */
 const realmsHolding = (word: string, page: string): string[] => readdirSync(at("realms")).filter((realm) => { const dir = at("realms", realm, "wikis", word); return existsSync(dir) && readdirSync(dir, { recursive: true, encoding: "utf8" }).some((file) => file.includes(page)); });

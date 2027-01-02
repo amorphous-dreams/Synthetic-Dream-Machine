@@ -14,7 +14,7 @@ test("an unnamed INGEST lands on the asking face and preserves the cross-face gu
   const asks = faceAsks({ placeVerifyingKey: "c".repeat(64), registerBags: [] } as never, ((at: { presenter?: string }) => faces.find((face) => face.atom.key === at.presenter) ?? null) as never, lightAFace);
   const composite = new CompositeStore();
   const wave = faceAction("INGEST", asks, () => ({ composite, tw5, faceTarget: async (face, target) => target !== bag || face === null || !stores[face] ? null : { store: stores[face]!, owner: face, worn: null } }));
-  const ctx = (i: number) => ({ presenter: keys[i], worn: { ordinal: i, presenter: keys[i] }, cap: async () => ({ ok: true }), invocation: { action: "INGEST", requestId: `r${i}`, requestedBy: "test" } } as VerbContext);
+  const ctx = (i: number) => ({ presenter: keys[i], worn: { ordinal: i, presenter: keys[i] }, cap: async () => ({ ok: true }), invocation: { action: "INGEST", requestId: `r${i}`, requestedBy: "test" } } as unknown as VerbContext);
   const args = (i: number) => ({ "source-uri": "/test", "to-bag": bag, "change-id": `chg-${i}`, carriers: [{ uri: title, text: meme(`words-${i}`), diskHash: `sha256:0${i}`, syncedHash: null }] });
   await wave(args(0), ctx(0));
   expect(String((await stores[0]!.get(title))?.tiddler.text)).toContain("words-0");

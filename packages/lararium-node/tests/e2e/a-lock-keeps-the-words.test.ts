@@ -72,20 +72,18 @@ describe.skipIf(outside)(REAL_DISK ? "a lock on a really full tmpfs" : "a lock o
     expect(await put("lar://orchard/#Pear", "pear words")).toMatchObject({ rested: true });
   });
 
-  test("the seated face locks while another stands worn: the seat turns on the full disk, and its words wait", async () => {
+  test("a face locks while another stands worn on a full disk, and its words wait", async () => {
     const title = "lar:///ha.ka.ba/memory/ben-writes-late";
     await two.wear(1);
-    expect(two.vessel.mountOrdinal(), "Ben sits").toBe(1);
     fill();
     expect(await put(title, "ben's words")).toMatchObject({ rested: false });
     await two.wear(0);
-    // As the lock door runs it: the words first, the seat to the worn face, then the close.
+    // As the lock door runs it: the words first, then the close.
     const said = await two.vessel.sealForLock(1);
     expect(said).toContain("ben-writes-late"); expect(said).not.toContain("no home at all");
     // Ana still wears her face beside this lock. What she saves now waits as Ben's words do, and her save says so.
     expect(await put("lar://orchard/#Beside", "beside words")).toMatchObject({ rested: false, restCode: "waits", restWhy: expect.stringMatching(/Beside.*wait here, sealed.*once the disk has room/s) });
     expect(hiveWaits().length).toBeGreaterThan(0);
-    expect(JSON.stringify(await two.vessel.seatWorn())).toBe('{"turned":true}');
     expect(await two.vessel.dropFace(1), "the same lock says the same").toBe(said);
     await two.dropKey(1); two.vessel.releaseFace(1);
     empty();

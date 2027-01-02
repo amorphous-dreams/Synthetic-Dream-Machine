@@ -13,7 +13,7 @@ import { standTwoFaces, type TwoFaces } from "../support/two-faces.js";
 let two: TwoFaces;
 const at = (...rel: string[]): string => join(two.root, ...rel);
 const lay = (rel: string, title: string, text: string): void => { mkdirSync(dirname(at(rel)), { recursive: true }); writeFileSync(at(rel), `title: ${title}\n\n${text}\n`); };
-const pour = async (face: number): Promise<void> => { await two.wear(face); await two.seat(); await two.vessel.poolSettled(); };
+const pour = async (face: number): Promise<void> => { await two.wear(face); await two.vessel.poolSettled(); };
 const read = async (face: number, title: string): Promise<string> => { await two.wear(face); return two.call({ title }); };
 const markFile = (): string => at("config", "folder-marks", readdirSync(at("config", "folder-marks"))[0]!);
 const marks = (): Array<{ id: string; word: string }> => existsSync(at("config", "folder-marks")) ? readdirSync(at("config", "folder-marks")).flatMap((file) => (JSON.parse(readFileSync(at("config", "folder-marks", file), "utf8")) as { folders: Array<{ id: string; word: string }> }).folders) : [];

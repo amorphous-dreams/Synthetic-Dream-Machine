@@ -321,6 +321,8 @@ export interface ActionHandlerOptions {
      *  resolver — the door a promotion MOVE out of `wikis/<slug>/working` rides. Absent = the
      *  registry planes alone. */
     slotDocUrl?: (slug: string, kind: WikiSlotKind, opts: { mint: boolean }) => Promise<string | null>;
+    /** A bag only the asking face holds (the canon of its daemon wiki): no registry names it. Null for every other bag. */
+    ownStore?: (bag: string) => Promise<LarTiddlerStore | null>;
     /** A house canon bag's LIVE document, which rests in the Kahu realm (no registry plane names it). Reading it asks
      *  nothing; every write already cleared `requireKahuReach` before access resolves. */
     systemCanonUrl?: (bag: string) => Promise<string | null>;
@@ -481,6 +483,7 @@ export function makeBagAccess(opts: ActionHandlerOptions): BagAccess {
           store = handle ? new AutomergeDocStore(handle, bag) : null;
         }
       }
+      if (!store) store = await reach.ownStore?.(bag) ?? null;
       // HOUSE CANON'S ONE DOCUMENT: its live document rests in the Kahu realm, named by the realm's bag entry. Where the vessel
       // names one, THAT document answers ahead of every registry plane (the document the keel mounts, the mirror projects, the
       // retire and the floor cut read), so a registry entry that names another document for the bag never takes a canon write.

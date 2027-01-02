@@ -65,7 +65,7 @@ describe("a read of another face's page right after a turn", () => {
     for (const [face, title, words] of [[ANA, `ben:lar:///${DAEMON_PAGE}`, "ben keeps this"], [BEN, `ana:lar://notes/${PAGE}`, "ben writes in ana's notes"], [ANA, `lar://ben@/${DAEMON_PAGE}`, "ben keeps this"]] as const) {
       await seats(1 - face);
       await two.wear(face);
-      await two.seat();
+     
       const read = await two.call({ title });
       expect(read, read.slice(0, 900)).toContain(words);
     }

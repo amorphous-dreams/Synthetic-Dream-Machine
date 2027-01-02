@@ -1,7 +1,6 @@
 /**
- * A TURN WAITS ON THE DISK. Ana's disk fills while she writes in her garden, and she takes the seat for her face. The turn would close
- * the garden's worker, which alone holds her words: so it names the wiki and its titles, closes nothing, and goes through once the store
- * takes words again.
+ * A WEAR CLOSES NOTHING, so a full disk holds no wear back. Ana's disk fills while she writes in her garden, and Ben's face gets worn:
+ * her garden keeps running, her words still read as hers, and they rest once the store takes words again.
  */
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { Hive } from "@lararium/keyhive/hive";
@@ -10,7 +9,7 @@ import { standTwoFaces, type TwoFaces } from "../support/two-faces.js";
 const WHY = "no space left on the device";
 interface Answer { decision?: string; rested?: boolean }
 
-describe("a turn that would close a worker waits on the disk", () => {
+describe("a wear on a full disk closes nothing", () => {
   let two: TwoFaces, full = false;
   const seal = Hive.prototype.seal;
   beforeAll(async () => {
@@ -23,24 +22,20 @@ describe("a turn that would close a worker waits on the disk", () => {
   const at = (title: string): string => `lar://garden/#${title}`;
   const put = async (title: string, text: string): Promise<Answer> => (JSON.parse(await two.call({ title: at(title), text }, "put")) as { results: { summary: { output: Answer } } }).results.summary.output;
 
-  test("Ana hears which wiki holds which titles, nothing closes, and the same turn goes through later", async () => {
+  test("Ana's unrested words outlast a wear of Ben's face and back, and rest with room", async () => {
     expect(await put("Page", "one")).toMatchObject({ rested: true });
-    expect([two.vessel.wornOrdinal(), two.vessel.mountOrdinal()], "Ana wears her face beside Ben's seat").toEqual([0, 1]);
     full = true;
     expect(await put("Late", "late words")).toMatchObject({ rested: false });
     expect(await put("Later", "later words")).toMatchObject({ rested: false });
 
-    const held = await two.vessel.seatWorn();
-    expect(held).toMatchObject({ turned: false });
-    const said = (held as { refused: string }).refused;
-    for (const word of ["garden", '"Late"', '"Later"', WHY]) expect(said).toContain(word);
-    expect(said).not.toContain('"Page"');
-    expect([two.vessel.wornOrdinal(), two.vessel.mountOrdinal()], "nothing moved").toEqual([0, 1]);
-    expect(await two.call({ title: at("Late") }), "her words still read").toContain("late words");
+    await two.wear(1);
+    expect(two.vessel.wornOrdinal()).toBe(1);
+    const asAna = (title: string): Promise<string> => two.call({ title: at(title) }, "get", 0);
+    for (const [title, words] of [["Late", "late words"], ["Later", "later words"]] as const) expect(await asAna(title), "her words still read").toContain(words);
 
     full = false;
-    expect(await two.vessel.seatWorn()).toEqual({ turned: true });
-    expect(two.vessel.mountOrdinal()).toBe(0);
+    await two.wear(0);
+    expect(await put("Last", "last words"), "with room, a save rests again").toMatchObject({ rested: true });
     expect(await two.call({ title: at("Late") })).toContain("late words");
     expect(await two.call({ title: at("Later") })).toContain("later words");
   });

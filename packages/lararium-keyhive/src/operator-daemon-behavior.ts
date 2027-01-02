@@ -48,7 +48,7 @@ import { faceSeatDuties } from "./face-seat-duties.js";
 import { workingLayerSeat } from "./working-layer-seat.js";
 import { lightAFace, movesASeat, standHouseVerbs, type AnsweredHouse, type HouseFaces } from "./house-verbs.js";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
-import { DAEMON_WIKI_SLUG, defaultWritableSlot, daemonFaceCanonBag, hatWikiId, isPlaceWiki, wikiBagUri, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, defaultWritableSlot, daemonFaceCanonBag, hatOfWikiId, hatWikiId, isPlaceWiki, wikiBagUri, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { ACTION_VERBS } from "@lararium/mesh/residency-actions";
 import { sha256HexBytesSync, canonicalJsonBytes } from "@lararium/mesh/crypto";
 import { bootWait } from "@lararium/mesh/boot-wait";
@@ -750,6 +750,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // `requestedBy` claim. With a face lit, a local verb that names this place presents as the mounted face's atom;
     // at the floor the place presents as itself and reaches floor acts only. A claim naming any other DID stays that
     // DID, so the verifier judges it as the stranger it is, and a synced summons never borrows the local channel.
+    islandOf: (slug, presenter) => litSiblings.has(bareKey(presenter)) && !isPlaceWiki(slug) && hatOfWikiId(slug) === null ? hatWikiId(hearthName(presenter), slug) : slug,
     presenterOf: (invocation, local) => presenterFor({ invocation, local, auth: { ...daemonAuth, holds: (group) => [...litLives.values()].some((face) => face.group === group), atomOf: (group) => [...litLives.entries()].find(([, face]) => face.group === group)?.[0] ?? null } }),
     signsAs: async (ctx, presenter, bound, slug) => bound || wearsMount({ presenter }) ? signsAs(ctx, { presenter }, slug) : null,
     // Sovereign-worker data-plane: register the read-only reactors in-worker over the
@@ -822,6 +823,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           slotDocUrl: async (slug: string, kind: Parameters<ReturnType<typeof slotDocsOf>["slotDoc"]>[1], opts?: Parameters<ReturnType<typeof slotDocsOf>["slotDoc"]>[2]) =>
             (await ownSlotsOf(ctx, key).slotDoc(slug, kind, begins && slug === DAEMON_WIKI_SLUG ? { mint: true } : opts))?.url ?? null,
           ...canonHomeAt(ctx, key, () => face.faceAddressSecret),
+          ownStore: async (bag: string) => {
+            if (/\/wikis\//.test(bag)) return null;
+            const own = await litFaceTargetOf(ctx)(face.handleIndex!, bag);
+            return own !== null && own.owner === face.handleIndex ? own.store : null;
+          },
         };
       };
       const contentOfFace = (face: NonNullable<IslandMsg_Manifest["daemonAuth"]> | JoinedFaceAuth, begins = false) => ({

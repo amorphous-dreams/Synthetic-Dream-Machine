@@ -68,7 +68,7 @@ test("Ana alone gets worn: a share Ben gave lands, she reads his page by its add
   expect(folder, "and his still stands there").toContain("beans by the east wall");
 
   // The share's own words: wear the face that owns it, then share again.
-  await two.wear(BEN); await two.seat(); await two.vessel.poolSettled();
+  await two.wear(BEN); await two.vessel.poolSettled();
   expect(await landShares(doors, faces())).toMatchObject({ granted: 1, unowned: [] });
   await two.wear(ANA);
   expect(await two.call({ title: "lar://garden/#Rose" })).toContain("ben grows a rose");

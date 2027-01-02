@@ -17,7 +17,7 @@ test("override bases read the asking face's working layer", async () => {
   }));
   const asks = faceAsks({ placeVerifyingKey: "c".repeat(64), registerBags: [] } as never, ((at: { presenter?: string }) => faces.find((face) => face.atom.key === at.presenter) ?? null) as never, lightAFace);
   const read = faceOverrideBases(asks, (face) => ({ composite: composites[face.handleIndex!]!, tw5: {} as never }));
-  const ctx = (presenter?: string) => ({ presenter, cap: async () => ({ ok: true }), invocation: { action: "override-bases" } } as VerbContext);
+  const ctx = (presenter?: string) => ({ presenter, cap: async () => ({ ok: true }), invocation: { action: "override-bases" } } as unknown as VerbContext);
   for (let i = 0; i < keys.length; i++) expect(await read({ bag }, ctx(keys[i]))).toMatchObject({ count: 1, bases: [{ title: `page-${i}`, base: `base-${i}` }] });
   await expect(read({ bag }, ctx())).rejects.toMatchObject({ reason: "waking-floor" });
 });
