@@ -161,28 +161,33 @@ export function hearRuns(wiki: RunWiki, gatesFor: (at: ForgeRepo) => GitNalu, cr
   return () => { leave(); for (const g of seats.values()) g.dispose(); };   // `hearRunsWhileNamed` ends it from inside a change
 }
 
+/** The roots a forge hand lays in the memory of the engine the doors answer from: a seat's trunk, and its readying walk. */
+const HANDS_SPEAK = [TRUNK_FACTS, READYING] as const;
+
 /**
  * The talos pass wakes by the wiki's own kilo pointer, never its slug (lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo):
- * while the pointer names the `talos` pass and a hand's trunk fact rests here, the wiki hears the run facts it holds, fed to one gate per (forge, repo) the run
+ * while the pointer names the `talos` pass and the forge's hands speak here, the wiki hears the run facts it holds, fed to one gate per (forge, repo) the run
  * facts name; the pointer dropping the pass closes them. Each ready crest lands as a msg the land hand answers (the crest road).
  * Answers the leave.
  *
  * ONE HEARING PER WIKI: the hands' `$:/state` facts (the trunk, the readying walk, the house) rest in the memory of the one engine the
- * doors answer from and cross to no other, so the trunk fact names the engine that hears. The same wiki standing in another vessel, or
- * open in a browser, holds the pointer and no trunk fact, and stands no second set of gates to ask every head again.
+ * doors answer from and cross to no other, so they name the engine that hears. The forge lays its readying walk at every sweep, so
+ * the gates stand after a restart by the forge alone, whether or not the host's raise hand has laid a trunk fact. The same wiki
+ * standing in another vessel, or open in a browser, holds the pointer and neither fact, and stands no second set of gates to ask
+ * every head again.
  */
 export function hearRunsWhileNamed(wiki: RunWiki): () => void {
   const view = talosWikiOf(wiki as unknown as TalosTw5Wiki);
   let leave: (() => void) | null = null;
   const check = (): void => {
-    const wakes = talosWakes(view) && view.titles(TRUNK_FACTS).length > 0;
+    const wakes = talosWakes(view) && HANDS_SPEAK.some((root) => view.titles(root).length > 0);
     if (wakes && leave === null) {
       const crests = crestDoors(view);
       leave = hearRuns(wiki, (at) => talosGates(at, crests, view), crests);
     }
     else if (!wakes && leave !== null) { leave(); leave = null; }
   };
-  const hear = (changes: Record<string, unknown>): void => { if (Object.keys(changes).some((t) => t === KILO_POINTER || t.startsWith(TRUNK_FACTS))) check(); };
+  const hear = (changes: Record<string, unknown>): void => { if (Object.keys(changes).some((t) => t === KILO_POINTER || HANDS_SPEAK.some((root) => t.startsWith(root)))) check(); };
   const leaveCheck = hearChanges(wiki, hear);
   check();
   return () => { leaveCheck(); leave?.(); leave = null; };
