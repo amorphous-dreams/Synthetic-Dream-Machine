@@ -1,18 +1,10 @@
 /**
- * face-light — THE LIGHT WATCH and THE MOUNT'S ONE LIFE, the vessel's half of each face's lifecycle over its custody.
+ * face-light — THE LIGHT WATCH, the vessel's half of each face's lifecycle over its custody.
  *
  * The watch sends messages to the face actors (`face-lifecycle`) and never waits on a face's work. On every custody event it reads
- * the served set: a lit sibling the lit set left out closes; one whose custody opening moved closes and lights again (one mailbox, so
- * the relight always lands under a fresh opening); a served face neither mounted, lit nor named closing by its pūlama lights.
- *
- * THE MOUNT LIVES ITS ONE LIFE TOO. Its actor reads lit for the composition from the composition's own turn (its island entry is
- * the composition's, so no worker drop): the door gates its work and its visits through it, and a close (a whole lock, a pūlama's)
- * reaches it from the first frame on. Its custody opening lands as its read does. The mount closes at its custody's word, and the
- * vessel stands again (`mountClosed`):
- *   - a pūlama's `closing` closes it (its saves drain under its standing session) before the vessel answers `face.closed`;
- *   - a forced lock the mount never heard asked (the lit set leaves it out) closes it at the next standing.
- * A lock whose close took the mount dark and then did not lock its key releases it: while its key still stands open, the mount
- * reads lit again (no lit set relights a mount).
+ * the served set: a lit face the lit set left out closes; one whose custody opening moved closes and lights again (one mailbox, so
+ * the relight always lands under a fresh opening); a served face that stands dark lights, unless its pūlama closes it. A pūlama's
+ * `closing` closes the face, its saves draining under its standing session, before the vessel answers `face.closed`.
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
 import { faceWho } from "@lararium/mesh/face-who";
@@ -21,9 +13,7 @@ import { unlitServedFaces } from "@lararium/mesh/joined-face-auth";
 
 /** What the watch reads and asks of the vessel and its custody. */
 export interface FaceLightPorts {
-  readonly faceLife: Pick<FaceLives, "lit" | "close" | "custodyOf" | "state" | "adopt" | "noteCustody">;
-  /** The face this composition mounts lit, or null where nobody sits. */
-  readonly mount: number | null;
+  readonly faceLife: Pick<FaceLives, "lit" | "close" | "custodyOf" | "state">;
   /** The ordinals the custody serves now (the lit set); a fault skips this sweep. */
   readonly served: () => Promise<number[]>;
   /** The custody ids the pūlama names closing now. */
@@ -34,15 +24,11 @@ export interface FaceLightPorts {
   readonly ordinalOf?: (custodyId: string) => number | undefined;
   /** The custody opening a face stands under now, or null. */
   readonly custodyOpeningNow: (ordinal: number) => string | null;
-  /** Read and keep a face's custody id; its custody opening now. */
-  readonly noteCustody: (ordinal: number) => Promise<string | null>;
   /** One face's standing at its custody, by ordinal or custody id; null where none reads. */
   readonly faceStanding: (face: { readonly ordinal: number } | { readonly custodyId: string }) => Promise<{ readonly ordinal: number; readonly custodyId: string; readonly unlocked: boolean } | null>;
   /** The second phase: this vessel's face actor reached closed; the pūlama locks once every session it told answered. */
   readonly faceClosed?: (custodyId: string, opening: string | null) => Promise<void>;
   readonly lightFace: (ordinal: number) => Promise<void>;
-  /** The mount closed at its custody's word: the vessel stands again (main recomposes, once). */
-  readonly mountClosed: () => void;
   readonly log: (line: string) => void;
 }
 
@@ -88,8 +74,6 @@ export interface FaceLight {
   sweep(): Promise<void>;
   /** A pūlama asks a lit face to close: close it through its actor, then answer `face.closed`. */
   closing(custodyId: string, opening: string | null): Promise<void>;
-  /** A lock's hold lifted: a mount its close took dark reads lit again while its key stands open. */
-  release(ordinal: number): Promise<void>;
 }
 
 const why = (e: unknown): string => e instanceof Error ? e.message : String(e);
@@ -109,26 +93,13 @@ export function openingNewer(lives: string, asked: string): boolean {
 }
 
 export function faceLight(ports: FaceLightPorts): FaceLight {
-  const { faceLife, mount } = ports;
-  const adoptMount = (): void => {
-    if (mount === null) return;
-    faceLife.adopt(mount, { atomKey: null, custody: null });
-    void ports.noteCustody(mount).then((custody) => faceLife.noteCustody(mount, custody), () => {});
-  };
-  // The adoption lands in the composition's own turn.
-  adoptMount();
-
+  const { faceLife } = ports;
   return {
     async sweep() {
       let served: number[];
       try { served = await ports.served(); } catch { return; }
       const closingAtSource = new Set(ports.closingAtSource());
       for (const ordinal of faceLife.lit()) {
-        if (ordinal === mount) {
-          // THE MOUNT HEARS A LOCK IT NEVER WAS ASKED TO CLOSE FOR (a forced lock): it closes through its actor, and the vessel stands again.
-          if (!served.includes(ordinal)) void faceLife.close(ordinal, "its custody locked it").then(ports.mountClosed, (e: unknown) => ports.log(`[lit-set] the mount did not close whole: ${why(e)}`));
-          continue;
-        }
         if (!served.includes(ordinal)) { void faceLife.close(ordinal, "the lit set left it").catch(() => {}); continue; }
         const at = faceLife.custodyOf(ordinal), now = ports.custodyOpeningNow(ordinal);
         if (at !== null && now !== null && now !== at) {
@@ -136,7 +107,7 @@ export function faceLight(ports: FaceLightPorts): FaceLight {
           void ports.lightFace(ordinal);
         }
       }
-      for (const ordinal of unlitServedFaces(served, mount, new Set(faceLife.lit()))) {
+      for (const ordinal of unlitServedFaces(served, null, new Set(faceLife.lit()))) {
         const custodyId = ports.custodyIdOf(ordinal);
         if (custodyId !== undefined && closingAtSource.has(custodyId)) continue;
         if (faceLife.state(ordinal).kind !== "dark") continue;
@@ -159,21 +130,6 @@ export function faceLight(ports: FaceLightPorts): FaceLight {
         await faceLife.close(ordinal, "the pūlama closes it");
       }
       await ports.faceClosed?.(custodyId, opening);
-      // THE MOUNT CLOSED AT ITS PŪLAMA'S WORD: its saves drained under its own session, and the vessel stands again.
-      if (ordinal !== null && ordinal === mount) ports.mountClosed();
-    },
-    async release(ordinal) {
-      if (ordinal !== mount) return;
-      const at = faceLife.state(mount);
-      if (at.kind !== "dark" || at.held) return;
-      // Only while its key stands open: a lock that landed leaves the mount dark, and the vessel stands again by its own road.
-      const standing = await ports.faceStanding({ ordinal: mount }).catch(() => null);
-      if (standing?.unlocked !== true) return;
-      // The read awaited: a close, a hold or another adoption may have landed meanwhile, so the mount must still read dark, unheld.
-      const now = faceLife.state(mount);
-      if (now.kind !== "dark" || now.held) return;
-      ports.log(`[lit-set] the lock of the mount ${faceWho(mount)} did not lock its key; the mount reads lit again`);
-      adoptMount();
     },
   };
 }

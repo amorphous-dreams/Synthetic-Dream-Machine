@@ -202,7 +202,7 @@ export interface StoreDoorDeps {
    * lit. A face's relation read (`face-relation`) answers `mount` and `mounted` off it, so the seed and the import lay a face's private mirrors only into the one face whose
    * daemon working document the composition holds. Absent on a direct act, whose answers carry no `worn`.
    */
-  readonly mountFace?: () => number | null;
+  readonly wornFace?: () => number | null;
   /**
    * The relation this composition PROVED a lit face under, by handle index (the worn face's and every lit sibling's), else null.
    * A lit face whose fold will not load here (a non-worn face) still names the relation its root carries, and the read names the
@@ -478,10 +478,9 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
         if (proved === null || !REFUSALS.some((R) => e instanceof R)) throw e;
         read = { relation: proved, unread: (e as Error).message };
       }
-      // THE DAEMON MOUNT, named as such: the read answers the face it names, and beside it the one face the daemon island
-      // mounts (`mount`) and whether this face stands as it (`mounted`); the daemon's working layer holds the mount's document.
-      const mount = deps.mountFace?.() ?? null;
-      return deps.mountFace && face !== undefined ? { ...read, mount, mounted: mount === face } : read;
+      // Beside the face it names, the read says which one this house wears (`mount`), and whether this is that one (`mounted`).
+      const mount = deps.wornFace?.() ?? null;
+      return deps.wornFace && face !== undefined ? { ...read, mount, mounted: mount === face } : read;
     }),
     "intent-issue": (args) => answer("intent-issue", () => intent("issue", args)),
     "intent-show": (args) => answer("intent-show", () => intent(args["action"] === "delegations" ? "delegations" : "show", args)),
@@ -871,9 +870,8 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
     "persona-new": (args) => answer("persona-new", async () => {
       const handleIndex = int(args["handleIndex"]);
       const founded = await withFaceRoute(str(args["faceRouteRef"]), "persona-new", faceRouteBindDigest("persona-new", args), async () => ({ ...(await runFoundTheFace({ repo, ...opt("handleIndex", handleIndex), ...opt("called", str(args["called"])), ...opt("ward", wardOf(args)) })) }));
-      const worn = deps.mountFace?.() ?? null;
       const born = handleIndex ?? 0;
-      if (deps.lightFace === undefined || worn === null || born === worn) return founded;
+      if (deps.lightFace === undefined) return founded;
       try { await deps.lightFace(born); }
       catch (e) { return { ...founded, lit: false, lightRefused: e instanceof Error ? e.message : String(e) }; }
       return { ...founded, lit: true };

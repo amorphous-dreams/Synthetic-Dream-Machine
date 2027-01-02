@@ -19,7 +19,6 @@ test("two unlocked faces light in a house nobody sits in, and each reads and wri
   await two.vessel.poolSettled();
 
   await two.restand(() => clearDaemonMount());
-  expect(two.vessel.mountOrdinal(), "nobody sits").toBeNull();
   await vi.waitFor(() => { expect([...two.vessel.composedOrdinals()].sort()).toEqual([0, 1]); }, { timeout: 60_000 });
   expect(await two.call({ title: HERS }, "get", 0), "ana reads her own").toContain("corn by the gate");
   expect(await two.call({ title: HIS }, "get", 1), "ben reads his own").toContain("beans by the east wall");

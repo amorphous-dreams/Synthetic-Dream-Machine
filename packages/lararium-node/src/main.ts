@@ -84,7 +84,7 @@ import { custodyTreeStands } from "./custody-session.js";
 import { vesselCustodyHomes } from "./vault-carriers.js";
 import { rendezvousDir, standingPath, markerIsOurs } from "@lararium/mesh/rendezvous-path";
 import { readVesselDid } from "./door.js";
-import { loadVesselIdentity, vesselFloorKeyDoor, sovereignStands, mountedFaceOrdinal, setMountedFace } from "./node-vessel-identity.js";
+import { loadVesselIdentity, vesselFloorKeyDoor, sovereignStands, mountedFaceOrdinal } from "./node-vessel-identity.js";
 import { pourReturnsTo } from "./pour-mount.js";
 import { KUKULU_OFFER_ENV, cleanGoodbye, dialOrHeld, lifeCloses, pulamaStandBy, watchPulamaSocket, PULAMA_SOCKET_ENV, readHouseWornFace, standFirstByPulama, vesselPulamaHolder } from "./pulama-seat.js";
 import { consumeKukuluOffer } from "./kukulu-offer.js";
@@ -554,23 +554,6 @@ async function main(): Promise<void> {
     recomposing = run.catch(() => undefined);
     return run;
   };
-  /** THE MOUNT CLOSED AT ITS CUSTODY'S WORD (a pūlama's close, a forced lock): the vessel stands again, once, by the same road
-   *  a lock takes; the standing composition's own teardown closes every other face through its actor first. */
-  const standAgainOnMountClose = (stood: StandingComposition): void => {
-    stood.onMountClosed?.(() => {
-      if (composition !== stood) return;
-      // THE PŪLAMA DARKENED THE WORN FACE (the hand's `pulama lock <face…>`, or a forced lock): under a pūlama the mount closes at
-      // its word alone. The vessel names why, and the mount falls to the lowest face the pūlama still holds lit, never to the floor
-      // over a face it darkens.
-      // A WORN FACE THAT STOOD BESIDE THE SEAT stays worn: the vessel stands again under it.
-      const wore = mountedFaceOrdinal();
-      if (pulama !== null && wore !== undefined && (stood.wornOrdinal?.() ?? wore) === (stood.mountOrdinal?.() ?? wore)) {
-        console.warn(`[lit-set] the pūlama darkened h${wore}, the face this vessel wore: its wikis leave every seat's reach, and the mount falls to the lowest face the pūlama holds lit`);
-        setMountedFace(undefined);
-      }
-      void recompose(true).catch((err: unknown) => console.error(`[lararium] the vessel did not stand again after its mount closed: ${err instanceof Error ? err.message : String(err)}`));
-    });
-  };
   /** Whether every teardown and stand-down this vessel life ran closed each face whole: the clean goodbye reads it at the exit. */
   const lifeClosed = lifeCloses();
   const composeAgain = async (sovereign: boolean, ward?: WardCredential): Promise<{ standing: string; refused?: string }> => {
@@ -581,7 +564,6 @@ async function main(): Promise<void> {
     if (prior !== null) await lifeClosed.noteTeardown(() => prior.teardown());
     const out = await composeOrFloor(sovereign && sovereignStands() ? seatedSovereignReaders() : null, ward);
     composition = out.stood;
-    standAgainOnMountClose(out.stood);
     if (signalHeld !== null) composition.onSignal(signalHeld);
     return { standing: out.stood.standing, ...(out.refused !== undefined ? { refused: out.refused } : {}) };
   };
@@ -640,7 +622,6 @@ async function main(): Promise<void> {
   let byPulama = false;
   if (standBy === null) {
     composition = (await composeOrFloor(null)).stood;
-    standAgainOnMountClose(composition);
     firstStood();
   } else {
     // THE DIAL BEFORE ANY COMPOSITION: a session the pūlama serves composes this vessel ONCE, sovereign, mounted on its own
@@ -710,7 +691,6 @@ interface StandingComposition {
   readonly wearMounted?: Awaited<ReturnType<typeof openNodeVessel>>["wearMounted"];
   /** The pointer beside the seat, and the seat's own turn to it. Absent at the floor. */
   readonly wearsInPlace?: (ordinal: number) => Promise<boolean>;
-  readonly mountOrdinal?: () => number | null;
   readonly wornOrdinal?: () => number | null;
   readonly dropFace: (ordinal: number) => Promise<string | null>;
   readonly sealForLock?: (ordinal: number | null) => Promise<string | null>;
@@ -732,8 +712,6 @@ interface StandingComposition {
   /** Close every face through its actor, holding each dark (a whole lock, ahead of the key); rejects where a face did not close
    *  whole. Absent at the floor. */
   readonly closeFaces?: () => Promise<{ readonly waits?: string }>;
-  /** Hear the mounted face close at its custody's word: the vessel stands again. Absent at the floor. */
-  readonly onMountClosed?: (listener: () => void) => () => void;
   /** Ask every island that mounts a disk shore to flush (`shore` op `flush`). Absent where the composition mounts none. */
   readonly shoreFlush?: () => Promise<ShoreFlushReading>;
   /** Stop the PROCESS gracefully: flush, tear down, exit. */
@@ -1183,12 +1161,12 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
   };
   return {
     standing: "hearth",
-    wearMounted: result.wearMounted, wearsInPlace: result.wearsInPlace, mountOrdinal: result.mountOrdinal, wornOrdinal: result.wornOrdinal,
+    wearMounted: result.wearMounted, wearsInPlace: result.wearsInPlace, wornOrdinal: result.wornOrdinal,
     floorStanding: result.floorStanding,
     island: { state: result.daemonIslandState, restart: result.restartDaemonIsland },
     lightFace: result.lightFace, dropFace: result.dropFace, sealForLock: result.sealForLock,
     releaseFace: result.releaseFace, releaseFaces: result.releaseFaces, holdFace: result.holdFace, holdFaces: result.holdFaces, refusedLights: result.refusedLights, refusedCloses: result.refusedCloses, replayLight: result.replayLight, poolSettled: result.poolSettled,
-    closeFaces: () => result.closeFaces("a whole lock closes every face", { strict: true }), onMountClosed: result.onMountClosed,
+    closeFaces: () => result.closeFaces("a whole lock closes every face", { strict: true }),
     onSignal: (sig) => void shutdown(sig),
     teardown: () => result.teardown(() => front.detach()),
     kelHead: async (prefix) => (await makeLocalPersonaKelHeadAndSeqResolver(result.repo))(prefix),

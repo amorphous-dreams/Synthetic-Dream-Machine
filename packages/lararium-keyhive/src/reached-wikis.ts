@@ -88,7 +88,8 @@ export async function reachedWikis<E>(ports: ReachedWikisPorts<E>): Promise<Wiki
         catch (fault) { unread.push({ wiki: `lar://${wordOf(slug)}/`, reason: `no read of the seat of ${nameOf(face)} landed: ${fault instanceof Error ? fault.message : String(fault)}` }); }
       }
     }
-    if (seated.length === 0 && recipes.has(slug)) seated.push(worn);
+    // A wiki the house's own floor names, which no face made, opens to whoever asks as their own.
+    if (seated.length === 0 && recipes.has(slug)) seated.push(worn ?? caller);
     if (seated.length === 0) continue;
     const faces = seated.map(nameOf), recipe = recipes.get(slug), word = wordOf(slug), runs = slug;
     wikis.push({

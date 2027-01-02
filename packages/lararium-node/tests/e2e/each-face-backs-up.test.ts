@@ -19,7 +19,6 @@ const cut = (face: number) => cutFaceBundleBody({ face, door: two.vessel.backupD
 const said = (p: Promise<unknown>): Promise<string> => p.then(() => "CUT", (e: unknown) => (e as { reason?: string }).reason ?? String(e));
 
 test("B1 RED: nobody sits, and each lit face's backup cuts with its own root and its own circle", async () => {
-  expect(two.vessel.mountOrdinal()).toBeNull();
   const ana = await cut(0), ben = await cut(1);
   expect([ana.face.handleIndex, ben.face.handleIndex]).toEqual([0, 1]);
   expect(ana.body.rosterLine.verifyingKey).not.toBe(ben.body.rosterLine.verifyingKey);

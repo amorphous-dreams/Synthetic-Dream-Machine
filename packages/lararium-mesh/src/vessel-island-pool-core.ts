@@ -1012,6 +1012,18 @@ export class VesselIslandPoolCore {
     return this.has(wikiId);
   }
 
+  /**
+   * A wiki's island goes down and stands again, so it reads its plugins afresh. A mount under way settles first: it read its set before
+   * this ask, and joining it would answer for an island that never heard the change. `cold` where no island of it stood, so nothing ran the
+   * old set; `down` where the old island left and no new one came.
+   */
+  async remountWiki(wikiId: string, why: PortGoneReason = "island-reloading"): Promise<"stood" | "cold" | "down"> {
+    await this._activating.get(wikiId)?.catch(() => {});
+    if (!this.has(wikiId)) return "cold";
+    await this.unmountWiki(wikiId, why);
+    return await this.ensureWiki(wikiId) ? "stood" : "down";
+  }
+
   /** The floor shadow tally as this pool last folded it; null before any wiki mounted with a founding record. */
   floorShadowTally(): FloorShadowTally | null { return this._shadowTally; }
 

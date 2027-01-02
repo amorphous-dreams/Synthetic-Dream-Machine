@@ -50,6 +50,8 @@ export function askSeatDuties(opts: {
   readonly facts:        { readonly fleetRoot: string; readonly acts: readonly unknown[]; readonly rolled: readonly string[] };
   /** The vessel's own key and its signer: the proof the island reads, and the requester it names. */
   readonly vesselKey:    string;
+  /** The open face that asks, as its session's door names it (`lit:h<N>`). */
+  readonly face?:        string;
   readonly sign:         ActSigner;
   /**
    * Book this ask under the session seated now (`SessionSignBook.hold`), released once the ask settles. A roll the verb
@@ -67,7 +69,7 @@ export function askSeatDuties(opts: {
     if (abandoned) throw new IslandAskAbandoned("seat-duties");
     inner = askIslandVerb({
       answers: opts.answers, placeVerb: opts.placeVerb,
-      verb: "seat-duties", args: { facts, ask }, requestedBy: `0x${opts.vesselKey}`, requestId,
+      verb: "seat-duties", args: { facts, ask }, requestedBy: `0x${opts.vesselKey}`, ...(opts.face === undefined ? {} : { face: opts.face }), requestId,
     });
     return inner.answer;
   });

@@ -93,22 +93,25 @@ const faceWordsOf = (refusal: unknown): string | null =>
 const whyWords = (why: string): string => noRoom(why) ? "This device has no room left, so the house could not stand here. Free some space, then press Try again." : why;
 const FORGET_PRESS_WORDS = "Drop this tab's choice of face and load again";
 const forgetAndReload = (): void => { forgetTabFace(); location.reload(); };
-/** True while the splash's first button carries the forget press. */
-let forgets = false;
+const GO_ON_WORDS = "Go on with the faces already here";
+/** What the splash's first button does: the boot's retry, the forget press, or a fresh load that leaves an unmade face behind. */
+type AgainPress = "retry" | "forget" | "go-on";
+let againPress: AgainPress = "retry";
 const againWords = splash<HTMLButtonElement>("[data-lar-boot-again]")?.textContent ?? "";
-/** Offer the splash's first button: as the forget press where `forget`, as the boot's retry otherwise. */
-const offerAgain = (forget: boolean): void => {
-  forgets = forget;
+/** Offer the splash's first button as one of its three presses. The reset stands beside the retry alone: the other two lead back to faces that stay whole. */
+const offerAgain = (press: AgainPress): void => {
+  againPress = press;
   const button = splash<HTMLButtonElement>("[data-lar-boot-again]");
-  if (button) button.textContent = forget ? FORGET_PRESS_WORDS : againWords;
+  if (button) button.textContent = press === "forget" ? FORGET_PRESS_WORDS : press === "go-on" ? GO_ON_WORDS : againWords;
   offer("again", true);
-  offerReset(!forget);
+  offerReset(press === "retry");
 };
 /** The last button of the splash: a reset of this browser, offered only where the house could not stand (`reset-offer.ts`). */
 const offerReset = standResetOffer({ button: () => splash<HTMLButtonElement>("[data-lar-boot-reset]"), standDown: () => { boot.standDown(); },
   say: (words) => { say(words); page?.alert("vessel", words); } });
 splash<HTMLButtonElement>("[data-lar-boot-again]")?.addEventListener("click", () => {
-  if (forgets) { forgetAndReload(); return; }
+  if (againPress === "forget") { forgetAndReload(); return; }
+  if (againPress === "go-on") { location.reload(); return; }
   offer("again", false); offerReset(false); say("trying again"); boot.again();
 });
 splash<HTMLButtonElement>("[data-lar-boot-local]")?.addEventListener("click", () => { offer("local", false); boot.bootLocal(); });
@@ -307,7 +310,7 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     console.error(`[page] the wiki did not stand: ${why}`);
     readings.fault(wiki ?? "this page's wiki", why);
     const faceWords = faceWordsOf((error as { refusal?: unknown } | null)?.refusal);
-    if (faceWords !== null) { say(faceWords, "err"); offerAgain(true); }
+    if (faceWords !== null) { say(faceWords, "err"); offerAgain("forget"); }
     else { say(noRoom(why) ? whyWords(why) : `the wiki did not stand: ${why}`, "err"); offer("again", false); offerReset(true); }
   }
 };
@@ -340,8 +343,9 @@ boot.on((event) => {
     // Before the wiki stands the splash says why and offers the boot again; after it, the core's alert rail does.
     const faceWords = faceWordsOf(event.refusal);
     if (event.why !== whyWords(event.why)) console.error(`[page] ${event.why}`);
-    say(faceWords ?? whyWords(event.why), "err");
-    offerAgain(faceWords !== null);
+    const unmade = event.unmade === undefined ? null : `${event.unmade} was not made: ${whyWords(event.why).replace(/^(?:boot failed|no face was founded): /, "")} The faces already here stay as they were.`;
+    say(faceWords ?? unmade ?? whyWords(event.why), "err");
+    offerAgain(faceWords !== null ? "forget" : unmade !== null ? "go-on" : "retry");
     const head = faceWords ?? `This tab's vessel ended (${event.stage}): ${whyWords(event.why)}`;
     const press = faceWords !== null ? `<$button message="tm-lares-forget-face">${FORGET_PRESS_WORDS}</$button>` : RELOAD;
     page?.alert("vessel", `${head}\n\nWhat you change from here stays in this page alone until it stands again.\n\n${waitingWords()}\n\n${press}`);

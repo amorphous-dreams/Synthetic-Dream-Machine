@@ -132,7 +132,7 @@ async function composeLit(at: Staged, wikiId: string, extra: Partial<Parameters<
   front.attach(makeUdsSeat({
     standing: vessel.daemon.standing, answers: vessel.daemon.answers,
     placeVerb: (o) => vessel.daemon.placeVerb(o.requestedBy === face ? { ...o, face: "h0", ordinal: 0 } : o), claim: vessel.storeClaim, repo: vessel.repo,
-    floorVerbs: floorVerbsFor(vessel.floorKey === "stands"),
+    floorVerbs: floorVerbsFor(vessel.floorKey === "stands"), wornOrdinal: () => vessel.wornOrdinal(), faceKey: (ordinal) => vessel.faceKey(ordinal), siblingFaceOf: (p) => vessel.siblingFaceOf(p),
   }));
   let gone = false;
   const down = async () => { if (!gone) { gone = true; await front.close(); try { await vessel.teardown(); } finally { release(); } } };

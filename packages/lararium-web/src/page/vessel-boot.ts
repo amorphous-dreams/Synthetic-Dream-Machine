@@ -48,7 +48,7 @@ import { readHearthFloorCard } from "@lararium/mesh/hearth-floor-pins";
 import type { StandingWait } from "@lararium/mesh/nalu";
 import { standCeremonyBroker } from "../ceremony-page.js";
 import { standFloorTab } from "../floor-tab.js";
-import { foundingHello, makeFoundingDoor, takeStashedFounding, type FoundingAct } from "./found-face.js";
+import { faceWhoOf, foundingHello, makeFoundingDoor, takeStashedFounding, type FoundingAct } from "./found-face.js";
 import { arrivalSeedAnchor, genesisCrossingVerdict, genesisSeedBase } from "../genesis-anchor.js";
 import { keepMountedFloor, nextMountOf, readMountedFloor } from "./canon-standing.js";
 import { peerAwayWords, readPeerSeed, VESSEL_DIALED_KEY, VESSEL_STOOD_KEY, vesselMark, type PeerSeed } from "./seeding-peer.js";
@@ -105,8 +105,9 @@ export type VesselBootEvent =
   | { readonly kind: "port-message"; readonly binding: string; readonly islandKey: string; readonly msg: unknown }
   | { readonly kind: "stood"; readonly stood: StoodVessel }
   /** The boot ended short of a standing vessel, or a standing vessel ended: `stage` names where, and `refusal` carries the
-   *  vessel's code where it named one. `again` boots afresh. */
-  | { readonly kind: "ended"; readonly stage: EndStage; readonly why: string; readonly refusal?: string };
+   *  vessel's code where it named one. `again` boots afresh. `unmade` names the face this boot went out to make beside standing
+   *  ones: those stay whole, and a fresh load of the page stands on them. */
+  | { readonly kind: "ended"; readonly stage: EndStage; readonly why: string; readonly refusal?: string; readonly unmade?: string };
 
 /** What one boot note speaks of: the latest note of each kind stands in `state().notes`. */
 export type BootNoteKind = "keeper" | "bundle" | "bundle-floor" | "kept-build" | "anchor" | "crossing" | "floor-card";
@@ -192,7 +193,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
   const end = (stage: EndStage, why: string, refusal?: string): void => {
     endedAs = { stage, why, ...(refusal ? { refusal } : {}) };
     console.error(`[vessel] ${why}`);
-    emit({ kind: "ended", ...endedAs });
+    emit({ kind: "ended", ...endedAs, ...(endedAs.stage === "open" && founding !== null && founding.beside.length > 0 ? { unmade: faceWhoOf(founding.name) } : {}) });
     hearNext();
   };
   /** Whoever waits on the vessel after the one that left: the next stand wakes them, and so does a boot that ends without one. */

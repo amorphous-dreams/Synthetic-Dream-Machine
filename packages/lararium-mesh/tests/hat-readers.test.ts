@@ -58,28 +58,27 @@ describe("each island boots with its own hat's approvals", () => {
     return { seen, wiring: { boot: { promotedFor: async (slug: string) => { seen.asked.push(slug); return [name]; } }, watch: (early: Iterable<string> = []) => { seen.watched.push([...early]); return () => { seen.stops += 1; }; } } as unknown as HatPromoteWiring };
   };
 
-  test("RED: `<key-id>@notes` reads that hat's approvals under the bare word, and a shared wiki reads the seat's", async () => {
-    let seat: string | null = "egret";
-    const promotes = hatPromotes(() => seat), egret = wiring("egret"), heron = wiring("heron");
-    promotes.stand("egret", null, egret.wiring); promotes.stand("heron", "abc", heron.wiring);
-    expect([await promotes.promotedFor("abc@notes"), await promotes.promotedFor("notes"), await promotes.promotedFor("def@notes")]).toEqual([["heron"], ["egret"], []]);
-    expect([heron.seen.asked, egret.seen.asked]).toEqual([["notes"], ["notes"]]);
-    // A seat that turned with no wiring of its own yet borrows nobody's.
-    seat = "heron";
+  test("RED: `<key-id>@notes` reads that hat's approvals alone, and the herm boots what any lit face approved", async () => {
+    const promotes = hatPromotes(), egret = wiring("egret"), heron = wiring("heron");
+    promotes.stand("egret", "def", egret.wiring); promotes.stand("heron", "abc", heron.wiring);
+    expect([await promotes.promotedFor("abc@notes"), await promotes.promotedFor("def@notes"), await promotes.promotedFor("aaa@notes")]).toEqual([["heron"], ["egret"], []]);
+    expect([...await promotes.promotedFor("herm")].sort()).toEqual(["egret", "heron"]);
+    expect([heron.seen.asked, egret.seen.asked]).toEqual([["notes", "herm"], ["notes", "herm"]]);
+    // CONTROL: a bare word that names no shared wiki borrows nobody's.
     expect(await promotes.promotedFor("notes")).toEqual([]);
+    promotes.leave("egret");
+    expect(await promotes.promotedFor("herm")).toEqual(["heron"]);
   });
 
-  test("an island that booted before its hat's wiring reads again at the watch; a shared one reads again under each later seat", async () => {
-    let seat = "egret";
-    const promotes = hatPromotes(() => seat), egret = wiring("egret"), heron = wiring("heron");
+  test("an island that booted before its hat's wiring reads again at the watch; the herm reads again as each face lights", async () => {
+    const promotes = hatPromotes(), egret = wiring("egret"), heron = wiring("heron");
     for (const id of ["herm", "abc@daemon", "def@daemon"]) expect(await promotes.promotedFor(id)).toEqual([]);
-    promotes.stand("egret", null, egret.wiring); promotes.stand("heron", "abc", heron.wiring);
+    promotes.stand("egret", "def", egret.wiring); promotes.stand("heron", "abc", heron.wiring);
     promotes.watch("egret"); promotes.watch("heron");
-    expect([egret.seen.watched, heron.seen.watched]).toEqual([[["herm"]], [["daemon"]]]);
+    expect([egret.seen.watched, heron.seen.watched]).toEqual([[["herm", "daemon"]], [["herm", "daemon"]]]);
     promotes.leave("egret"); promotes.leave("heron");
     expect([egret.seen.stops, heron.seen.stops, promotes.of("egret")]).toEqual([1, 1, null]);
-    seat = "heron";
-    promotes.stand("heron", null, heron.wiring); promotes.watch("heron");
+    promotes.stand("heron", "abc", heron.wiring); promotes.watch("heron");
     expect(heron.seen.watched.at(-1)).toEqual(["herm"]);
   });
 });

@@ -48,13 +48,13 @@ async function compose(founded: boolean, wikiId: string): Promise<{ root: string
 describe("the node lights the proved face", () => {
   test("C1 RED: a sovereign node that dials nothing lights its face", async () => {
     const { vessel } = await compose(true, "lararium");
+    await expect.poll(() => [...vessel.composedOrdinals()], { timeout: 60_000 }).toEqual([0]);
     await vessel.homeWikiSettled();
-    expect(vessel.mountOrdinal(), "the founded face stands mounted").toBe(0);
   });
 
   test("C0 CONTROL: a floor node lights no face", async () => {
     const { vessel } = await compose(false, "lararium");
     await vessel.homeWikiSettled();
-    expect(vessel.mountOrdinal()).toBeNull();
+    expect([...vessel.composedOrdinals()]).toEqual([]);
   });
 });
