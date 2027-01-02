@@ -51,7 +51,7 @@ export function headsHeldIn(repo: IslandContext["repo"]): ReadonlyMap<string, re
   const held = new Map<string, readonly string[]>();
   for (const [documentId, handle] of Object.entries(repo.handles)) {
     if (!handle.isReady()) continue;
-    try { held.set(documentId, [...decodeHeads(handle.heads())]); } catch { /* a handle that reads no heads names none */ }
+    try { held.set(documentId, [...decodeHeads(handle.heads())]); } catch (err) { console.warn(`[shore] the document ${documentId} named no heads, so no flush waits for its words: ${err instanceof Error ? err.message : String(err)}`); }
   }
   return held;
 }
@@ -73,6 +73,7 @@ export function mountedDiskProjector(): LarDiskProjector | null {
  */
 export function claimShoreVerb(
   type: string, raw: unknown, post: IslandContext["post"], projector: () => LarDiskProjector | null = mountedDiskProjector,
+  heads: () => ReadonlyMap<string, readonly string[]> = () => new Map(),
 ): boolean {
   if (type !== "wiki:place-verb") return false;
   const msg = raw as WikiMsg_PlaceVerb;
@@ -80,7 +81,8 @@ export function claimShoreVerb(
   const requestId = msg.requestId;
   const mounted = projector();
   const args = msg.args ?? {};
-  const run = async (): Promise<Record<string, unknown>> => mounted === null
+  // A wiki that keeps no folder still holds words another wiki's folder waits for, so it names its heads too.
+  const run = async (): Promise<Record<string, unknown>> => args["op"] === "heads" ? { ok: true, op: "heads", documents: Object.fromEntries(mounted?.documentHeads() ?? heads()) } : mounted === null
     ? { ok: false, refusal: "no-disk-shore", why: "this island mounts no disk projection" }
     : args["op"] === "bag-opens" ? { ok: true, stands: await madeBagOpens(String(args["bag"] ?? ""), String(args["word"] ?? "")) }
     : answerShore(mounted, args, msg.asker);
@@ -373,7 +375,7 @@ export function makeWikiPrimaryBehavior(manifest: IslandMsg_Manifest, journal?: 
     onEa:     (ctx) => base.onEa(ctx),
     // The shore verb belongs to the node-held disk capability, so its door stands here, ahead of the
     // isomorphic verb table.
-    onSignal: (type, raw, ctx) => claimShoreVerb(type, raw, ctx.post) || base.onSignal(type, raw, ctx),
+    onSignal: (type, raw, ctx) => claimShoreVerb(type, raw, ctx.post, mountedDiskProjector, () => headsHeldIn(ctx.repo)) || base.onSignal(type, raw, ctx),
     onHooAnu: (ctx) => base.onHooAnu(ctx),
   };
 }

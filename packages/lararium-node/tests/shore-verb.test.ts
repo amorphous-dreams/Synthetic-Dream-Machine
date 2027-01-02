@@ -118,4 +118,12 @@ describe("the island's shore door", () => {
     await done;
     expect(posted[0]).toMatchObject({ requestId: "req-4", result: { ok: false, refusal: "no-disk-shore" } });
   });
+
+  test("an island that mounts no projector still names the heads it holds, for the wiki whose folder waits on its words", async () => {
+    const posted: unknown[] = [];
+    await new Promise<void>((resolve) => {
+      claimShoreVerb("wiki:place-verb", place(SHORE_VERB, { op: "heads" }, "req-6"), (msg) => { posted.push(msg); resolve(); }, () => null, () => new Map([["garden", ["h1"]]]));
+    });
+    expect(posted[0]).toMatchObject({ requestId: "req-6", result: { ok: true, op: "heads", documents: { garden: ["h1"] } } });
+  });
 });

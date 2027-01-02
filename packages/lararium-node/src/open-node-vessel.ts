@@ -356,7 +356,7 @@ import { ROUTING_ARG_MALFORMED, routingObject, routingString } from "@lararium/m
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { BAG_PROJECTED_LISTENABLE, projectedFolderOf } from "./journal-append-gate.js";
 import { canonDrawnOver, type SettledMark } from "./settled-mark.js";
-import { SHORE_VERB, flushEveryShore, settledIn, shoreFlushStandDown, type ShoreFlushReading, type ShoreIslandAsk } from "./shore-verb.js";
+import { SHORE_VERB, flushEveryShore, settledIn, shoreFlushStandDown, warnUnflushed, type ShoreFlushReading, type ShoreIslandAsk } from "./shore-verb.js";
 import type { BackupDoor }                from "@lararium/keyhive/face-bundle-cut";
 import { readLocalPersonaKelChain }       from "./local-persona-kel.js";
 import { runEdgeSeatFacts, runEdgeSeatMarks, fleetRaisesOf, type WornFleet } from "./commands/edge-seats.js";
@@ -1429,7 +1429,7 @@ async function prepareNodeBootOn(
     await folders?.hush().catch((e: unknown) => console.warn(`[faces] face ${faceWho(ordinal)}'s folders took no last wave: ${e instanceof Error ? e.message : String(e)}`));
     // ITS WIKIS NAME WHAT THEY SETTLED WHILE THEY STILL STAND, so the sitting's commit says it and the next start looks at what moved alone.
     settledByFace.delete(ordinal);
-    await flushShores("all", (wikiId) => hatOfWikiId(wikiId) === keyId).then((reading) => { settledByFace.set(ordinal, settledIn(reading)); })
+    await flushShores("all", (wikiId) => hatOfWikiId(wikiId) === keyId).then((reading) => { settledByFace.set(ordinal, settledIn(reading)); warnUnflushed(reading, `[faces] ${faceWho(ordinal)} closes`); })
       .catch((e: unknown) => console.warn(`[faces] ${faceWho(ordinal)}'s wikis named no settled history: ${e instanceof Error ? e.message : String(e)}`));
     await wikiActivation?.hats.rest(keyId);
     if (own.length > 0) { await flushAtClose(ordinal); for (const id of own) void repo.removeFromCache(id as never).catch(() => {}); }
@@ -4445,8 +4445,10 @@ async function prepareNodeBootOn(
   // all bags there and writes-then-syncs, never reaching into a mounted wiki. Main
   // keeps only what rests on main itself: acts placed in a wiki's island, and residency
   // stats (a read of the main-resident manager).
-  /** Every standing wiki whose recipe grants a disk mirror. One that rests answers nothing, so it stays out: opened again, it writes what it owes. One that failed stays named, since nobody heard its last words. */
-  const mirroredWikis = (): string[] => (vmManager?.inspect() ?? []).filter(({ temperature, failed }) => temperature === "wela" || failed !== undefined).map(({ wikiId }) => wikiId).filter((wikiId) => (vmManager.mirrorBagsOf(wikiId) ?? []).length > 0);
+  /** Every standing wiki. One that rests answers nothing, so it stays out: opened again, it writes what it owes. One that failed stays named, since nobody heard its last words. */
+  const writingWikis = (): string[] => (vmManager?.inspect() ?? []).filter(({ temperature, failed }) => temperature === "wela" || failed !== undefined).map(({ wikiId }) => wikiId);
+  /** Each standing wiki whose recipe grants a disk mirror. */
+  const mirroredWikis = (): string[] => writingWikis().filter((wikiId) => (vmManager.mirrorBagsOf(wikiId) ?? []).length > 0);
   const wireVerbs: VesselOrchestration<VesselIslandPool>["wireVerbs"] = (registry, assembly) => {
     seedVesselDefaults(registry);
     // THE SHORE'S ROSTER: every island that mounts a disk shore, so a count over the shore asks them all. The daemon island
@@ -5191,11 +5193,15 @@ async function prepareNodeBootOn(
         ? await daemonShore({ op: "flush", holds, leaving: leaving !== "none" }) : { ok: false, refusal: "no-disk-shore", why: "this flush names its wikis alone" };
       asks.push({ island: "daemon", heads: () => daemonShore({ op: "heads" }), ask });
     }
-    for (const wikiId of mirroredWikis().filter((id) => only?.(id) ?? true)) {
-      const wikiShore = (args: Record<string, unknown>) => vmManager.placeWikiVerb(wikiId, { verb: "shore", args, requestedBy });
-      asks.push({ island: `wiki:${wikiId}`, heads: () => wikiShore({ op: "heads" }), ask: (holds) => wikiShore({ op: "flush", holds, leaving: leaving === "all" || (leaving === "hat" && hatOfWikiId(wikiId) === null && !isHermWiki(wikiId)) })
+    // EVERY STANDING WIKI NAMES ITS HEADS, whoever flushes: one face's wiki may hold words whose folder another's writes.
+    const flushed = new Set(mirroredWikis().filter((id) => only?.(id) ?? true));
+    for (const wikiId of writingWikis()) {
+      const wikiShore = (args: Record<string, unknown>) => vmManager.placeWikiVerb(wikiId, { verb: "shore", args, requestedBy })
         // A wiki that went to rest while the flush asked stays out, as one that rested before it does.
-        .catch(async (cause: unknown) => { if (await vmManager.rests(wikiId)) return { ok: false, refusal: "wiki-rests", why: "it rests; a read opens it" }; throw cause; }) });
+        .catch(async (cause: unknown) => { if (await vmManager.rests(wikiId)) return { ok: false, refusal: "wiki-rests", why: "it rests; a read opens it" }; throw cause; });
+      const leaves = leaving === "all" || (leaving === "hat" && hatOfWikiId(wikiId) === null && !isHermWiki(wikiId));
+      asks.push({ island: `wiki:${wikiId}`, heads: () => wikiShore({ op: "heads" }),
+        ask: async (holds) => flushed.has(wikiId) ? await wikiShore({ op: "flush", holds, leaving: leaves }) : { ok: false, refusal: "no-disk-shore", why: "this flush writes none of its files" } });
     }
     return flushEveryShore(asks);
   };

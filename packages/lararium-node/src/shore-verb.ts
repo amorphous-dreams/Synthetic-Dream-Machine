@@ -240,7 +240,13 @@ export async function shoreFlush(projector: LarDiskProjector, opts: { readonly s
   // THE HEADS COME FIRST: what a writing island held when the flush began reaches this island by sync, so the drain waits
   // until the view landed it (`headsArrived`); a drain that ran at once read an empty queue while those records still
   // crossed. The caller's abort ends this wait too.
-  if (opts.holds !== undefined && opts.holds.size > 0 && !told) await Promise.race([projector.headsArrived(opts.holds), aborted]);
+  const came = opts.holds !== undefined && opts.holds.size > 0 && !told ? await Promise.race([projector.headsArrived(opts.holds), aborted]) : null;
+  // WORDS THAT NEVER CROSSED LEAVE THE FLUSH UNWHOLE: each bag whose named heads stayed away reads unwritten, with why.
+  const neverCame = (wants: readonly { readonly bagId: string }[], why: string): FlushUnwritten[] => [...new Set(wants.map((want) => want.bagId))].map((bagId) => ({ state: "pending", uri: bagId, bagId, why }));
+  const stayedAway = came === null || came === "told" ? [] : [
+    ...neverCame(came.closed, "the far side closed before the words another part of this house holds for this bag arrived"),
+    ...neverCame(came.stopped, "the projector stopped before the words another part of this house holds for this bag arrived"),
+  ];
   // A STOP DRAINS WHAT THIS LIFE CHANGED. Each start looks at every carrier beside its file, so the looks still waiting come again.
   const looksLeft = opts.leaving === true ? await projector.shedLooks() : 0;
   if (looksLeft > 0) console.log(`[shore] flush: ${looksLeft} look(s) left for the next start`);
@@ -267,6 +273,7 @@ export async function shoreFlush(projector: LarDiskProjector, opts: { readonly s
     .sort((a, b) => byCode(a.uri, b.uri));
   const failedUris = new Set(failed.map((f) => f.uri));
   const unwritten: FlushUnwritten[] = [
+    ...stayedAway,
     ...failed.map((f) => ({ state: "failed" as const, ...f, why: "its reconcile threw again on the retry; the file stands as the failure left it" })),
     ...pending.filter((p) => !failedUris.has(p.uri)).map((p) => ({ state: "pending" as const, ...p, why: "the caller ended the wait before the queue drained; the file still stands owed" })),
   ].sort((a, b) => byCode(JSON.stringify([a.state, a.uri]), JSON.stringify([b.state, b.uri])));
@@ -348,6 +355,7 @@ export async function flushEveryShore(asks: readonly ShoreIslandAsk[], say: (lin
   // THE HEADS EVERY WRITING ISLAND HOLDS NOW, read before any island drains: a record one island's engine landed reaches the
   // island that projects it only by sync, so each flush waits until its view landed these. An island whose read refuses or
   // throws names no heads, and the reading says so.
+  say(`[shore] flush: asks ${asks.map(({ island }) => island).join(", ")}`);
   const unheard: ShoreFlushIsland[] = [];
   const heads = await Promise.all(asks.map(async ({ island, heads: read }) => {
     if (read === undefined) return null;
@@ -391,6 +399,14 @@ export async function flushEveryShore(asks: readonly ShoreIslandAsk[], say: (lin
   return { islands, whole: islands.every((i) => i.answered && i.unwrittenCount === 0) };
 }
 
+/** Say by name each island a closing flush got no whole answer from, so no face and no house closes over an owed file in silence. */
+export function warnUnflushed(reading: ShoreFlushReading, who: string, warn: (line: string) => void = console.warn): void {
+  for (const part of reading.islands) {
+    if (!part.answered) warn(`${who}: the shore's flush: the ${part.island} island did not answer: ${part.why}`);
+    else if (part.unwrittenCount > 0) warn(`${who}: the shore's flush: the ${part.island} island left ${part.unwrittenCount} carrier(s) unwritten`);
+  }
+}
+
 /**
  * THE TEARDOWN'S SHORE FLUSH, as one entry of the composition's stand-down registry (`shutdownComposition`), in its `flush`
  * phase. Pushed after the Repo's own flush entries it runs ahead of them (the registry stands down in reverse), and always before
@@ -415,10 +431,7 @@ export function shoreFlushStandDown(flush: () => Promise<ShoreFlushReading>, opt
     }
     const reading = await flush();
     opts.settled?.(settledIn(reading));
-    for (const part of reading.islands) {
-      if (!part.answered) warn(`[lararium] teardown: the shore's flush: the ${part.island} island did not answer: ${part.why}`);
-      else if (part.unwrittenCount > 0) warn(`[lararium] teardown: the shore's flush: the ${part.island} island left ${part.unwrittenCount} carrier(s) unwritten`);
-    }
+    warnUnflushed(reading, "[lararium] teardown", warn);
   } };
 }
 

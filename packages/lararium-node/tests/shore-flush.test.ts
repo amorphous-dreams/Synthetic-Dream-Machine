@@ -144,7 +144,7 @@ describe("the shore's flush", () => {
     const spoken: string[] = [], unheard = await flushEveryShore(silent({ ok: false, refusal: "no-disk-shore", why: "nothing projects here" }), (line) => spoken.push(line));
     expect(unheard.whole).toBe(false);
     expect(unheard.islands.find((one) => one.island === "daemon")).toMatchObject({ answered: false, why: "named no heads: nothing projects here" });
-    expect(spoken[0]).toContain("no heads from daemon");
+    expect(spoken[1]).toContain("no heads from daemon");
     expect((await flushEveryShore(silent({ ok: false, refusal: "wiki-rests" }))).whole).toBe(true);
   });
 
@@ -160,7 +160,7 @@ describe("the shore's flush", () => {
     expect(reading.whole, "an island that named no heads may still hold words").toBe(false);
     expect(reading.islands.filter((one) => !one.answered)).toEqual([{ island: "wiki:gone", answered: false, why: "named no heads: the island went away" }]);
     // A stop some supervisor kills leaves the island it still waited on as the one name missing here.
-    expect(said).toEqual(["[shore] flush: no heads from wiki:gone; the others named theirs by _", ...["daemon", "wiki:notes", "wiki:gone"].map((i) => `[shore] flush: ${i} answered by _, 0 file(s) written`)]);
+    expect(said).toEqual(["[shore] flush: asks daemon, wiki:notes, wiki:gone", "[shore] flush: no heads from wiki:gone; the others named theirs by _", ...["daemon", "wiki:notes", "wiki:gone"].map((i) => `[shore] flush: ${i} answered by _, 0 file(s) written`)]);
     expect(carried).toEqual(Array.from({ length: 3 }, () => ({ docA: [["a1"], ["a0"]], docB: [["b1", "b2"]] })));
   });
 

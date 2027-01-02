@@ -43,6 +43,7 @@ async function stand() {
     mirrors: [{ bagId: BAG, mirrorRoot: root }],
     carrierFileFn: async () => ({ ext: MEME_EXT, body: body(records), encoding: "utf8" }),
     viewHolds: (_bag, _uri, heads) => heads.every((h) => landed.has(h)),
+    documentOf: () => "the-bags-document",
     docHolds: (_bag, heads) => heads.every((h) => held.has(h)),
     farSideClosed: () => {
       let resolve: () => void = () => {};
@@ -75,6 +76,16 @@ const ask = (s: Awaited<ReturnType<typeof stand>>, words: string, heads?: readon
   answerShore(s.projector, { op: "settle", bag: BAG, carriers: [{ uri: URI, records: carrierHash(body(words)), ...(heads ? { heads } : {}) }] });
 
 describe("the settle word follows the heads its gesture landed", () => {
+  test("a flush whose named words never cross reads unwritten, naming the bag; once they cross it reads written", async () => {
+    const s = await stand(), holds = { "the-bags-document": [[...HEADS]] };
+    const asked = answerShore(s.projector, { op: "flush", holds });
+    await flushJobs();
+    s.far.close();
+    expect(await asked).toMatchObject({ ok: true, unwrittenCount: 1, unwritten: [{ state: "pending", uri: BAG, bagId: BAG, why: expect.stringContaining("the far side closed") }] });
+    for (const head of HEADS) s.held.add(head);
+    expect(await answerShore(s.projector, { op: "flush", holds })).toMatchObject({ ok: true, unwrittenCount: 0 });
+  });
+
   test("RED: the named records never arrive and the far side closes: the word ends naming the carrier, whoever still waits", async () => {
     const s = await stand();
     // The caller's wait has gone: nothing awaits the word. It stands, and the close alone ends it.
