@@ -1,14 +1,14 @@
 /**
  * agathodaemon-lanai: AGATHODAEMON'S HANDS AT THE LANAI (lar:///ha.ka.ba/shrine/sprite/agathodaemon). It answers each stream asking a
  * body there (`breath-asks`) by starting that body's witness, lands a refusal on the stream that asked, and closes the rooms nobody
- * lives in. It runs on the forge's own `shoreKeeper` loop.
+ * lives in. It runs on the shared `shoreKeeper` loop (shore-hand.mjs).
  */
 import { execFile } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { streamAddressOf } from '../packages/lararium-mesh/src/wake-line.ts';
 import { answerFields } from '../packages/lararium-tw5/src/breath/breath-answers.ts';
 import { LANAI_PLACE } from '../packages/lararium-tw5/src/breath/breath-asks.ts';
-import { STREAM_DIR, answerPutArgs, shoreKeeper, shoreRecords, streamAskOf } from './forge-launch.mjs';
+import { STREAM_DIR, answerPutArgs, shoreKeeper, shoreRecords, streamAskOf } from './shore-hand.mjs';
 import { closeLostRoom, laresCall, lostRooms, porchHands, witnessBody } from './porch-launch.mjs';
 import { refusedOn, whyOf } from './refused-on.mjs';
 

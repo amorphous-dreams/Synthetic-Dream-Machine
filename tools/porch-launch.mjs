@@ -34,7 +34,7 @@ import { LANAI_CODEX_RULES, launchPlan } from './summon-launch.mjs';
 import { keepWords } from './room-words.mjs';
 import { ownerStanding, startOf } from '../packages/lararium-mesh/src/owner-lives.ts';
 import { answerFields, endFields } from '../packages/lararium-tw5/src/breath/breath-answers.ts';
-import { STREAM_DIR, answerPutArgs, logTail, ownerRecord, shoreRecords, standingOf, stepsOf } from './forge-launch.mjs';
+import { STREAM_DIR, answerPutArgs, logTail, ownerRecord, shoreRecords, standingOf, stepsOf } from './shore-hand.mjs';
 import { STOOD_FIELD, stoodOf, wakeSteps } from '../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs';
 
 /** An island petname: the authority slot of `lar://<island>/…`. */
