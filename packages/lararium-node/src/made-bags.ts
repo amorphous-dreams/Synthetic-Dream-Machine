@@ -114,8 +114,10 @@ export const madeBagOpens = (bagId: string, word: string): Promise<boolean> => m
 export function standMadeBags(
   ctx: IslandContext, mirrors: readonly { readonly bagId: string; readonly mirrorRoot: string; readonly scope: string }[], joined: (bagId: string, mirrorRoot: string) => () => void,
 ): { close(): Promise<void> } | undefined {
-  const canon = mirrors.find((one) => one.scope === "daemon-canon"), personal = ctx.handles.get(wikiSlotUri(DAEMON_WIKI_SLUG, "personal"));
-  if (ctx.recipe.wikiSlug !== DAEMON_WIKI_SLUG || canon === undefined || personal === undefined) return undefined;
+  const canon = mirrors.find((one) => one.scope === "daemon-canon");
+  if (canon === undefined || ctx.recipe.wikiSlug !== DAEMON_WIKI_SLUG) return undefined;
+  const personal = ctx.handles.get(wikiSlotUri(DAEMON_WIKI_SLUG, "personal"));
+  if (personal === undefined) return undefined;
   const relation = canon.bagId.slice(bagUri(`${DAEMON_WIKI_SLUG}-`).length), shelf = dirname(canon.mirrorRoot), root = dirname(dirname(dirname(shelf)));
   if (basename(shelf) !== ENTITY_SHELVES.bags) return undefined;
   const open = new Map<string, { readonly url: string; readonly leave: () => void }>(), waiting = new Map<string, Array<(stands: boolean) => void>>(), folders = new Map<string, string>();
