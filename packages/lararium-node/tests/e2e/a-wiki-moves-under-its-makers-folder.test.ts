@@ -18,7 +18,7 @@ const filesUnder = (dir: string): string[] => !existsSync(dir) ? [] : readdirSyn
   .flatMap((e) => e.isDirectory() ? filesUnder(join(dir, e.name)) : [join(dir, e.name)]);
 const holding = (leaf: string): string[] => filesUnder(two.root).filter((path) => path.endsWith(`/${leaf}.tid`)).map((path) => path.slice(two.root.length + 1));
 
-test.each([[0, "ana", "her"], [1, "ben", "his"]] as const)("h%i, %s, moves a wiki while ana wears, and %s files follow", async (face, pet) => {
+test.each([[0, "ana", "her"], [1, "ben", "his"]] as const)("h%i, %s, moves a wiki while ana wears, and %s files follow", async (face, pet, _whose) => {
   await two.wear(0);
   const from = `${pet}-yard`, to = `${pet}-den`, wiki = `${pet}-notes`, leaf = `${pet}-bean`;
   for (const realm of [from, to]) expect(await two.call({ title: `${realm}:lar:///`, create: "true" }, "put", face)).toContain('"status":"minted"');

@@ -199,7 +199,8 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
       await down();
     }
     const { vessel } = await compose(at, founded, false);
-    expect(vessel.activeWikiId, "a founded wiki mounts as the boot asked").toBe(founded);
+    expect(vessel.activeWikiId, "a house opens on its herm").toBe(FLOOR_WIKI);
+    await page(vessel, "gardn");   // and the wiki made since answers its face by name
   });
 
   test("W3 CONTROL: after the unlock, the boot's own ask mounts and nothing waits", async () => {

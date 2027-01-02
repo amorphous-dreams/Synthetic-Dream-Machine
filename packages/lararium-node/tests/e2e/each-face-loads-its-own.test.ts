@@ -19,7 +19,7 @@ test.each([0, 1])("LOAD from h%i writes only that face's working layer", async (
     face, "source-uri": `face-${face}.txt`, "to-bag": wikiSlotUri("daemon", "working"), "change-id": `load-h${face}`,
     carriers: [{ title, text: body }],
   });
-  expect(answer, `LOAD h${face}`).toContain('"status":"done"');
+  expect(answer, `LOAD h${face}: ${answer.slice(0, 900)}`).toContain('"status":"done"');
   expect(await two.call({ title }, "get", face)).toContain(body);
   expect(await two.call({ title }, "get", other)).not.toContain(body);
 });
