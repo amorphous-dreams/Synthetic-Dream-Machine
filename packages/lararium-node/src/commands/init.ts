@@ -36,6 +36,7 @@ import { atomicWriteFileSync } from "../fs-atomic.js";
 import { genesisFoundingLine, genesisResolutionAt, genesisSeedPinned, pinGenesisSeed } from "../genesis-resolve.js";
 import { larDataDir, larBootstrapPath, larHouseRoot, larSealHome, larIdentityDir } from "../vessel-paths.js";
 import { writeFaceLabel } from "../face-labels.js";
+import { folderHoldsBook } from "../folder-book.js";
 import { FsCustodyIo } from "../custody-io.js";
 import { assertFoundingRoute, custodyTreeStands, foundCustody } from "../custody-session.js";
 import { hearthDialTiddlers, readHearthDialPin } from "../hearth-dial-pin.js";
@@ -688,9 +689,11 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<Omit<FoundFaceRes
     ?? await recoverFoundingSeedFromGroup(foundingAsk, secret.handle.doc()?.tiddlers ?? {})
     ?? await standPendingFoundingSeed(foundingAsk);
   const privateName = opts.addressSecret ? `0x${hex(opts.addressSecret)}` : card?.name ?? null;
+  const pet = opts.petname ?? opts.called, bookPours = pet !== undefined && folderHoldsBook(larHouseRoot(), pet);
+  if (bookPours) console.log(`[faces] ${pet}: its book of names waits in its folder, and opens as that folder pours`);
   const face = await foundTheFace({
     repo,
-    ...(privateName === null ? {} : { privateName }),
+    ...(privateName === null ? {} : { privateName }), bookPours,
     daemonHandle,
     secretHandle: secret.handle,
     atomSeed,
