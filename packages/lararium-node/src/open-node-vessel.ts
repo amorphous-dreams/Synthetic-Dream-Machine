@@ -1119,6 +1119,18 @@ async function prepareNodeBootOn(
     const open = openAs(key);
     return { requestedBy: `0x${bareFaceKey(key)}`, ...(open === null ? {} : { face: `lit:h${open.ordinal}` }) };
   };
+  /** Who a crossing runs as: the open face whose wiki fired it, and the worn face for a wiki no face holds. Null where that face closed as its wiki spoke. */
+  const crossesAs = (wikiId: string | null): { readonly key: string } | null => {
+    const hat = wikiId === null ? null : hatOfWikiId(wikiId);
+    if (hat === null) return houseFace();
+    for (const entry of faceEntries.values()) if (hearthName(entry.atom.key) === hat) return { key: entry.atom.key };
+    return null;
+  };
+  /** A crossing waits for its answer as every ask of this vessel's own does, so a refusal gets said: its origin reads `fired` either way. */
+  const crosses = (ask: { readonly verb: string; readonly args: Record<string, unknown>; readonly listenable?: string }, key: string): void => {
+    const failed = (why: unknown): void => { console.warn(`[noi] a ${ask.listenable ?? ask.verb} did not land (${String(ask.args["title"] ?? "")}): ${why instanceof Error ? why.message : String(why)}`); };
+    try { islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: ask.verb, args: ask.args, ...askedFor(key), requestId: newRequestId() })).answer.catch(failed); } catch (why) { failed(why); }
+  };
   /** THE FACE THAT ASKS for an act of this vessel, off the presenter its door booked: the one it names, its session's own, or the worn one. */
   const askerKey = (ctx: { readonly worn?: { readonly presenter?: string } }): string | null => ctx.worn?.presenter === undefined ? null : bareFaceKey(ctx.worn.presenter);
   /** The worn hat's folder under `faces/`, which the face-rooted grants (personal layers, temp) ask for at each mount. */
@@ -4025,11 +4037,12 @@ async function prepareNodeBootOn(
       if (e.listenable === undefined) return;
       // A fold ask fired where the daemon island mounts the herm reaches the same fold hand.
       if (e.listenable === OFFERING_FOLD_EVENT) { answerFold(typeof e.args["realm"] === "string" ? foldRealmOf(`${OFFERING_FOLD}${e.args["realm"]}`) : null); return; }
-      const ask = noiAsk({ verb: e.verb, args: e.args, requestedBy: e.listenable, listenable: e.listenable, ...(e.fromUri !== undefined ? { fromUri: e.fromUri } : {}), origin: e.origin }, houseFace() ? `0x${houseFace()!.key}` : "");
+      const crosser = houseFace();
+      const ask = noiAsk({ verb: e.verb, args: e.args, requestedBy: e.listenable, listenable: e.listenable, ...(e.fromUri !== undefined ? { fromUri: e.fromUri } : {}), origin: e.origin }, crosser === null ? "" : `0x${bareFaceKey(crosser.key)}`);
       // A CROSSING THAT MISSES THE SHAPE SAYS SO: an ask reading no noi shape logs its drop, so an origin never reads `fired`
       // over a drop no line names.
       if (!ask) { if (NOI_LISTENABLES.has(e.listenable)) console.warn(`[daemon] a ${e.listenable} ask from the daemon island reads no noi shape and drops: ${String(e.args["title"] ?? e.fromUri ?? "")} fields ${Object.keys((e.args["fields"] as Record<string, unknown> | undefined) ?? {}).join(",")}`); return; }
-      try { daemonVm.placeVerb(ask); } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; console.log("[daemon] a noi answer dropped: the island restarts"); }
+      crosses(ask, crosser!.key);
     });
     // PAR SETTLES A PERSON'S STAGED FLOOR: the daemon island stood, so its plugin reading settles the staged floor at its Nexus.
     await (async () => {
@@ -4899,14 +4912,16 @@ async function prepareNodeBootOn(
   const subscribeWorkerEventsToDaemon = (): void => {
     eventBus.subscribe<{ wikiId: string; listenable: string; payload: Record<string, string | number | boolean> }>(
       "worker.event",
-      ({ listenable, payload }) => {
+      ({ wikiId, listenable, payload }) => {
         // THE FOLD ASK kilo's `offering` pass fires from the herm island reaches the vessel's fold hand, never a daemon verb.
         if (listenable === OFFERING_FOLD_EVENT) { answerFold(foldRealmOf(String(payload["uri"] ?? ""))); return; }
         if (listenable === BAG_PROJECTED_LISTENABLE) { const path = projectedFolderOf(payload); if (path !== null) { laidFolders.add(resolvePath(path)); for (const held of foldersOf.values()) held.look(); } }
-        // NOI PRESENTS AS THE WORN FACE: a crossing's one `tiddler-put` from a pool island's kilo pass carries the house that
-        // hosts it (`noiAsk`); every other event rides as the island named it.
-        const ask = islandEventPlaced(listenable, payload, houseFace()?.key ?? null);
-        if (ask) {
+        // NOI PRESENTS AS THE FACE WHOSE WIKI FIRED IT: a crossing's one `tiddler-put` from a pool island's kilo pass carries that
+        // face and its session (`noiAsk`, `askedFor`); every other event rides as the island named it.
+        const crosser = crossesAs(wikiId), ask = islandEventPlaced(listenable, payload, crosser?.key ?? null);
+        // Only the crossing's own shape on the vessel's channel carries the session: a record's text that names a face gains none.
+        if (ask && crosser !== null && ask.origin === "channel" && NOI_LISTENABLES.has(listenable) && ask.requestedBy === askedFor(crosser.key).requestedBy) crosses(ask, crosser.key);
+        else if (ask) {
           try { daemonVm.placeVerb(ask); } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; console.log("[daemon] a worker event dropped: the island restarts"); }
         }
       },
