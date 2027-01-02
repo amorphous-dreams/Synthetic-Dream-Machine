@@ -30,7 +30,7 @@ export interface PeopleVerbPorts {
 const WHY: Readonly<Record<Extract<PeopleChange, { refusal: string }>["refusal"], string>> = {
   "no-such-person": "that spells nobody's lasting id; it reads `handle-` and 64 letters and digits, whole",
   "no-such-circle": "no circle of yours goes by that word",
-  "not-here-yet": "this face's book of names has not reached this device yet; try again once it arrives",
+  "not-here-yet": "this face's book of names has not opened here yet: it travels from your other device, or waits in this face's folder; try again once it comes",
 };
 const said = (args: Readonly<Record<string, unknown>>, key: string): string => typeof args[key] === "string" ? args[key].trim() : "";
 

@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from "node:path";
 import type { ShareEntry, ShareFace } from "@lararium/mesh/share-config";
 import { landShares, layShareEntry, matchlessLine, shareFileText } from "../../../lares-cli/src/share-doors.js";
+import { facePrivateDir } from "../../src/bag-paths.js";
 import { standTwoFaces, type TwoFaces } from "../support/two-faces.js";
 
 const [ANA, BEN] = [0, 1];
@@ -32,6 +33,11 @@ const faces = (): ShareFace[] => readdirSync(inConfig("face-labels"))
   .map((label) => ({ handleIndex: label.handleIndex, petname: label.petname, key: label.relation })).sort((a, b) => a.handleIndex - b.handleIndex);
 const read = async (face: number, title: string): Promise<string> => { await two.wear(face); return two.call({ title }); };
 const put = async (face: number, title: string, text: string): Promise<void> => { await two.wear(face); expect(await two.call({ title, text }, "put")).toContain('"status":"done"'); };
+/** How many pages of their own face a person's book of names holds on disk. */
+const ownPages = (pet: string): number => {
+  const dir = facePrivateDir(two.root, pet, { realm: "daemon", slug: "daemon", layer: "personal" });
+  return readdirSync(dir).filter((name) => /^names: face$/m.test(readFileSync(join(dir, name), "utf8"))).length;
+};
 const pour = async (face: number): Promise<void> => { await two.wear(face); await two.seat(); await two.vessel.poolSettled(); };
 
 beforeAll(async () => { two = await standTwoFaces(); });
@@ -69,6 +75,7 @@ test("after a founding, a shared wiki reads and takes words for both people agai
   };
   const bothReadOn = async (now: readonly ShareFace[]): Promise<void> => {
     expect(keys(), "each face wears the key it wore").toEqual({ ana, ben });
+    for (const pet of ["ana", "ben"]) expect(ownPages(pet), `${pet} keeps one page of their own face, however often the house gets founded`).toBe(1);
     for (const [face, title, words] of [
       [BEN, "lar://garden/#Rose", "ana grows a rose"], [BEN, "lar://garden/#Bean", "ben plants a bean"],
       [ANA, "lar://garden/#Bean", "ben plants a bean"], [ANA, "lar://diary/#Secret", "ana alone"],
