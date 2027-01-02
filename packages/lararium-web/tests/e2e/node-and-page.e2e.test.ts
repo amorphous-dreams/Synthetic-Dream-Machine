@@ -10,8 +10,8 @@
  *   P4  a person closes a draft on the page: it stays closed on both after the page loads again
  *   P5  a person claims a public name from the page, takes the claim down and puts it back, typing the face's card at each press
  *
- * TWO STEPS NO PERSON CAN TAKE ON A PAGE YET, and what stands in for each:
- *   · the join pane seats on no page yet: the test calls the vessel port's own `joinOffer` and `joinAnswer`, and the answer turns the tab
+ * ONE STEP NO PERSON CAN TAKE ON A PAGE YET: the join pane seats on no page, so the test calls the vessel port's own `joinOffer`
+ * and `joinAnswer`, and the answer turns the tab.
  *
  * No clock picks a side: each case asserts what stands, never whose write came later.
  */
