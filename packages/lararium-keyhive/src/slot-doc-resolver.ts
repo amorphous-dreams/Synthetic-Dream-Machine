@@ -246,10 +246,11 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     if (!mint && !stood.has(url) && !((await args.workingLayerRests?.(url)) ?? true)) return null;
     // THE NAMING LEADS THE FIRST BYTE: the vessel's map names this document under the face's working bag before it materializes.
     args.announceWorking?.(slug, url);
-    if (args.workingLayerDoc && !stood.has(url)) {
-      // A layer another face shared belongs to that face's home. A guest that named its own would take the maker's words on one vessel
-      // through the guest's hive, and once the guest's seat ended nothing would seal them.
-      if (owner === null) await args.faceHome?.begins(documentIdOfUrl(url) ?? url);
+    // A LAYER ANOTHER FACE SHARED GETS BEGUN BY ITS MAKER ALONE (`share-apply`). A blank one begun here would stand a guest in an empty
+    // wiki while the words travel; with none, the mount waits, says which device lacks it, and opens once the words land. A guest that
+    // named its own home would also take the maker's words on one vessel through the guest's hive, and nothing would seal them once its seat ended.
+    if (owner === null && args.workingLayerDoc && !stood.has(url)) {
+      await args.faceHome?.begins(documentIdOfUrl(url) ?? url);
       const handle = await args.workingLayerDoc(url, slug);
       await restsOrWaits(args.repo.flush([handle.documentId]));
       stood.add(url);
@@ -415,7 +416,9 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
         ...(args.floorMinter ? { floor: args.floorMinter() } : {}),
         // THE WORKING FLOOR lifts into the face's working layer, stood on ask (`workingDoc` with mint).
         ...(args.floor && args.workingLayer ? { working: { floor: args.floor, workingLayer: async (slug: string) => {
-          return (await workingDoc(slug, true))!.url;
+          const { url } = (await workingDoc(slug, true))!, { owner } = await args.workingLayer!(slug);
+          if (owner !== null && !((await args.workingLayerRests?.(url)) ?? true)) throw new WorkingLayerRefusal("not-here-yet", `another person shared "${slug}" with this face, and its words have not reached this device`);
+          return url;
         }, keeps: isPlaceWiki } } : {}),
         // THE FLOOR'S PERSONAL LAYER lifts into the face's own, stood on ask.
         ...(args.floor ? { faceLayers: { floor: args.floor, keeps: isHermWiki, faceSlot: async (slug: string, kind: "personal") => (await faceLayerDoc(slug, kind, true))!.url } } : {}),
