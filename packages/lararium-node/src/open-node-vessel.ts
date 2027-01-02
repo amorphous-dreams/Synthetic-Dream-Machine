@@ -216,7 +216,7 @@ import { daemonGenesisDir, daemonBagsDir, loadLaresConfig, tempConsentedSlugs } 
 import type { VesselLogSink } from "./vessel-log-sink.js";
 import { faceFolders } from "./face-folders.js";
 import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
-import { handedRoot, ensureRealmLabel, nameFaceHere, wikiOwnerOf, followPage, placeFounded, realmMoveWaits, realmPlacement, settleRealmMoves } from "./realm-labels.js";
+import { realmOrHanded, nameFaceHere, wikiOwnerOf, followPage, placeFounded, realmMoveWaits, realmPlacement, settleRealmMoves } from "./realm-labels.js";
 import { facePrivateWord, faceRealmOf, settleFaceFolders } from "./face-realm-folders.js";
 import { bagLeavesOf, everyWikiLeafOf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 import { spellsId } from "@lararium/mesh/place-book";
@@ -4977,9 +4977,7 @@ async function prepareNodeBootOn(
     // under its default pet name (the slug; a collision takes the shortest counter), written once and named
     // in the log. Nothing waits and no plaintext mirror goes dark.
     const ensureRealm = (slug: string): boolean => {
-      // A wiki somebody handed over lays by its id, and no label names a realm its reader never chose.
-      if (handedRoot(projectionRoot, slug)) return true;
-      try { const e = ensureRealmLabel(projectionRoot, folderWordOf(projectionRoot, slug)); if (e.line !== undefined) console.log(`[realms] ${e.line}`); return true; }
+      try { const line = realmOrHanded(projectionRoot, slug)?.line; if (line !== undefined) console.log(`[realms] ${line}`); return true; }
       catch (err) { console.warn(`[realms] ${slug}: ${err instanceof Error ? err.message : String(err)}`); return false; }
     };
     // THE QUIET POINT AT THE RE-STAND: a rename or regroup the operator made while a watch held the folders moves them now, before

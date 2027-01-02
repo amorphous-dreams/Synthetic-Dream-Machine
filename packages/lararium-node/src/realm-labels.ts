@@ -240,6 +240,17 @@ export function layHandedRoot(projections: string, id: string): void {
 }
 
 /**
+ * The place a wiki's folders lay: the realm that holds it, its default label minted on first read, or null where somebody handed the wiki over.
+ * Such a wiki lays by its id the moment anything asks, so no label names a realm its reader never chose, however early the ask comes.
+ */
+export function realmOrHanded(projections: string, named: string): RealmEnsured | null {
+  const word = folderWordOf(projections, named);
+  if (!spellsId(word) || realmPlacement(projections).petNameOf(word) !== null) return ensureRealmLabel(projections, word);
+  layHandedRoot(projections, word);
+  return null;
+}
+
+/**
  * THE FOLDER FOLLOWS THE PAGE: a wiki its maker stood in a realm (`stands-in`) lays under that realm's folder, named now where no label wears it.
  * A folder another face founded under this word keeps its place, and this face's own goes where `settleOwnWiki` lays it. Answers whether it placed.
  */

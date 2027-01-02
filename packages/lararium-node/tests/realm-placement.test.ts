@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { resolveDiskMirrors, type DiskMirrorGrant } from "../../lararium-mesh/src/vessel-island-pool-core.js";
 import { wikiBagUri, wikiSlotUri } from "../../lararium-mesh/src/wiki-recipe.js";
 import { REALMS_PROJECTION_DIR } from "../src/bag-paths.js";
-import { ensureRealmLabel, nameRealm, readRealmLabels, realmPlacement, settleRealmMoves } from "../src/realm-labels.js";
+import { ensureRealmLabel, nameRealm, placeInRealm, realmOrHanded, readRealmLabels, realmPlacement, settleRealmMoves } from "../src/realm-labels.js";
 import { SyncedTree } from "../src/synced-tree.js";
 import { fileToUriForSource } from "../src/ingest-scan.js";
 
@@ -72,11 +72,23 @@ describe("a shared wiki's placement", () => {
     const vessel = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
     expect(vessel).toMatch(/bagId: "working",[^\n]*realmBase: realmBaseOf\("wikis"/);
     expect(vessel).toMatch(/bagId: "self",[^\n]*realmBase: realmBaseOf\("bags"/);
-    expect(vessel).toMatch(/ensureRealmLabel\(projectionRoot, folderWordOf\(projectionRoot, slug\)\)/);
+    expect(vessel).toMatch(/realmOrHanded\(projectionRoot, slug\)/);
     expect(vessel).toMatch(/for \(const slug of \[\.\.\.standingRealms\]\.sort\(\)\)[^\n]*ensureRealm\(slug\)/);
     expect(vessel).toMatch(/settleRealmFolders\(\);\n/);
     expect(vessel).toMatch(/if \(foldersOf\.size > 0\) return;[\s\S]{0,120}settleRealmFolders\(\);/);
     expect(vessel).not.toMatch(/mirrorRoot: join\(projectionRoot, "wikis"\)/);
     expect(vessel).not.toMatch(/realmWaitingLine/);
+  });
+
+  test("RP5 RED: a handed wiki asked for before its folder stands lays by its id and names no realm; CONTROL: a word takes its label, and a realm its reader picked keeps it", () => {
+    const id = `id-${"a".repeat(26)}`;
+    expect(realmOrHanded(p, id)).toBeNull();
+    expect(readRealmLabels(p)).toEqual([]);
+    expect(realmPlacement(p).wikisBase(id)).toBe(join(p, "realms", id, "wikis"));
+    expect(realmOrHanded(p, "garden")?.label.petName).toBe("garden");
+    nameRealm(p, "play");
+    placeInRealm(p, "play", { slug: id });
+    expect(realmOrHanded(p, id)?.label.petName).toBe("play");
+    expect(readRealmLabels(p).map((l) => l.petName)).toEqual(["garden", "play"]);
   });
 });
