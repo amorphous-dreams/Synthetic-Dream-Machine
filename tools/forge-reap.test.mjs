@@ -602,14 +602,14 @@ const silentHouse = async (t) => {
 };
 for (const [name, hands] of [['the stream list', {}]]) {
   test(`RED while ${name} goes unanswered, another ask lands, the sweep stays held and no bench is reaped`, async (t) => {
-    const { shoreKeeper } = await import('./forge-launch.mjs');
+    const { forgeKeeper } = await import('./forge-launch.mjs');
     const cwd = await silentHouse(t);
     const removed = [], said = [], order = [];
     const git = (args) => { if (args[1] === 'list') return 'worktree /b/done\0HEAD h\0branch refs/heads/bench/p/p.crosses.east\0\0'; if (args[1] === 'remove') removed.push(args[3]); return ''; };
     void sweepBenches((o) => reap({ ...o, ...hands, cwd, sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }) }), (line) => said.push(line), async () => {}).then(() => order.push('sweep'));
     let landed;
     const answered = new Promise((done) => { landed = done; });
-    const keeper = shoreKeeper({
+    const keeper = forgeKeeper({
       records: async () => [{ title: 'ask-1' }], select: (f) => ({ title: f.title, asked: 'now' }), supervised: async () => new Set(), sweep: async () => {}, say: () => {},
       act: async (ask, land) => { await land(ask.title, { ok: 'yes' }); order.push('ask'); landed(); }, put: async () => {},
     });

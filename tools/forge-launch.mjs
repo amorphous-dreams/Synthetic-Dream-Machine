@@ -15,19 +15,19 @@ import { watchFolders } from "../packages/lararium-node/src/folder-watch.ts";
 import { hostname } from "node:os";
 import { run, LAUNCH_CAPS, capGround, bearingWord } from "./summon-launch.mjs";
 import { keyLine, keyState, keyWatch, recordKeyState } from "./forge-key.mjs";
-import { streamAddressOf, wakeLineOfStream, wakeOfLine } from "../packages/lararium-mesh/src/wake-line.ts";
-import { asksBody } from "../packages/lararium-tw5/src/breath/breath-asks.ts";
-import { STOOD_FIELD, answerFields, endFields, residueUnset } from "../packages/lararium-tw5/src/breath/breath-answers.ts";
+import { streamAddressOf, wakeOfLine } from "../packages/lararium-mesh/src/wake-line.ts";
+import { STOOD_FIELD, answerFields, endFields } from "../packages/lararium-tw5/src/breath/breath-answers.ts";
 import { reap, readBench, defaultSources } from "./forge-reap.mjs";
 import { evictUnheld } from "./build-cache.mjs";
 import { restingTmp, shedRested } from "./forge-tmp-shed.mjs";
-import { stepLeaves, stoodOf, wakeSteps } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
+import { stoodOf, wakeSteps } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
 import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, readyInForge, readyingArgsOf, benchesInForge, liftBench, shedLanded, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver, BENCH_CUT_REF, OWED_REF } from "./talos-land.mjs";
 import { ciKeeper, tell } from "./talos-ci.mjs";
 import { sideKeeper } from "./talos-side.mjs";
 import { RUN as CI_RUN, SIDE as SIDE_RUN } from "../packages/lararium-tw5/src/talos-ci.ts";
 import { askOf as recordAskOf, isDraft } from "../packages/lararium-tw5/src/vulcan-pass.ts";
+import { STREAM_DIR, answerPutArgs, logTail, ownerRecord, putCause, shoreKeeper, shoreRecords, standingOf, stepsOf, streamAskOf } from "./shore-hand.mjs";
 import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeEra, readForgeTrunk, readsThroughRestand, repoNameOf, seatOf, standsDown, waitsThroughRestand } from "./forge-config.mjs";
 import { landingsOf, lineNamed, lineOf, readForgeLines } from "./forge-lines.mjs";
 import { READYING_RESTS, READYING_WALKS, seatOfFields, seatUnder, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
@@ -62,7 +62,6 @@ export async function mirrorPath(checkout = "/checkout", repos = "/lar/realms/fo
 // tick names the same process, so a recycled pid reads dead, and a record naming another host names a forge container already replaced
 // (`ownerLives`, tools/forge-pin.mjs).
 const HOST = hostname();
-export const ownerRecord = (host = HOST, pid = process.pid, start = startOf(pid)) => JSON.stringify({ pid, start, host });
 export { ownerLives };
 
 // The mirror lock covers one short git act (fetch, ref reads, worktree add or remove), never an install. A peer waits for it
@@ -658,8 +657,6 @@ export const FORGE_WIKI = "forge";
 export const FORGE_REALM = "forge";
 /** The forge wiki's projection, as the forge binds it. */
 export const SHORE = "/lar/realms/forge/wikis/forge";
-/** Where the shrines' streams rest on the shore (each `<pet>/<stream>.tid` beneath). */
-export const STREAM_DIR = "ha.ka.ba/shrine/spirit";
 /**
  * Where asks rest on the shore: the streams asking a body, and the crest msgs the talos pass sends the land hand, each a stream of
  * Talos's shrine (`shrine/sprite/talos/crest-<key>`, the-forge #/talos-sprite); a stream there that asks nothing reads as no ask.
@@ -678,31 +675,12 @@ export const FORGE_HOME = "/home/forge";
  */
 export const benchBranchOf = (line) => `bench/${line.pet}/${line.word}`;
 
-/** A projected record's fields: the header lines of a `.tid`, up to its first blank line. */
-export function tidFields(text) {
-  const fields = {};
-  for (const line of String(text ?? "").split("\n")) {
-    if (line.trim() === "") break;
-    const i = line.indexOf(": ");
-    if (i > 0) fields[line.slice(0, i)] = line.slice(i + 2);
-  }
-  return fields;
-}
-/**
- * A STREAM ASKING A BODY (the summons IS the stream), as `breath-asks` reads it at the place this keeper stands. The prompt speaks
- * FROM THE STREAM (its title and the island the keeper hears). Pure.
- */
-export function streamAskOf(fields, place = FORGE_PLACE, realm = FORGE_REALM) {
-  if (!asksBody(fields, place)) return null;
-  const prompt = wakeLineOfStream(fields.title, realm);
-  return { title: fields.title, asked: fields.asked || "", kind: "launch", prompt, line: wakeOfLine(prompt) };
-}
 // A crest's open-ask read, and a word's to a maker, stand in Vulcan's pass (packages/lararium-tw5/src/vulcan-pass.ts); a stream's stands here: the keeper
 // speaks its line FROM THE STREAM, never a prompt it carries, and seats its home and bench.
 export function askOf(fields) {
   // A parallel draft keeps its target's breath, yet asks nothing (vulcan-pass.ts `isDraft`).
   if (isDraft(fields)) return null;
-  const stream = streamAskOf(fields);
+  const stream = streamAskOf(fields, FORGE_PLACE, FORGE_REALM);
   if (stream === null) {
     const open = recordAskOf(fields);
     return open?.kind === "land" || open?.kind === "tell" ? open : null;
@@ -718,66 +696,14 @@ export function askOf(fields) {
   } };
 }
 
-/** The `lares put` args one breath answer takes: its fields, and the residue it burns. Pure. */
-export const answerPutArgs = (title, recipe, fields) => {
-  const unset = residueUnset(fields);
-  return ["put", `title=${wikiTitle(recipe, title)}`, `fields=${JSON.stringify(fields)}`, ...(unset.length > 0 ? [`unset=${unset.join(",")}`] : [])];
-};
-
-/** Every `.tid` beneath a shore dir, walked in name order (a stream's path may run deeper than one segment). */
-async function tidsUnder(dir) {
-  let entries = [];
-  try { entries = await readdir(dir, { withFileTypes: true }); } catch { return []; }
-  const out = [];
-  for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...await tidsUnder(path));
-    else if (entry.isFile() && entry.name.endsWith(".tid")) out.push(path);
-  }
-  return out;
-}
-/** Every record the shore holds at the ask places, its header fields read whole from the files the vessel projects. */
-export async function shoreRecords(shore = SHORE, dirs = ASK_DIRS) {
-  const records = [];
-  for (const dir of dirs) {
-    for (const file of await tidsUnder(join(shore, dir))) {
-      let text; try { text = await readFile(file, "utf8"); } catch { continue; }
-      records.push(tidFields(text));
-    }
-  }
-  return records;
-}
 /** Every open ask the shore holds. */
 export const openAsks = async (shore = SHORE, dirs = ASK_DIRS) => (await shoreRecords(shore, dirs)).map(askOf).filter((a) => a !== null);
 
 /** The forge's one write: a field patch on the ask's own record in the forge wiki, through the house's door. */
 export const putAnswer = (title, fields) => exec("lares", answerPutArgs(title, FORGE_WIKI, fields));
 
-/** The last words of a body's log (its final bytes, whitespace folded to one line), so a return outlives the reap that deletes the log. */
-export const LOG_TAIL_BYTES = 1500;
-export async function logTail(path, bytes = LOG_TAIL_BYTES) {
-  const text = await readFile(path, "utf8");
-  return text.slice(-bytes).replace(/\s+/g, " ").trim();
-}
-
 /** The log a body's words streamed into: the receipt's, the ask's own, or the bench's. */
 const bodyLogOf = (open) => open.result?.log ?? open.ask?.log ?? (typeof open.result?.bench === "string" ? benchLog(open.result.bench, open.ask) : null);
-
-/** A stream's fields as the house holds them now, read through the door (the shore may lag a body's own return). */
-export async function standingOf(title, wiki = FORGE_WIKI, [cmd, lead] = ["lares", []]) {
-  const { stdout } = await exec(cmd, [...lead, "get", `title=${wikiTitle(wiki, title)}`, "aperture=arc", "json=true"], { maxBuffer: 16 * 1024 * 1024 });
-  const answer = JSON.parse(stdout);
-  if (!answer?.ok) throw new Error(`the door answered no record for ${title}`);
-  return answer.data?.tiddler?.fields ?? {};
-}
-
-/** The leaves of the ahs standing under a stream, read through the door. */
-export async function stepsOf(title, wiki = FORGE_WIKI, [cmd, lead] = ["lares", []]) {
-  const { stdout } = await exec(cmd, [...lead, "get", `title=${wikiTitle(wiki)}`, `filter=[prefix[${title}/ah/]]`, "all=true", "json=true"], { maxBuffer: 16 * 1024 * 1024 });
-  const titles = JSON.parse(stdout)?.data?.titles;
-  if (!Array.isArray(titles)) throw new Error(`the door listed no steps for ${title}`);
-  return stepLeaves(title, titles);
-}
 
 /**
  * A STREAM RESTS (lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin): the forge's answer to a body's end is the kairos the
@@ -995,7 +921,7 @@ export function superviseWake(open, put, { hold, start = fork, script = join(HER
     catch (error) { void failed(error.message); }
   });
 }
-export async function actOn(open, put = putAnswer, { launch = run, probe = wakeReadiness, provision = provisionBench, standing = standingOf, steps = stepsOf, tail = logTail, talos = async (o, p) => { const at = seatOfFields(o.ask); return walkLand(o, at ? { ...(await talosHandsHere(at)), put: p } : { put: p }); }, carry = tell, rests = streamRests, readies = readiesHere, hold = () => () => {}, say = (line) => console.log(`forge: ${line}`) } = {}) {
+export async function actOn(open, put = putAnswer, { launch = run, probe = wakeReadiness, provision = provisionBench, standing = (title) => standingOf(title, FORGE_WIKI), steps = (title) => stepsOf(title, FORGE_WIKI), tail = logTail, talos = async (o, p) => { const at = seatOfFields(o.ask); return walkLand(o, at ? { ...(await talosHandsHere(at)), put: p } : { put: p }); }, carry = tell, rests = streamRests, readies = readiesHere, hold = () => () => {}, say = (line) => console.log(`forge: ${line}`) } = {}) {
   // THE ACT HOLDS ITS TREE (tools/forge-pin.mjs): a land walk holds the pin it started on until it answers, a body until its end
   // reaches this forge, so a re-pin waits for kairos and never hands a child new code under an old parent.
   const release = hold();
@@ -1064,77 +990,9 @@ export async function recordHandAct(ready, put = putAnswer, say = () => {}) {
   catch (error) { say(`the hand act ${act.title} did not land (${putCause(error)})`); return false; }
 }
 
-/** Why a put refused, in one line: the CLI's own last word on stderr where it said one, else the error. Pure. */
-export const putCause = (error) => {
-  const said = String(error?.stderr ?? "").trim().split("\n").filter(Boolean).at(-1);
-  return (said || String(error?.message ?? error)).replace(/\s+/g, " ");
-};
-
-/**
- * THE KEEPER: one reconcile at a time, a wake during one runs one more. An ask this process took stays taken (by title and moment)
- * until the shore drops it from the open set, so a render that lags the answer's put never acts twice.
- *
- * AN ANSWER NEVER DIES IN A LOG: a put that refuses leaves its fields OWED (title -> the fields, later puts merged over earlier),
- * names its cause, and each pass puts the whole owed answer again (one put in flight per title) until a put lands or the shore
- * shows every owed field. Events pace the retry; the shore's state clears it; no clock decides.
- */
-export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = askOf, act = actOn, put = putAnswer, sweep = () => sweepBenches(), refresh = () => {}, admits = () => true, supervised = supervisedAsks, say = (line) => console.log(`forge: ${line}`) } = {}) {
-  const taken = new Map(), owed = new Map(), flying = new Set(), resting = new Map();
-  // Every deferred ask rests under one pause and wakes in one pass; a hand that asks a title anew walks at once.
-  let pause = null;
-  const rest = (ask) => {
-    resting.set(ask.title, ask.asked);
-    // clockless: P — this pause only wakes another pass; the act's own answer decides.
-    pause ??= setTimeout(() => { pause = null; resting.clear(); void reconcile(); }, 4 * 60 * 1000);
-    pause.unref?.();
-  };
-  const flush = async (title) => {
-    if (flying.has(title) || !owed.has(title)) return;
-    flying.add(title);
-    const fields = owed.get(title);
-    try { await put(title, fields); if (owed.get(title) === fields) owed.delete(title); }
-    catch (error) { say(`${title}: the answer did not land; it stays owed to the next pass (${putCause(error)})`); }
-    finally { flying.delete(title); }
-    if (owed.has(title) && owed.get(title) !== fields) await flush(title);
-  };
-  const land = async (title, fields) => { owed.set(title, { ...owed.get(title), ...fields }); await flush(title); };
-  let running = null, again = false;
-  const pass = async () => {
-    refresh();
-    const shown = await records(shore);
-    const byTitle = new Map(shown.map((fields) => [fields.title, fields]));
-    for (const [title, fields] of owed) {
-      const has = byTitle.get(title);
-      if (has && Object.entries(fields).every(([k, v]) => has[k] === v)) owed.delete(title);
-      else void flush(title);
-    }
-    const reserved = await supervised();
-    const asks = shown.map(select).filter((a) => a !== null);
-    const open = new Set(asks.map((a) => a.title));
-    for (const title of [...taken.keys()]) if (!open.has(title)) taken.delete(title);
-    for (const ask of asks) {
-      if (taken.get(ask.title) === ask.asked || resting.get(ask.title) === ask.asked) continue;
-      if (reserved.has(JSON.stringify([ask.title, ask.asked]))) continue;
-      // A NEW PIN STANDS READY (tools/forge-pin.mjs): the ask stays untaken on the shore, and the re-exec'd forge takes it on its first pass.
-      if (!admits(ask)) continue;
-      taken.set(ask.title, ask.asked);
-      say(`${ask.title}: taken (asked ${ask.asked || "unmarked"})`); // a take names itself, so a stranded ask reads unheard or hung, never both
-      try { void Promise.resolve(act(ask, land)).then((result) => {
-        if (result?.outcome !== "ask" || taken.get(ask.title) !== ask.asked) return;
-        taken.delete(ask.title);
-        rest(ask);
-      }).catch((error) => say(`${ask.title}: the act refused (${putCause(error)})`)); }
-      catch (error) { say(`${ask.title}: the act refused (${putCause(error)})`); }
-    }
-    void sweep();
-  };
-  const reconcile = () => {
-    if (running) { again = true; return running; }
-    running = (async () => { do { again = false; try { await pass(); } catch (error) { say(`the shore read refused: ${String(error?.message ?? error)}`); } } while (again); })().finally(() => { running = null; });
-    return running;
-  };
-  return { reconcile, taken, owed };
-}
+/** The forge's keeper: the shared loop (`shoreKeeper`) over the forge's own shore, asks and hands. */
+export const forgeKeeper = (own = {}) => shoreKeeper({ shore: SHORE, records: (shore) => shoreRecords(shore, ASK_DIRS), select: askOf, act: actOn, put: putAnswer,
+  sweep: () => sweepBenches(), supervised: supervisedAsks, say: (line) => console.log(`forge: ${line}`), ...own });
 /** A file event names an ask's place on the shore (the shards and every other record never wake the keeper). */
 export const asksMoved = (filename) => typeof filename === "string" && ASK_DIRS.some((dir) => filename === dir || filename.startsWith(`${dir}/`));
 
@@ -1300,7 +1158,7 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
       mirrors: mirrorsHere, trunk: (at) => readForgeTrunk(at), hold, lock: withMirrorLock, put: (fields) => putAnswer(SIDE_RUN, fields),
       git: async (args, env) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024, ...(env ? { env: { ...process.env, ...env } } : {}) })).stdout,
     });
-    const keeper = shoreKeeper({ sweep: () => door.sweep(swept), refresh: key.look, admits: (ask) => heard && pin.admits(ask) && (ask.kind !== "land" || key.pushes()), act: actsOn({ hold, pinned: () => running !== null || pin.ready }) });
+    const keeper = forgeKeeper({ sweep: () => door.sweep(swept), refresh: key.look, admits: (ask) => heard && pin.admits(ask) && (ask.kind !== "land" || key.pushes()), act: actsOn({ hold, pinned: () => running !== null || pin.ready }) });
     // The kernel's file events on the shore pace the keeper; a shore absent now takes its watch at the door's next return.
     let shoreHeld = null, shoreSaid = false;
     function armShore() {

@@ -5,7 +5,7 @@
  */
 import { expect, test } from "vitest";
 import { nameThing, type PageToSave, type PlaceBook } from "@lararium/mesh/place-book";
-import { mintFace } from "@lararium/mesh/thing-id";
+import { mintFace, mintThing } from "@lararium/mesh/thing-id";
 import { realmOf, standIn } from "@lararium/mesh/stands-in";
 import { makeThing } from "@lararium/mesh/wiki-by-word";
 import { realmChosen, realmOrNone, standWhereUnsaid } from "../src/realm-chosen.js";
@@ -58,4 +58,10 @@ test("two folders whose words cross both get their wiki: the one whose realm can
   expect(first).toMatchObject({ at: { realm: expect.any(String) }, unmet: undefined });
   expect(second).toEqual({ at: { realm: null }, unmet: expect.stringMatching(/^realm-word-worn: /) });
   await expect(realmOrNone(book, { realm: "work" }), "a person's own line refuses").rejects.toMatchObject({ reason: "realm-word-worn" });
+});
+test("a folder marked with a wiki this face's book never named founds no realm around it, and a realm already there still takes its pages", async () => {
+  const book = bookInHand(), strange = mintThing("x").id, pour = { slug: strange, word: "garden", realm: "garden", "realm-or-none": "yes" };
+  expect(await realmOrNone(book, pour)).toEqual({ realm: null, unmet: expect.stringMatching(/^no-such-name: /) }); expect([...await book.realms()], "no word leads to an empty place").toEqual([]);
+  const garden = idOf(await book.make("garden", "realm"));
+  expect(await realmOrNone(book, pour)).toEqual({ realm: { id: garden, word: "garden" } });
 });
