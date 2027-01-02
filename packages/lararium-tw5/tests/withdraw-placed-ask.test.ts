@@ -77,6 +77,17 @@ describe("the island withdraws a placed ask whose caller left", () => {
 });
 
 describe("an ask withdrawn before the dispatcher stands", () => {
+  test("an ask whose dispatch falls still gets its end told", async () => {
+    const answers = memoryAnswerStore(), getLive = answers.getLive.bind(answers);
+    let falls = true;
+    answers.getLive = async (title: string) => { if (falls) { falls = false; throw new Error("the look-up fell"); } return getLive(title); };
+    const dispatcher = new VerbDispatcher({ daemon: makeDaemon(), answers, registry: new VerbTable(), localOf: () => true });
+    dispatcher.start();
+    dispatcher.placeVerb({ verb: "hold", args: {}, requestedBy: "me", requestId: "fell" });
+    await settle();
+    dispatcher.stop();
+    expect((await getLive(OUTCOME_URI_PREFIX + "fell"))?.tiddler["error-message"]).toContain("the look-up fell");
+  });
   test("a caller that left in the instant its ask got placed, or before the dispatcher stood, still gets its end told, and nothing runs", async () => {
     const registry = new VerbTable(), ran: string[] = [], answers = memoryAnswerStore();
     registry.register("hold", async (_args, ctx) => { ran.push(ctx.invocation.requestId); return {}; });

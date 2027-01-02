@@ -1254,13 +1254,15 @@ export class VerbDispatcher {
     void this.intake(async () => {
       const prior = await this.opts.answers.getLive(OUTCOME_URI_PREFIX + requestId);
       return { run: this.startAsk(invocation, prior?.tiddler, abort.signal) };
-    }).then((started) => started.run).then(async () => {
-      // A CALLER THAT LEFT BEFORE ITS ASK RAN still gets an outcome, in this one place for every queue it may have waited in: the seat's wait
-      // ends on that outcome alone, and a face closes only once each wait it admitted has ended.
-      if (!abort.signal.aborted || await this.opts.answers.getLive(OUTCOME_URI_PREFIX + requestId)) return;
-      await dispatchVerb(this.opts.answers, invocation, () => Promise.reject(watchWithdrawn()), this.opts.choreOf?.(invocation));
+    }).then((started) => started.run).then(() => null, (fault: unknown) => ({ fault })).then(async (fell) => {
+      // EVERY ASK THAT ENDS HAS AN OUTCOME, and this one place gives it to an ask whose caller left before it ran, in whichever queue it waited,
+      // and to one whose dispatch fell. The seat's wait ends on that outcome alone, and a face closes only once each wait it admitted has ended.
+      if (fell === null && !abort.signal.aborted) return;
+      if (fell !== null) console.error("[verb-dispatcher] verb dispatch crashed:", fell.fault);
+      if (await this.opts.answers.getLive(OUTCOME_URI_PREFIX + requestId)) return;
+      await dispatchVerb(this.opts.answers, invocation, () => Promise.reject(fell === null ? watchWithdrawn() : fell.fault), this.opts.choreOf?.(invocation));
     }).catch((err) => {
-      console.error("[verb-dispatcher] verb dispatch crashed:", err);
+      console.error("[verb-dispatcher] an ask ended and its outcome did not land:", err);
     }).finally(() => {
       this.inFlightAbort.delete(requestId);
       this.opts.onConcluded?.(requestId);
