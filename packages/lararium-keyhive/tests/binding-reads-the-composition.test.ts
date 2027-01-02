@@ -377,7 +377,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     vessel.stop(); rig.shut(); other.shut(); know.mockRestore();
   });
 
-  test("RED pages in an unworn face's own folder here begin its daemon layers as its wiki wakes, at the address every device of that face computes; CONTROL: an empty folder, or a face its circle never seated, begins none", async () => {
+  test("RED a vessel that runs a face's engine begins its daemon layers as its wiki wakes, at the address every device of that face computes; CONTROL: a look from a place that runs none, or a face its circle never seated, begins none", async () => {
     const diskMirrors = [{ bagId: wikiSlotUri("daemon", "working"), mirrorRoot: "/house/faces/ben/wikis/daemon", scope: "daemon" }];
     const ben = { handleIndex: 7, personaGroupId: "0x" + "7c".repeat(32), faceRelation: "7d7d7d7d-7d7d-4d7d-9d7d-7d7d7d7d7d7d", faceAddressSecret: "7e".repeat(32), atom: { key: "7f".repeat(32) }, diskMirrors };
     const rig = await wornHive(), other = await faceHivePort({ atom: { seed: "71".repeat(32), key: ben.atom.key }, holds: () => false });
@@ -386,15 +386,15 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     const { vessel, bind } = await browserVessel({ port: rig.port, homes: { ...rig.homes, face: (key: string) => rig.homes.face(key) ?? other.homes.face(key) } }, 0x5b), wiki = hatWikiId(hearthName(ben.atom.key));
     vessel.stand();
     const own = ownLayerUrl("daemon", 0x7e).replace("automerge:", ""), begun = () => Object.hasOwn(repo.handles, own);
-    vessel.lit({ ...ben, folderHolds: true } as never);
+    vessel.lit({ ...ben, beginsHere: true } as never);
     expect([(await bind(wiki)).workingUrl, begun()], "its circle seated nobody here").toEqual([null, false]);
-    await vessel.dark(ben.atom.key); vessel.lit({ ...ben, folderHolds: false } as never);
+    await vessel.dark(ben.atom.key); vessel.lit({ ...ben, beginsHere: false } as never);
     seated = true;
-    expect([(await bind(wiki)).workingUrl, begun()], "an empty folder").toEqual([null, false]);
-    await vessel.dark(ben.atom.key); vessel.lit({ ...ben, folderHolds: true } as never);
+    expect([(await bind(wiki)).workingUrl, begun()], "a place that only looks").toEqual([null, false]);
+    await vessel.dark(ben.atom.key); vessel.lit({ ...ben, beginsHere: true } as never);
     const woke = await bind(wiki);
     expect([woke.personalUrl, woke.workingUrl]).toEqual([ownFaceLayerUrl("daemon", "personal", 0x7e), ownLayerUrl("daemon", 0x7e)]);
-    expect(woke.hat, "no wear seated it, so its first wear still takes the seat").toMatchObject({ unseated: true, diskMirrors });
+    expect(woke.hat).toMatchObject({ diskMirrors });
     vessel.stop(); rig.shut(); other.shut(); know.mockRestore();
   });
 

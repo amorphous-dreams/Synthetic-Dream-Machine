@@ -19,7 +19,7 @@ import { answerRingOf } from "./answer-home.js";
 import type { Hand } from "./session-contract.js";
 
 /** The island's direct channel, as the daemon VM hands it out. */
-export type PlaceIslandVerb = (o: { verb: string; args: Record<string, unknown>; requestedBy: string; requestId: string; asker?: Hand }) => void;
+export type PlaceIslandVerb = (o: { verb: string; args: Record<string, unknown>; requestedBy: string; requestId: string; asker?: Hand; face?: string }) => void;
 
 /** An island verb that ended in an error, with the island's own words and, where it refused by name, that name. */
 export class IslandVerbRefused extends Error {
@@ -81,6 +81,8 @@ export function askIslandVerb(opts: {
   readonly requestId:    string;
   /** The hand the asking door read, booked with this one act (`ctx.asker`); absent, the act books none. */
   readonly asker?:       Hand;
+  /** The lit face this vessel's own ask runs as (`lit:h<ordinal>`), bound here as the door binds a session's. */
+  readonly face?:        string;
   /** The vessel's own gate before the ask crosses (the node's engine watch); null lets it cross. Absent, every ask crosses. */
   readonly gate?:        (verb: string, args: Record<string, unknown>) => { readonly message: string; readonly refusal: string } | null;
 }): IslandAsk {
@@ -113,7 +115,7 @@ export function askIslandVerb(opts: {
     void check().then(() => {
       if (settled) return;
       placed = true;
-      opts.placeVerb({ verb: opts.verb, args: opts.args, requestedBy: opts.requestedBy, requestId: opts.requestId, ...(opts.asker ? { asker: opts.asker } : {}) });
+      opts.placeVerb({ verb: opts.verb, args: opts.args, requestedBy: opts.requestedBy, requestId: opts.requestId, ...(opts.asker ? { asker: opts.asker } : {}), ...(opts.face ? { face: opts.face } : {}) });
     }, fault);
   });
   return { answer, abandon: () => abandon() };
