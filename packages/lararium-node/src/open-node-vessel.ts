@@ -1504,7 +1504,7 @@ async function prepareNodeBootOn(
   // in this process, and a lock always finds a floor to stand on.
   const floorHold = sovereign ? null : hiveDir(storageDir, placeHome.key);
   if (floorHold !== null) holdHive(floorHold, "the house's own record");
-  const { repo, hives, standing: homeStanding, links: answeringHomes, linkOf, keys: homeKeys, docsOf, docsOfWiki, abroadRepos } = await standRepoHomes({
+  const { repo, hives, standing: homeStanding, links: answeringHomes, linkOf, keys: homeKeys, docsOfWorn, docsOfWiki, abroadRepos } = await standRepoHomes({
     place: placeHome, rests: (key) => openHiveFiles(hiveDir(storageDir, key)), planes: (group) => bootPlanes(larBootstrapPath())(group), lit: () => homeLit(), fault,
     acts: faceActsOf, stored: (address) => holderHears(address), boards: (group, end) => boardsOfLink(group, end), worn: () => houseFace()?.key ?? null, aside: (device) => asideDevices.holds(device),
   });
@@ -3967,7 +3967,7 @@ async function prepareNodeBootOn(
     const islandOpening: Pick<Parameters<typeof standDaemonIsland>[0], "readJoinedFaces" | "open"> = {
       readJoinedFaces,
       open: async ({ pluginCids, aside, joinedFaces }) => openDaemonVm({
-        repo, docs: docsOf(null),
+        repo, docs: docsOfWorn,
         hivePort: hiveDoorPort(),
         // Custody names the secret home: a shut custody refuses `vessel-locked`, and one that names none `place-faceless`.
         vesselDoor: async () => {

@@ -54,6 +54,7 @@ import { floorReadFace } from "@lararium/mesh/floor-bag";
 import { isHouseCanonBag, requireKahuReach, type KahuAsker, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import { bagUri } from "@lararium/mesh/lar-uris";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { designatedBagOf } from "@lararium/mesh/recipe";
 import { DAEMON_WIKI_SLUG, expandRecipe, recipeFromRecord, wikiSlotKindOf, wikiSlotUri, type WikiSlotKind, recipeFloorStack } from "@lararium/mesh/wiki-recipe";
 import {
@@ -64,6 +65,7 @@ import {
   realmStandingPointer,
   readRealmStanding,
   keepsRealmBook,
+  realmHandOf,
   realmPenRefusal,
 } from "@lararium/mesh/realm-bag";
 import { tiddlerText } from "@lararium/mesh/base-doc";
@@ -156,6 +158,10 @@ function laneResolved(lane: NonNullable<MemeVerbOptions["faceLane"]>, target: Om
   return { bag: lane.bag, sink: storeMemeSink(lane.store, lane.bag, origin), anchor: false };
 }
 
+/** For which face each engine opened each realm document, and the release it waits on. */
+const OPENED = new WeakMap<object, Map<string, { readonly hand: number | null; readonly free: Promise<void> }>>();
+const openedForHand = (repo: object) => { let held = OPENED.get(repo); if (!held) OPENED.set(repo, held = new Map()); return held; };
+
 /** The daemon's options off its island context — reach across both registry planes (access ≠ load). */
 export function memeVerbOptions(
   ctx: Pick<IslandContext, "composite" | "tw5" | "repo" | "catalogUrl" | "faceCatalogUrl" | "floorUrl" | "floorCanon">,
@@ -234,22 +240,37 @@ export function memeVerbOptions(
       if (!standing) return null;
       const rec = standing.bags.get(bag)!;
       if (!keepsRealmBook((await catalog!.handle()).doc(), rec)) return null;
-      const handle = await findOrThrow(ctx.repo, rec.docUrl, `${bag} (realm bag)`).catch(() => null);
+      const handle = await findOfRealm(rec.docUrl, `${bag} (realm bag)`).catch(() => null);
       return handle ? new AutomergeDocStore(handle, bag) : null;
     },
     realmAway: async (bag) => {
       const book = (await realmStanding(bag))?.bags.get(bag);
       if (!book) return null;
-      try { await findOrThrow(ctx.repo, book.docUrl, `${bag} (realm bag)`); return null; }
+      try { await findOfRealm(book.docUrl, `${bag} (realm bag)`); return null; }
       catch (cause) { return new VerbRefusal("realm-book-away", `realm-book-away: the realm lists "${bag}", and its words have not reached this device (${cause instanceof Error ? cause.message : String(cause)}); nothing ran`); }
     },
     realmRefusal: async (bag) => {
       const book = (await realmStanding(bag))?.bags.get(bag);
       if (!book) return null;
-      const register = await findOrThrow(ctx.repo, realmDocUrl(book.realmId), "realm").catch(() => null);
+      const register = await findOfRealm(realmDocUrl(book.realmId), "realm").catch(() => null);
       return await realmPenRefusal((await catalog!.handle()).doc(), register?.doc(), book);
     },
   };
+
+  /**
+   * A document of a realm, opened for the face its lists answer now (`realmHandOf`). Two faces of one house may each keep a copy of one book, under
+   * one address. So once the lists answer another face, this engine lets the older copy go, its words saved, and opens the document afresh.
+   */
+  async function findOfRealm(url: string, what: string): ReturnType<typeof findOrThrow> {
+    const hand = realmHandOf((await catalog!.handle()).doc()), opened = openedForHand(ctx.repo), before = opened.get(url);
+    if (before && before.hand === hand) await before.free;
+    else {
+      const free = before ? before.free.then(() => ctx.repo.removeFromCache(documentIdOfUrl(url) as never)) : Promise.resolve();
+      opened.set(url, { hand, free });
+      await free.catch((error: unknown) => { if (opened.get(url)?.free === free) opened.set(url, before!); throw error; });
+    }
+    return await findOrThrow(ctx.repo, url, what);
+  }
 
   /** Read the bag's registration from the vessel's pinned realm planes. */
   async function realmStanding(bag: string): Promise<{ realmId: string; bags: ReadonlyMap<string, import("@lararium/mesh/realm-bag").RealmBagRegistration> } | null> {
@@ -276,7 +297,7 @@ export function memeVerbOptions(
   async function realmReach(key: string, bag: string): Promise<LarTiddlerStore | null> {
     const standing = (await realmStanding(key))?.bags.get(key);
     if (!standing) return null;
-    const handle = await findOrThrow(ctx.repo, standing.docUrl, `${bag} (realm bag)`).catch(() => null);
+    const handle = await findOfRealm(standing.docUrl, `${bag} (realm bag)`).catch(() => null);
     return handle ? new AutomergeDocStore(handle, bag) : null;
   }
 }

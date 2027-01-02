@@ -16,7 +16,7 @@ import { addressOfDocument, documentIdAt, documentIdIn, openRepo, parseAutomerge
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { faceLinkBoards, withBoards } from "@lararium/mesh/board-link";
 import type { LinkHome } from "@lararium/mesh/gate-link";
-import type { DocumentAddress, DocumentSession } from "@lararium/mesh/document-backend";
+import type { DocumentAddress, DocumentBackend, DocumentSession } from "@lararium/mesh/document-backend";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import type { IslandDocs } from "@lararium/mesh/island-repo-door";
 import { nexusHomeSeed } from "@lararium/mesh/hive-rest";
@@ -92,6 +92,11 @@ export interface RepoHomes {
   keys(group?: string): readonly string[];
   /** The documents as the face `face` reads them, for whoever serves an island of that face: its homes at other Nexuses answer for what they keep. `null` reads as the vessel alone does. */
   docsOf(face: string | null): IslandDocs;
+  /**
+   * The documents for the house's own engine, which starts before anybody wears a face and outlives each wear. Each document opens as whoever
+   * stands worn then reads it, and its words go on to that face's homes until the engine opens it again: two faces may keep two copies of one book.
+   */
+  readonly docsOfWorn: IslandDocs;
   /** The documents one wiki's island reads: as the lit face its hat names, as the worn face where it names none, and as the vessel alone for a wiki the place holds. */
   docsOfWiki(wikiId: string): IslandDocs;
   /** What rests of a document as the worn face reads it, read once. */
@@ -297,8 +302,26 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
     views.set(face, view);
     return view;
   };
+  const openedAs = new Map<string, string | null>();
+  const beneath = (id: string | undefined): DocumentBackend => docsOf(id !== undefined && openedAs.has(id) ? openedAs.get(id)! : worn()).backend;
+  const docsOfWorn: IslandDocs = {
+    repoOf: (url) => docsOf(worn()).repoOf(url), why: (url) => docsOf(worn()).why?.(url) ?? null,
+    backend: {
+      create: async (records, options) => { const face = worn(), id = await docsOf(face).backend.create(records, options); openedAs.set(id, face); return id; },
+      open: (id) => { const face = worn(); openedAs.set(id, face); return docsOf(face).backend.open(id); },
+      store: (id, records) => beneath(id).store(id, records),
+      deleteLocal: (id) => beneath(id).deleteLocal(id),
+      flush: async (ids) => {
+        const by = new Map<DocumentBackend, DocumentAddress[]>();
+        for (const id of ids ?? [...openedAs.keys()] as DocumentAddress[]) by.set(beneath(id), [...by.get(beneath(id)) ?? [], id]);
+        await Promise.all([...by].map(([backend, held]) => backend.flush(held)));
+      },
+      // The views outlive one engine over them, and the vessel closes its homes.
+      close: async () => { openedAs.clear(); },
+    },
+  };
   const homes: RepoHomes = {
-    docsOf, docsOfWiki: (wikiId) => { const hat = hatOfWikiId(wikiId); return docsOf(isPlaceWiki(wikiId) ? null : hat === null ? worn() : [...wires.keys()].find((key) => hearthName(key) === hat) ?? null); },
+    docsOf, docsOfWorn, docsOfWiki: (wikiId) => { const hat = hatOfWikiId(wikiId); return docsOf(isPlaceWiki(wikiId) ? null : hat === null ? worn() : [...wires.keys()].find((key) => hearthName(key) === hat) ?? null); },
     atRest: (documentId) => hives.read(documentId, keysOf(worn())),
     abroadRepos: () => [...abroad.values()].flatMap(({ stood }) => stood ? [stood.repo] : []),
     repo, hives, light: (key, atomSeed, group) => light(key, atomSeed, group),
@@ -331,6 +354,6 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
     linkOf: (key) => wires.get(key)?.caller ?? null,
   };
   STOOD.set(repo, homes);
-  routeDocuments(repo, (url) => docsOf(worn()).repoOf(url));
+  routeDocuments(repo, docsOfWorn.repoOf);
   return homes;
 }

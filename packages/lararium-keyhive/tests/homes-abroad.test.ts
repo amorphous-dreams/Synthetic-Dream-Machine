@@ -96,6 +96,32 @@ test("a wiki's island reads the copy of the face it stands for, and a wiki the p
   expect(await words(two.abroad.repo, BOARD)).toEqual(["Rope"]);
 });
 
+test("the house's own engine starts before anybody wears a face, and reads what the worn face keeps abroad from then on", async () => {
+  const at = await vessel(), [one, two] = at.faces;
+  at.seat.worn = "";
+  const engine = island(at.docsOfWorn);
+  await say(one.abroad.repo, BOARD, "Salt"); await say(two.abroad.repo, BOARD, "Rope");
+  at.seat.worn = one.key;
+  expect(await words(engine, BOARD)).toEqual(["Salt"]);
+});
+
+test("the wear turns with a book open: each word stays with the face that opened it, and a fresh opening reads the other face's copy alone", async () => {
+  const at = await vessel(), [one, two] = at.faces, engine = island(at.docsOfWorn);
+  await say(one.abroad.repo, BOARD, "Salt"); await say(two.abroad.repo, BOARD, "Rope");
+  expect(await words(engine, BOARD)).toEqual(["Salt"]);
+  at.seat.worn = two.key;
+  // A home that names the document calls every open session to look again.
+  await at.hives.begins(idOf(BOARD), two.abroad.key);
+  await say(engine, BOARD, "Barley");
+  await expect.poll(() => words(one.abroad.repo, BOARD), within).toEqual(["Barley", "Salt"]);
+  expect([await words(engine, BOARD), await words(two.abroad.repo, BOARD)]).toEqual([["Barley", "Salt"], ["Rope"]]);
+  await engine.removeFromCache(idOf(BOARD) as never);
+  expect(await words(engine, BOARD)).toEqual(["Rope"]);
+  await say(engine, BOARD, "Oats");
+  await expect.poll(() => words(two.abroad.repo, BOARD), within).toEqual(["Oats", "Rope"]);
+  expect(await words(one.abroad.repo, BOARD)).toEqual(["Barley", "Salt"]);
+});
+
 /** Every record one store holds of a document. */
 async function recordsHeld(store: Pick<DocumentBackend, "open">, id: DocumentAddress): Promise<DocumentRecord[]> {
   const records: DocumentRecord[] = [], reading = store.open(id);
