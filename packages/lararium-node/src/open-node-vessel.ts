@@ -5546,9 +5546,11 @@ async function prepareNodeBootOn(
       const daemonShore = (args: Record<string, unknown>) => islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: "shore", args, requestedBy, requestId: newRequestId() })).answer;
       asks.push({ island: "daemon", heads: () => daemonShore({ op: "heads" }), ask: (holds) => daemonShore({ op: "flush", holds, leaving: leaving !== "none" }) });
     }
+    // A TURN CLOSES TWO HATS' ISLANDS: the one that leaves the seat, and the arriving hat's own, which the seat's island takes over.
+    const arrives = dressing === null ? null : hatKeyIds.get(dressing) ?? null, closesInTurn = (hat: string | null): boolean => hat === null || hat === arrives;
     for (const wikiId of mirroredWikis()) {
       const wikiShore = (args: Record<string, unknown>) => vmManager.placeWikiVerb(wikiId, { verb: "shore", args, requestedBy });
-      asks.push({ island: `wiki:${wikiId}`, heads: () => wikiShore({ op: "heads" }), ask: (holds) => wikiShore({ op: "flush", holds, leaving: leaving === "all" || (leaving === "hat" && hatOfWikiId(wikiId) === null && !isHermWiki(wikiId)) }) });
+      asks.push({ island: `wiki:${wikiId}`, heads: () => wikiShore({ op: "heads" }), ask: (holds) => wikiShore({ op: "flush", holds, leaving: leaving === "all" || (leaving === "hat" && closesInTurn(hatOfWikiId(wikiId)) && !isHermWiki(wikiId)) }) });
     }
     return flushEveryShore(asks);
   };
