@@ -54,13 +54,13 @@ import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { asksAVisit, bagUriOf, CATALOG_SLUG, type FaceEngine, type VerbContext, type VerbReactor } from "@lararium/tw5";
 
 /** The tiddler door's verbs a lit sibling reaches in its own engine (`faceEngineReactor`). */
-export const FACE_ENGINE_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "tiddler-delete", "tiddler-rename", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status", "oracle-cast", "msg", "carrier-act", "meme-project"]);
+export const FACE_ENGINE_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "tiddler-delete", "tiddler-rename", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status", "oracle-cast", "msg", "carrier-act", "meme-list", "meme-project"]);
 /** The engine verbs a lit sibling reaches on its OWN LANE as well, by naming its own bag: one record read, landed or removed there. */
-export const FACE_LANE_BAG_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "tiddler-delete", "meme-project"]);
+export const FACE_LANE_BAG_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "tiddler-delete", "meme-list", "meme-project"]);
 /** The verbs a lit sibling runs over its own catalog, home and layers: it founds, lists, retires and shares wikis of its own, leaves one shared with it, and turns the circles in its own names book. */
 export const FACE_CATALOG_VERBS: ReadonlySet<string> = new Set(["init-wiki", "place-make", "place-turn", "list-wikis", "retire-wiki", "leave-wiki", "share-list", "share-set", "share-apply", "circle-add", "circle-remove", "circle-list"]);
-/** The verbs a lit sibling reaches on its own lane: the family listing on its own document, the engine verbs in its own engine, the catalog verbs in its own catalog. */
-export const FACE_LANE_VERBS: ReadonlySet<string> = new Set(["meme-list", ...FACE_ENGINE_VERBS, ...FACE_CATALOG_VERBS]);
+/** The verbs a lit sibling reaches on its own lane: the engine verbs in its own engine, the catalog verbs in its own catalog. */
+export const FACE_LANE_VERBS: ReadonlySet<string> = new Set([...FACE_ENGINE_VERBS, ...FACE_CATALOG_VERBS]);
 
 export interface FaceLanePorts {
   /** Whom this island acts as: the mounted face's bare atom key, the place's own where none stands, or null for neither. */
@@ -115,31 +115,6 @@ function presenterFace(verb: string, ctx: VerbContext, ports: Pick<FaceLanePorts
     throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — the asking face stands shut on this island; nothing ran.`);
   }
   return sibling;
-}
-
-/** Wrap a store verb so it runs as the face whose session placed it: the mount's reactor, or the sibling's own lane. */
-export function faceLaneReactor(
-  verb: string,
-  mounted: VerbReactor,
-  laneOf: (lane: { readonly bag: string; readonly store: LarTiddlerStore }) => VerbReactor,
-  ports: FaceLanePorts,
-): VerbReactor {
-  return async (args, ctx) => {
-    await lightsEnd(ctx, ports);
-    const sibling = presenterFace(verb, ctx, ports);
-    if (sibling === "mounted") return withFace(await mounted(args, ctx), ports.mountedOrdinal());
-    // A PLACE'S WIKI READS ALIKE FOR EVERY FACE.
-    if (CROSS_FACE_READ_VERBS.has(verb) && typeof args["recipe"] === "string" && isPlaceWiki(args["recipe"]) && args["realm"] === undefined) return withFace(await mounted(args, ctx), sibling.handleIndex);
-    const holds = (why: string): VerbRefusal =>
-      new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${verb} — face ${faceWho(sibling.handleIndex)} reaches its own lane alone (its daemon canon, \`--bag lar:///ha.ka.ba/bags/daemon-<its relation>\`, or a daemon slot its own wear named); ${why}, and nothing moved.`);
-    const bag = typeof args["bag"] === "string" ? args["bag"] : null;
-    // A bag rides inside its recipe (affordance#/takes/container), so `recipe: default` beside it names the same lane.
-    if (bag === null || (args["recipe"] !== undefined && args["recipe"] !== "default") || args["realm"] !== undefined) throw holds("this container names no bag of its own");
-    const resolved = await ports.target(sibling.handleIndex, bag);
-    if (resolved === null || resolved.owner !== sibling.handleIndex) throw holds(`${bag} names no document this face owns`);
-    const { recipe: _recipe, ...laneArgs } = args;
-    return withFace(await laneOf({ bag, store: resolved.store })(laneArgs, ctx), sibling.handleIndex);
-  };
 }
 
 /** Wrap an engine verb so it runs in the daemon wiki of the face whose session placed it: the mount's here, or the sibling's in its own island. */

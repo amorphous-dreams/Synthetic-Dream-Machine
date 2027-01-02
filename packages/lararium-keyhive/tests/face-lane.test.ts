@@ -16,78 +16,18 @@ import { describe, expect, it } from "vitest";
 import type { FaceEngine } from "@lararium/tw5";
 import { foldAddressParams } from "@lararium/mesh/address-fold";
 import { bookReader } from "@lararium/mesh/book-reader";
-import { crossFaceReactor, faceEngineReactor, faceLaneReactor, FACE_ENGINE_VERBS, FACE_CATALOG_VERBS, FACE_LANE_BAG_VERBS, FACE_LANE_VERBS } from "../src/face-lane.js";
+import { crossFaceReactor, faceEngineReactor, FACE_ENGINE_VERBS, FACE_CATALOG_VERBS, FACE_LANE_BAG_VERBS, FACE_LANE_VERBS } from "../src/face-lane.js";
 
 const MOUNT = "a".repeat(64), SIB = "b".repeat(64), SHUT = "c".repeat(64);
 const LANE = "lar:///ha.ka.ba/bags/daemon-rel-b";
 const laneStore = { documentId: "doc-b" };
 
-function rig() {
-  const ran: string[] = [];
-  const ports = {
-    mountedKey: () => MOUNT,
-    mountedOrdinal: () => 0,
-    lit: (key: string) => (key === SIB ? { handleIndex: 1 } : null),
-    target: async (face: number, bag: string) => (face === 1 && bag === LANE ? { store: laneStore as never, owner: 1 } : bag === LANE ? { store: laneStore as never, owner: 2 } : null),
-  };
-  const reactor = faceLaneReactor("meme-list",
-    async () => { ran.push("mounted"); return { decision: "ingest", bag: "lar:///ha.ka.ba/wikis/daemon/working" }; },
-    (lane) => async () => { ran.push(`lane:${lane.bag}:${(lane.store as unknown as { documentId: string }).documentId}`); return { decision: "ingest", bag: lane.bag }; },
-    ports);
-  const ctx = (presenter?: string) => ({ ...(presenter !== undefined ? { presenter } : {}), local: true }) as never;
-  return { reactor, ran, ctx };
-}
-
-describe("each hat reached by name: the island's per-face lane", () => {
-  it("the lane carries the family listing and the tiddler door's engine verbs", () => {
-    expect([...FACE_ENGINE_VERBS].sort()).toEqual(["carrier-act", "meme-project", "msg", "oracle-cast", "tiddler-delete", "tiddler-get", "tiddler-put", "tiddler-rename", "wiki-filter", "wiki-parse", "wiki-render", "wiki-status"]);
+describe("each hat reached by name: the verbs a face reaches", () => {
+  it("the lane carries the tiddler door's engine verbs, the family listing among them", () => {
+    expect([...FACE_ENGINE_VERBS].sort()).toEqual(["carrier-act", "meme-list", "meme-project", "msg", "oracle-cast", "tiddler-delete", "tiddler-get", "tiddler-put", "tiddler-rename", "wiki-filter", "wiki-parse", "wiki-render", "wiki-status"]);
     // ONE DOOR READS AND WRITES: a lit sibling reads, lands and removes through the tiddler door.
     expect([...FACE_CATALOG_VERBS].sort()).toEqual(["circle-add", "circle-list", "circle-remove", "init-wiki", "leave-wiki", "list-wikis", "place-make", "place-turn", "retire-wiki", "share-apply", "share-list", "share-set"]);
-    expect([...FACE_LANE_VERBS].sort()).toEqual(["meme-list", ...FACE_CATALOG_VERBS, ...FACE_ENGINE_VERBS].sort());
-  });
-
-  it("LIT SIBLING: its lane verb runs on its own lane (its own document) and the answer names its face", async () => {
-    const r = rig();
-    const out = await r.reactor({ uri: "lar:///t/x", bag: LANE, text: "t" }, r.ctx(`0x${SIB}`));
-    expect(out).toEqual({ decision: "ingest", bag: LANE, face: 1 });
-    expect(r.ran).toEqual([`lane:${LANE}:doc-b`]);
-  });
-
-  it("MOUNTED: its lane verb runs as before and the answer names the mounted face; no presenter reads as the mount", async () => {
-    const r = rig();
-    expect(await r.reactor({ uri: "lar:///t/x", recipe: "default", text: "t" }, r.ctx(`0x${MOUNT}`))).toMatchObject({ face: 0 });
-    expect(await r.reactor({ uri: "lar:///t/x", recipe: "default", text: "t" }, r.ctx())).toMatchObject({ face: 0 });
-    expect(r.ran).toEqual(["mounted", "mounted"]);
-  });
-
-  it("A BAG RIDES INSIDE ITS RECIPE: the one call fills `recipe: default` beside the bag it names, and the lane takes it as the bare bag, the recipe left behind", async () => {
-    const seen: Array<Record<string, unknown>> = [];
-    const reactor = faceLaneReactor("meme-list", async () => ({}), () => async (args) => { seen.push(args); return { bag: LANE }; }, {
-      mountedKey: () => MOUNT, mountedOrdinal: () => 0, lit: (key: string) => (key === SIB ? { handleIndex: 1 } : null),
-      target: async (face: number, bag: string) => (face === 1 && bag === LANE ? { store: laneStore as never, owner: 1 } : null),
-    });
-    expect(await reactor({ uri: "lar:///t/x", recipe: "default", bag: LANE }, rig().ctx(`0x${SIB}`))).toEqual({ bag: LANE, face: 1 });
-    expect(seen).toEqual([{ uri: "lar:///t/x", bag: LANE }]);
-    await expect(reactor({ uri: "lar:///t/x", recipe: "garden", bag: LANE }, rig().ctx(`0x${SIB}`))).rejects.toMatchObject({ reason: "face-lane-holds-its-own" });
-  });
-
-  it("SHUT: a presenter neither mounted nor lit refuses face-not-open, and nothing runs", async () => {
-    const r = rig();
-    await expect(r.reactor({ uri: "lar:///t/x", bag: LANE, text: "t" }, r.ctx(`0x${SHUT}`))).rejects.toMatchObject({ reason: "face-not-open" });
-    expect(r.ran).toEqual([]);
-  });
-
-  it("ITS OWN LANE ALONE: a sibling naming a recipe, another bag, or a lane another face owns refuses face-lane-holds-its-own", async () => {
-    const r = rig();
-    for (const args of [{ recipe: "default" }, { bag: "lar:///ha.ka.ba/bags/daemon-rel-a" }, { bag: LANE, realm: "r" }]) {
-      await expect(r.reactor({ uri: "lar:///t/x", text: "t", ...args }, r.ctx(`0x${SIB}`)), JSON.stringify(args)).rejects.toMatchObject({ reason: "face-lane-holds-its-own" });
-    }
-    const other = faceLaneReactor("meme-list", async () => ({}), () => async () => ({}), {
-      mountedKey: () => MOUNT, mountedOrdinal: () => 0, lit: () => ({ handleIndex: 1 }),
-      target: async () => ({ store: laneStore as never, owner: 2 }),
-    });
-    await expect(other({ uri: "lar:///t/x", bag: LANE, text: "t" }, r.ctx(`0x${SIB}`))).rejects.toMatchObject({ reason: "face-lane-holds-its-own" });
-    expect(r.ran).toEqual([]);
+    expect([...FACE_LANE_VERBS].sort()).toEqual([...FACE_CATALOG_VERBS, ...FACE_ENGINE_VERBS].sort());
   });
 });
 
@@ -206,7 +146,7 @@ describe("the door reaches a lane: a lit sibling's get, put or delete naming its
   }
 
   it("the record doors ride the lane by bag: one record read, landed or removed there", () => {
-    expect([...FACE_LANE_BAG_VERBS]).toEqual(["tiddler-get", "tiddler-put", "tiddler-delete", "meme-project"]);
+    expect([...FACE_LANE_BAG_VERBS]).toEqual(["tiddler-get", "tiddler-put", "tiddler-delete", "meme-list", "meme-project"]);
   });
 
   it("LIT SIBLING: `tiddler-put --bag <its own lane>` and `tiddler-delete --bag <its own lane>` run over that one document and name its face", async () => {

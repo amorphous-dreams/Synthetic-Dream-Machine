@@ -158,7 +158,7 @@ import { buildIntent } from "@lararium/mesh/intent-issue";
 import { foldersFollow } from "@lararium/mesh/stands-in";
 import { mkDaemonFaceSettled, mkDaemonWikiSeatsMoved } from "@lararium/mesh/island-protocol";
 import { PLACE_HELD_BAGS } from "./place-held-verifier.js";
-import { crossFaceReactor, faceEngineReactor, faceLaneReactor, type CrossFacePorts, type FaceEnginePorts, type FaceLanePorts } from "./face-lane.js";
+import { crossFaceReactor, faceEngineReactor, type CrossFacePorts, type FaceEnginePorts, type FaceLanePorts } from "./face-lane.js";
 /** The verbs a lit sibling reaches on its own lane (`face-lane`). */
 export { FACE_LANE_VERBS } from "./face-lane.js";
 import { verbGate } from "./verb-gate.js";
@@ -973,12 +973,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const visitOpts = (view: Pick<FaceEngine, "tw5" | "composite">) => ({ tw5: view.tw5, composite: view.composite, ...(memeOpts.floorCanon ? { floorCanon: memeOpts.floorCanon } : {}) });
       const visited = (verb: string, routed: VerbReactor, make: (opts: ReturnType<typeof visitOpts>) => VerbReactor, fold?: CrossFacePorts<Visited>["fold"]): VerbReactor =>
         crossFaceReactor<Visited>(verb, routed, (view) => "islandOf" in view ? visitAcross(view.islandOf, verb) : make(visitOpts(view)), fold === undefined ? crossPorts : { ...crossPorts, fold });
-      const lane = (verb: string, make: (opts: MemeVerbOptions) => VerbReactor): VerbReactor =>
-        visited(verb, faceLaneReactor(verb, make(memeOpts), (faceLane) => make({ ...memeOpts, faceLane }), lanePorts), make);
-      // ONE DOOR READS AND WRITES: every surface reads a meme through `tiddler-get` with `meme: true`, and a family lands, patches
-      // and leaves through `tiddler-put` and `tiddler-delete`.
-      registry.register("meme-list", lane("meme-list", makeMemeListReactor), { summary: "List every meme root a seat holds with its canonical hash; `tree` nests the slot tree.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
-
       // THE TIDDLER DOOR (wiki-surface-scout #/a-lean, lane 1): every TiddlyWiki act over one record or the wiki's engine,
       // answered by this island's own `$tw` on the anchor (`recipe: "default"`, the worn face's daemon wiki). The same
       // options the meme verbs read: the caller's cap decides reach, the Kahu predicate and the write cap gate each write,
@@ -1125,19 +1119,23 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           (face) => make({ ...storeOpts, ...reachesAt(face) })), make, (args, vctx, named) => foldedDoorArgs(engineOpts, named, args, vctx));
       // A projection's meme names its wiki in its own address, folded as every record door folds a title; a bag beside it picks one layer there.
       const engineGet = engineVerb("tiddler-get", makeTiddlerGetReactor), canonGet = canonFromTheHerm(engineGet);
-      // A PROJECTION READS AS THE FACE THAT ASKS: its daemon wiki in that wiki's own engine, a named wiki off the stores that face's catalog
+      // A MEME READS AS THE FACE THAT ASKS: its daemon wiki in that wiki's own engine, a named wiki off the stores that face's catalog
       // names, since the text alone answers there and no engine need wake.
-      const projectsByStore = (face: number): VerbReactor => makeMemeProjectReactor({
-        ...storeOpts, ...reachesAt(face),
-        slotStore: async (slug, kind, bag) => {
-          const url = (await ownSlotsOf(ctx, litFaceOf(ctx, face).key).slotDoc(slug, kind))?.url;
-          return url === undefined ? null : new AutomergeDocStore(await findOrThrow(ctx.repo, url, `${bag} (the ${kind} layer ${faceWho(face)} reads of ${slug})`) as never, bag);
-        },
-      } as MemeVerbOptions);
-      const projects = drawnInTheHerm(visited("meme-project", faceEngineReactor("meme-project", makeMemeProjectReactor(memeOpts),
-        (view) => makeMemeProjectReactor(visitOpts(view)),
-        { ...enginePorts, run: (face, verb, args, vctx, slug) => slug === undefined ? enginePorts.run(face, verb, args, vctx) : Promise.resolve(projectsByStore(face)(args, vctx)) as Promise<Record<string, unknown>> },
-        (faceLane) => makeMemeProjectReactor({ ...memeOpts, faceLane }), undefined, projectsByStore), makeMemeProjectReactor), canonGet, "uri");
+      const memeVerb = (verb: string, make: (opts: MemeVerbOptions) => VerbReactor): VerbReactor => {
+        const byStore = (face: number): VerbReactor => make({
+          ...storeOpts, ...reachesAt(face),
+          slotStore: async (slug, kind, bag) => {
+            const url = (await ownSlotsOf(ctx, litFaceOf(ctx, face).key).slotDoc(slug, kind))?.url;
+            return url === undefined ? null : new AutomergeDocStore(await findOrThrow(ctx.repo, url, `${bag} (the ${kind} layer ${faceWho(face)} reads of ${slug})`) as never, bag);
+          },
+        } as MemeVerbOptions);
+        return visited(verb, faceEngineReactor(verb, make(memeOpts), (view) => make(visitOpts(view)),
+          { ...enginePorts, run: (face, named, args, vctx, slug) => slug === undefined ? enginePorts.run(face, named, args, vctx) : Promise.resolve(byStore(face)(args, vctx)) as Promise<Record<string, unknown>> },
+          (faceLane) => make({ ...memeOpts, faceLane }), undefined, byStore), make);
+      };
+      const lists = memeVerb("meme-list", makeMemeListReactor), projects = drawnInTheHerm(memeVerb("meme-project", makeMemeProjectReactor), canonGet, "uri");
+      registry.register("meme-list", (args, vctx) => lists(args["recipe"] === undefined ? { ...args, recipe: "default" } : args, vctx),
+        { summary: "List every meme root a seat holds with its canonical hash; `tree` nests the slot tree.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       registry.register("meme-project", async (args, vctx) => {
         const { uri, bag, ...rest } = args;
         if (typeof uri !== "string") return projects(args, vctx);
