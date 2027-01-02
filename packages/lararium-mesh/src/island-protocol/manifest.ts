@@ -209,6 +209,6 @@ export type JoinedFaceAuth = Required<Pick<NonNullable<IslandMsg_Manifest["daemo
      * to the worn composition's own list.
      */
     readonly diskMirrors?: IslandMsg_Manifest["diskMirrors"];
-    /** Pages rest in this face's own daemon folder here, so its wiki's wake begins the layer they pour into. */
-    readonly folderHolds?: boolean;
+    /** This vessel runs the face's own engine, so its wiki's wake begins the layers it writes. Absent, a look begins nothing. */
+    readonly beginsHere?: boolean;
   };

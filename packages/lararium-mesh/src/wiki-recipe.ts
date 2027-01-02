@@ -679,8 +679,6 @@ export interface HatMount {
   /** The folders this hat's island writes, where the vessel holds a disk. Absent: it writes none. */
   readonly diskMirrors?: readonly { bagId: string; mirrorRoot: string; scope: string; tempLayer?: boolean }[];
   readonly hearth: string | null;
-  /** Its layers began as its wiki woke, and no wear seated this face here: its first wear still takes the seat. */
-  readonly unseated?: true;
 }
 
 /** What the daemon names of a lit hat beside its slot layers: its daemon canon, and what its mount carries. */

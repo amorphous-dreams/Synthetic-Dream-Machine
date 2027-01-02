@@ -79,18 +79,18 @@ export function verbGate(house: GatedHouse): VerbFence {
       if (face !== null) await house.lightOf?.(face);
     },
     check: (verb, context) => {
-      const { worn } = house;
-      if (worn === null) return;
-      const mine = bareId(worn.key), key = context.presenter === undefined ? undefined : bareId(context.presenter), siblings = house.siblings();
+      const { worn } = house, siblings = house.siblings();
+      if (worn === null && siblings.size === 0) return;   // no face stands open here, so no face's words stand behind any verb
+      const mine = worn === null ? undefined : bareId(worn.key), key = context.presenter === undefined ? undefined : bareId(context.presenter);
       // A LIT FACE RECEIVES VISITS, AND ONLY READS: a tiddler door or meme verb naming another face as its `target` passes
       // the fence as a designated read to a lit face alone; a write naming another face refuses, and so does a shut target.
       // The visit itself answers from the target's cross-face view (`crossFaceReactor`), which checks again, private first.
       const face = CROSS_FACE_TARGET_VERBS.has(verb) ? targetOf(context.invocation.args) : null;
       if (face !== null) {
-        const wears = key === undefined || key === mine ? worn.handleIndex : siblings.get(key)?.handleIndex;
+        const wears = key === undefined || key === mine ? worn?.handleIndex : siblings.get(key)?.handleIndex;
         if (face !== wears) {
           if (!CROSS_FACE_READ_VERBS.has(verb)) throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names ${faceWho(face)}; a write through a target flag stays with the face it wears, and nothing moved; a put names the face's own realm, under its pet name, in its address (\`<realm>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, a rename there moves it inside that layer, and any other write there needs that face worn (\`lares wear <n>\`).`);
-          const lit = face === worn.handleIndex || [...siblings.values()].some((f) => f.handleIndex === face);
+          const lit = face === worn?.handleIndex || [...siblings.values()].some((f) => f.handleIndex === face);
           const failed = lit ? undefined : house.refused?.(face);
           if (failed !== undefined) throw new VerbRefusal("face-light-refused", `face-light-refused: ${verb} — ${faceWho(face)} did not light on this house (${failed}), so nothing ran.`);
           if (!lit) throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — ${faceWho(face)} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
@@ -122,7 +122,7 @@ export function verbGate(house: GatedHouse): VerbFence {
         && siblings.has(key) && house.intents(key)) return;
       // Only the vessel's own channel or a person's surface act wears the mounted face: an unsigned synced claim that
       // names the mounted atom stays a claim and refuses like any other.
-      if (context.local !== true || key !== mine) {
+      if (context.local !== true || key === undefined || key !== mine) {
         throw new VerbRefusal("content-mounted-only", `[daemon] ${verb}: this verb runs on the mounted face's content keys, mint and documents; a presenter that is not the mounted face holds none here.`);
       }
     },
