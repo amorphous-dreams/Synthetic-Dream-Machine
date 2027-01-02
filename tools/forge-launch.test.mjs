@@ -564,7 +564,8 @@ test("a second ask for a branch still provisioning joins the first and answers t
 // the host; the same pid under another start tick reads dead, a foreign host names a forge container a raise or a reboot already
 // replaced, and no age clears anything.
 test("owner liveness reads the kernel's word, never an age: a recycled pid and a replaced container read dead, an unreadable record stays", async () => {
-  const { ownerLives, ownerRecord } = await import("./forge-launch.mjs");
+  const { ownerLives } = await import("./forge-launch.mjs");
+  const { ownerRecord } = await import("./shore-hand.mjs");
   const { processLives, startOf } = await import("../packages/lararium-mesh/src/owner-lives.ts");
   const { hostname } = await import("node:os");
   const me = JSON.parse(ownerRecord("h", process.pid));
@@ -660,7 +661,8 @@ test("the mirror lock's wait carries no deadline: no waitMs, no poll, no busy re
 });
 
 test("the hold never waits on itself: a lock its own process's prior image left (same pid, start tick, host; a word this image never took) clears, and a nested take re-enters", async (t) => {
-  const { withMirrorLock, ownerRecord } = await import("./forge-launch.mjs");
+  const { withMirrorLock } = await import("./forge-launch.mjs");
+  const { ownerRecord } = await import("./shore-hand.mjs");
   const { equal } = await import("node:assert/strict");
   const root = await mkdtemp(join(tmpdir(), "forge-lock-self-"));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -813,7 +815,8 @@ process.once('message', ({ open }) => {
 });
 
 test("a slow holder never deletes its successor's lock, and a lock lands whole with its owner", async (t) => {
-  const { withMirrorLock, ownerRecord } = await import("./forge-launch.mjs");
+  const { withMirrorLock } = await import("./forge-launch.mjs");
+  const { ownerRecord } = await import("./shore-hand.mjs");
   const { match } = await import("node:assert/strict");
   const root = await mkdtemp(join(tmpdir(), "forge-lock2-"));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -827,7 +830,8 @@ test("a slow holder never deletes its successor's lock, and a lock lands whole w
 
 
 test("a bench its owner still provisions stays held; a dead owner's half-made bench and a bench with no install stamp rebuild", async (t) => {
-  const { provisionBench, ownerRecord } = await import("./forge-launch.mjs");
+  const { provisionBench } = await import("./forge-launch.mjs");
+  const { ownerRecord } = await import("./shore-hand.mjs");
   const { equal, rejects, match } = await import("node:assert/strict");
   const fx = await mirrorFixture(t, "owner");
   // built-looking but no install stamp: rebuilt, not adopted as is
@@ -1000,7 +1004,8 @@ const wakeMsg = { title: EAST, "msg-to": "lar://forge/ha.ka.ba/shrine/spirit/fer
 const forgeLineOf = (pet, term) => wakeOf(pet, term).replace("stream=lar:///", "stream=lar://forge/");
 
 test("a wake launches its Claude body with every tool admitted", async () => {
-  const { askOf, tidFields } = await import("./forge-launch.mjs");
+  const { askOf } = await import("./forge-launch.mjs");
+  const { tidFields } = await import("./shore-hand.mjs");
   for (const wake of [wakeMsg]) {
     const open = askOf(tidFields(edgeTid(wake)));
     equal(Object.hasOwn(open.ask, "allowedTools"), false);
@@ -1012,7 +1017,8 @@ test("a wake launches its Claude body with every tool admitted", async () => {
   }
 });
 test("a record asks while it breathes ask; the forge's answer closes it, and a new ask moment re-opens it", async () => {
-  const { askOf, tidFields } = await import("./forge-launch.mjs");
+  const { askOf } = await import("./forge-launch.mjs");
+  const { tidFields } = await import("./shore-hand.mjs");
   const open = askOf(tidFields(edgeTid(wakeMsg)));
   deepStrictEqual(open, { title: wakeMsg.title, asked: wakeMsg.asked, kind: "launch", ask: { cap: "claude-cli", prompt: forgeLineOf("ferry", "east"), cwd: "/home/forge", model: null, log: null, branch: "bench/ferry" } });
   // THE LINE COMES FROM THE STREAM: a prompt the record carries speaks nothing; its title speaks the line, and no face rides it.
@@ -1045,7 +1051,7 @@ test("the answer names the breath: om with a body's receipt, or refused with why
 });
 
 test("a refusal's residue burns at the next answer: om and hum unset refused and why in the same put, a refusal keeps its own", async () => {
-  const { answerPutArgs } = await import("./forge-launch.mjs");
+  const { answerPutArgs } = await import("./shore-hand.mjs");
   const { answerFields, humFields, residueUnset } = await import("../packages/lararium-tw5/src/breath/breath-answers.ts");
   const open = { title: "t", asked: "m", kind: "launch", ask: { cwd: "/home/forge" } };
   const om = answerFields(open, { ok: true, pid: 42, bench: "/forge/benches/b" });
@@ -1060,7 +1066,7 @@ test("a refusal's residue burns at the next answer: om and hum unset refused and
 });
 
 test("the keeper reads every record breathing ask off the shore, acts once per ask moment, and frees a title the shore stops showing", async (t) => {
-  const { shoreKeeper, openAsks, asksMoved } = await import("./forge-launch.mjs");
+  const { forgeKeeper, openAsks, asksMoved } = await import("./forge-launch.mjs");
   const shore = await mkdtemp(join(tmpdir(), "forge-shore-"));
   t.after(() => rm(shore, { recursive: true, force: true }));
   await mkdir(join(shore, "ha.ka.ba/shrine/spirit/ferry"), { recursive: true });
@@ -1075,7 +1081,7 @@ test("the keeper reads every record breathing ask off the shore, acts once per a
   await writeFile(join(shore, "ha.ka.ba/memory/summons/x.tid"), edgeTid({ ...wakeMsg, title: "lar:///ha.ka.ba/memory/summons/x" }));
   deepStrictEqual((await openAsks(shore)).map((a) => a.title), [wakeMsg.title], "a record outside the ask places never reads as an ask");
   const acted = [];
-  const keeper = shoreKeeper({ shore, act: async (ask) => { acted.push(`${ask.title}@${ask.asked}`); }, sweep: async () => {}, say: () => {} });
+  const keeper = forgeKeeper({ shore, act: async (ask) => { acted.push(`${ask.title}@${ask.asked}`); }, sweep: async () => {}, say: () => {} });
   await keeper.reconcile(); await keeper.reconcile();
   await new Promise((r) => setImmediate(r));
   deepStrictEqual(acted, [`${wakeMsg.title}@${wakeMsg.asked}`], "a lagging render never acts twice");
@@ -1092,14 +1098,14 @@ test("the keeper reads every record breathing ask off the shore, acts once per a
 });
 
 test("the shore refreshes key state before each pass: land waits for ready while launch remains admitted", async () => {
-  const { shoreKeeper } = await import("./forge-launch.mjs");
+  const { forgeKeeper } = await import("./forge-launch.mjs");
   let key = "empty", refreshes = 0;
   const asks = [
     { title: "land", asked: "1", kind: "land" },
     { title: "launch", asked: "1", kind: "launch" },
   ];
   const acted = [];
-  const keeper = shoreKeeper({
+  const keeper = forgeKeeper({
     records: async () => asks,
     select: (ask) => ask,
     refresh: () => { if (++refreshes === 2) key = "ready"; },
@@ -1114,13 +1120,13 @@ test("the shore refreshes key state before each pass: land waits for ready while
 });
 
 test("an ask that lands with no file event answers at the door's return: the return runs the keeper's reconcile", async (t) => {
-  const { shoreKeeper, doorKeeper } = await import("./forge-launch.mjs");
+  const { forgeKeeper, doorKeeper } = await import("./forge-launch.mjs");
   const shore = await mkdtemp(join(tmpdir(), "forge-shore-"));
   t.after(() => rm(shore, { recursive: true, force: true }));
   await mkdir(join(shore, "ha.ka.ba/shrine/spirit/ferry"), { recursive: true });
   const acted = [];
   const said = [];
-  const keeper = shoreKeeper({ shore, act: async (ask) => { acted.push(ask.title); }, sweep: async () => {}, say: (line) => said.push(line) });
+  const keeper = forgeKeeper({ shore, act: async (ask) => { acted.push(ask.title); }, sweep: async () => {}, say: (line) => said.push(line) });
   await keeper.reconcile();
   deepStrictEqual(acted, [], "the boot pass reads an empty shore");
   // The wake lands while the door stands down and no watch hears it: only the door's return reads it.
@@ -1137,12 +1143,12 @@ test("an ask that lands with no file event answers at the door's return: the ret
 });
 
 test("a word to a maker reads told only once the msg door took it; words it refuses rest under one pause whatever wakes the keeper, then go again together", async (t) => {
-  const { actOn, shoreKeeper } = await import("./forge-launch.mjs");
+  const { actOn, forgeKeeper } = await import("./forge-launch.mjs");
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const settle = async (keeper) => { await keeper.reconcile(); await new Promise((r) => setImmediate(r)); };
   const sent = [], puts = [], word = (title) => ({ title, breath: "ask", asked: "same", subscribable: "tell", place: "forge-node", "msg-to": `lar:///ha.ka.ba/shrine/spirit/${title}`, "caused-by": "run", note: "red" });
   let shut = true;
-  const keeper = shoreKeeper({ records: async () => ["one", "two"].filter((title) => !puts.some((p) => p[0] === title)).map(word), supervised: async () => new Set(), sweep: async () => {}, say: () => {},
+  const keeper = forgeKeeper({ records: async () => ["one", "two"].filter((title) => !puts.some((p) => p[0] === title)).map(word), supervised: async () => new Set(), sweep: async () => {}, say: () => {},
     put: async (...answer) => { puts.push(answer); },
     act: (open, put) => actOn(open, put, { say: () => {}, carry: async (ask) => { sent.push(ask); if (shut) throw new Error("the house stands down"); } }) });
   await settle(keeper); await settle(keeper);
@@ -1155,7 +1161,7 @@ test("a word to a maker reads told only once the msg door took it; words it refu
 });
 
 test("an answer put that fails stays owed: the keeper names its cause, and each pass puts it again until the shore shows it", async (t) => {
-  const { shoreKeeper } = await import("./forge-launch.mjs");
+  const { forgeKeeper } = await import("./forge-launch.mjs");
   const shore = await mkdtemp(join(tmpdir(), "forge-shore-"));
   t.after(() => rm(shore, { recursive: true, force: true }));
   await mkdir(join(shore, "ha.ka.ba/shrine/spirit/ferry"), { recursive: true });
@@ -1165,7 +1171,7 @@ test("an answer put that fails stays owed: the keeper names its cause, and each 
   let refuse = true;
   const put = async (title, fields) => { puts.push({ ...fields }); if (refuse) throw Object.assign(new Error("Command failed: lares put"), { stderr: "lares put: house-down: no vessel answered\n" }); };
   const act = async (ask, land) => { await land(ask.title, { breath: "om", bench: "/forge/benches/b" }); await land(ask.title, { breath: "hum", exit: "code=0 signal=none" }); };
-  const keeper = shoreKeeper({ shore, act, put, sweep: async () => {}, say: (line) => said.push(line) });
+  const keeper = forgeKeeper({ shore, act, put, sweep: async () => {}, say: (line) => said.push(line) });
   const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r)); };
   await keeper.reconcile(); await settle();
   ok(said.some((line) => line.includes("house-down: no vessel answered") && line.includes("owed")), `the refusal names its cause: ${said.join(" | ")}`);
@@ -1836,11 +1842,11 @@ test("the supervisor holds a dropped answer through a long raise and names a ref
 });
 
 test("a login agent that never answers holds the landing back and no other ask", async () => {
-  const { shoreKeeper } = await import("./forge-launch.mjs"), { keyWatch } = await import("./forge-key.mjs");
+  const { forgeKeeper } = await import("./forge-launch.mjs"), { keyWatch } = await import("./forge-key.mjs");
   let answers, heard;
   const word = new Promise((resolve) => { answers = resolve; }), moved = new Promise((resolve) => { heard = resolve; });
   const key = keyWatch({ read: () => word, changed: heard }), acted = [];
-  const keeper = shoreKeeper({
+  const keeper = forgeKeeper({
     records: async () => [{ title: "land", asked: "1", kind: "land" }, { title: "launch", asked: "1", kind: "launch" }],
     select: (ask) => ask, refresh: key.look, admits: (ask) => ask.kind !== "land" || key.pushes(),
     act: async (ask) => { acted.push(ask.kind); }, sweep: async () => {}, say: () => {},

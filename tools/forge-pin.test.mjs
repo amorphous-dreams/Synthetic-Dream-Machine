@@ -7,7 +7,8 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { burnPins, cutPin, pinEnv, pinHeadOf, pinKeeper, pinMoves, supervisedAsks } from "./forge-pin.mjs";
-import { actOn, actsOn, ownerRecord, shoreKeeper } from "./forge-launch.mjs";
+import { actOn, actsOn, forgeKeeper } from "./forge-launch.mjs";
+import { ownerRecord } from "./shore-hand.mjs";
 import { reap, seedStreams } from "./forge-reap.mjs";
 import { SHORE as TALOS_SHORE, memSealDriverOf } from "./talos-land.mjs";
 import { memoryWiki } from "../packages/lararium-tw5/src/vulcan-pass.ts";
@@ -156,7 +157,7 @@ test("the shore keeper leaves asks untaken while a new pin stands ready", async 
   const acted = [];
   let admit = false;
   const records = async () => [{ title: "lar:///ha.ka.ba/shrine/sprite/talos/crest-1", breath: "ask", asked: "1", tags: "crest", subscribable: "land", "caused-by": "bench/p/a.b.c@" + "d".repeat(40) }];
-  const keeper = shoreKeeper({ records, act: async (ask) => { acted.push(ask.title); }, sweep: async () => {}, admits: () => admit, say: () => {} });
+  const keeper = forgeKeeper({ records, act: async (ask) => { acted.push(ask.title); }, sweep: async () => {}, admits: () => admit, say: () => {} });
   await keeper.reconcile();
   assert.deepEqual(acted, []);
   assert.equal(keeper.taken.size, 0);
@@ -179,7 +180,7 @@ test("a ready pin admits bench wakes while crests and unbenched wakes wait", asy
 test("the shore passes each ask to the admission decision", async () => {
   const acted = [], seen = [];
   const asks = [{ title: "wake", asked: "1", kind: "launch", ask: { branch: "bench/p/a.b.c" } }, { title: "crest", asked: "1", kind: "land" }];
-  const shore = shoreKeeper({ records: async () => asks, select: x => x, admits: ask => { seen.push(ask.title); return ask.kind === "launch"; }, act: async ask => acted.push(ask.title), sweep: async () => {}, say: () => {} });
+  const shore = forgeKeeper({ records: async () => asks, select: x => x, admits: ask => { seen.push(ask.title); return ask.kind === "launch"; }, act: async ask => acted.push(ask.title), sweep: async () => {}, say: () => {} });
   await shore.reconcile();
   assert.deepEqual(seen, ["wake", "crest"]);
   assert.deepEqual(acted, ["wake"]);
@@ -221,7 +222,7 @@ test("a live supervisor reserves its exact ask until it finishes", async () => {
     writeFileSync(join(dir, "1"), JSON.stringify({ ...JSON.parse(ownerRecord()), title: "wake", asked: "first" }));
     const acted = [];
     const asks = [{ title: "wake", asked: "first" }, { title: "other", asked: "first" }];
-    const shore = shoreKeeper({ records: async () => asks, select: x => x, supervised: () => supervisedAsks(root), act: async x => acted.push(x.title), sweep: async () => {}, say: () => {} });
+    const shore = forgeKeeper({ records: async () => asks, select: x => x, supervised: () => supervisedAsks(root), act: async x => acted.push(x.title), sweep: async () => {}, say: () => {} });
     await shore.reconcile();
     assert.deepEqual(acted, ["other"]);
     assert.equal((await supervisedAsks(root)).has(JSON.stringify(["wake", "first"])), true);
