@@ -145,7 +145,7 @@ export function seatsElsewhereLines(applied: Record<string, unknown> | null, fac
   const word = ({ slug }: Seat): string => slug.slice(slug.lastIndexOf("/") + 1), line = (seat: Seat, rest: string): string => `\`lares ${seat.kind ?? "wiki"} share ${word(seat)} ${rest}\``;
   const called = ({ grantee }: Seat): string => faces.find((f) => f.handleIndex === grantee)?.petname ?? `h${grantee}`;
   return [
-    ...seats("endedElsewhere").map((seat) => `another device ended ${shareWho(faces, seat.grantee)}'s seat on ${word(seat)}, and it stays ended; to give it back, run ${line(seat, `read=${called(seat)}`)}`),
+    ...seats("endedElsewhere").map((seat) => `${shareWho(faces, seat.grantee)}'s seat on ${word(seat)} got ended, and it stays ended; to give it back, run ${line(seat, `read=${called(seat)}`)}`),
     ...seats("saidApart").map((seat) => `your devices said two things about ${shareWho(faces, seat.grantee)} in ${word(seat)}: one sent them away while another let them in. They stay away until you choose; to let them in, run ${line(seat, `read=${called(seat)}`)}; to keep them out, run ${line(seat, `read-remove=${called(seat)}`)}`),
     ...seats("endingsOwed").map((seat) => `${shareWho(faces, seat.grantee)} still reads ${word(seat)}, though config/${SHARE_CONFIG_FILE} names them there no more; to end that seat, run ${line(seat, seat.whole ? "remove=true" : `read-remove=${called(seat)}`)}`),
     ...(Array.isArray(applied?.["unlisted"]) ? applied["unlisted"] as string[] : []).map((slug) => `${slug.slice(slug.lastIndexOf("/") + 1)} left config/${SHARE_CONFIG_FILE}, and this device lost its note of whom it let in, so they may read it yet; name each of them in a share line, then run that line with remove=true`),

@@ -4,7 +4,7 @@
  *   G1  Ben saves a word of his own in the garden, leaves it, and it stays off his list through every later landing, which tells Ana nothing
  *   G2  Ben comes back: the next landing hands the garden over, with his word under it
  *   G3  Ana ends both shares: the orchard, where Ben saved nothing, leaves his list; the garden stays, says its share ended, and opens on his word alone
- *   G4  Ana shares the garden again: her pages and his word read together
+ *   G4  Ana writes his line back into the file and it seats nobody; she names him, and her pages and his word read together
  *   G5  Ana cannot retire a wiki she shares; once she ends the share and retires it, Ben stands as in G3
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config
@@ -103,7 +103,11 @@ describe("a guest leaves a shared wiki, and an owner ends its share", () => {
   });
 
   test("G4 Ana shares the garden again, and Ben reads her pages beside his own", async () => {
-    await share("garden"); await land();
+    await share("garden");
+    const named = { slug: `${keys[ANA]}/garden`, grantee: BEN };
+    expect(await land(), "a line in the file lifts no ending").toMatchObject({ granted: 0, endedElsewhere: [named] });
+    expect((await bensList())["garden"]!.ended).toBe(true);
+    await land({ afresh: [named] });
     await writes(ANA, "garden", "Fern", "ana grows a fern");
     expect((await bensList())["garden"]!.ended).toBeUndefined();
     expect(await reads(BEN, "garden", "Snail")).toContain("ben met a snail");
