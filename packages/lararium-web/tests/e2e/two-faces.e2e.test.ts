@@ -10,6 +10,8 @@
  *   W4  both tabs load again and both faces' words rest, each in its own wiki.
  *   W5  a third face gets made in one tab while the other stands open. The other tab loads nothing, hears no close, and what it saves
  *       afterwards stands after its own reload.
+ *   W6  a face stands open while a tab wears it: the other tab reads its page by address. Once that tab closes, the face locks and the
+ *       same ask hears so.
  *
  * Run (needs a built dist): LAR_BROWSER=1 pnpm exec vitest run tests/e2e/two-faces.e2e.test.ts --maxWorkers=1
  */
@@ -180,4 +182,18 @@ test("W5 a face made in one tab closes no other tab's wiki: a later save there s
   await Promise.all([one.reload(), two.reload()]); await stood(one); await stood(two);
   assert.deepEqual([await words(two, "After skink"), await words(two, "Newt's own"), await words(two, "Skink's own")], ["a newt went on writing", "a newt wrote this", null]);
   assert.deepEqual([await words(one, "Skink's own"), await words(one, "After skink"), await words(one, "Newt's own")], ["a skink wrote this", null, null]);
+});
+
+test("W6 a face answers by its address while a tab wears it, and locks as that tab closes", async () => {
+  const asks = async (request: string): Promise<{ band: string; text: string }> => {
+    const at = `$:/temp/walk/${request}`;
+    await one.evaluate(([result, id]) => (window as unknown as Tw).$tw.rootWidget.invokeActionString(`<$action-call $word="get" title="newt:lar:///#After%20skink" $result="${result}" $request="${id}"/>`), [at, request] as const);
+    await one.waitForFunction((t) => { const band = (window as unknown as Tw).$tw.wiki.getTiddler(t)?.fields.band; return band !== undefined && band !== "owed"; }, at, { timeout: LIMIT });
+    return one.evaluate((t) => { const { band, text } = (window as unknown as Tw).$tw.wiki.getTiddler(t).fields; return { band, text }; }, at);
+  };
+  assert.equal((await asks("open")).band, "answered");
+  await two.close();
+  const shut = await asks("shut");
+  assert.equal(shut.band, "void");
+  assert.match(shut.text, /newt, which stands locked/);
 });
