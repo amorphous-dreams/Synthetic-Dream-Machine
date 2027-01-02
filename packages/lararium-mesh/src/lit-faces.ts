@@ -9,7 +9,7 @@
  *   litFacesOf(raw)           a wire value parses into the canonical set (sorted by ordinal), or refuses by class
  *   inLitSet(set, ordinal)    membership by ordinal
  *   servedOf(set, lit)        partial lighting: the faces in the set that stand lit serve, the dark ones wait by name
- *   wearInside(set, named, w) the face a session wears: the named face if in the set, else the worn face if in it, else the sole one
+ *   wearInside(set, named, w) the one picker of which face answers: the face named, else the worn one, else the sole one lit
  *   renderLitFaces(set)       `engineer@daemon, referee@daemon`, for refusal messages
  *
  * NO SET NEVER MEANS EVERY FACE. An empty or missing set refuses `lit-faces-empty`; a lit set always names its faces.
@@ -88,19 +88,19 @@ export function servedOf(set: LitFaces, lit: readonly number[]): { readonly serv
 }
 
 /**
- * The face a session wears inside the set (a seat reads the lit faces as it). A named face passes where the set holds it and refuses `face-dark`
- * otherwise. With no face named: the worn face (the daemon mount) where the set holds it, else the set's sole face, else
- * `face-not-named`. Each refusal names the lit set.
+ * WHICH FACE ANSWERS, the one picker every door calls (node, browser and CLI). A face the call names keeps it. Naming none, the worn
+ * face answers, for it answers the outside wherever a face is needed. Either refuses `face-dark` where the set lacks it, so words meant
+ * for one face never land with another. With nobody worn the set's sole face answers, since no other could be meant; among several
+ * it refuses `face-not-named`. Each refusal names the lit set.
  */
 export function wearInside(set: LitFaces, named: number | null, worn: number | null): WearInside {
   const litNames = renderLitFaces(set);
-  if (named !== null) {
-    const face = set.find(f => f.ordinal === named);
+  const asked = named ?? worn;
+  if (asked !== null) {
+    const face = set.find(f => f.ordinal === asked);
     return face !== undefined ? { ok: true, face }
-      : { ok: false, refusal: "face-dark", message: `face-dark: this call names ${faceWho(named)}, and this vessel serves ${litNames} lit alone` };
+      : { ok: false, refusal: "face-dark", message: `face-dark: ${named !== null ? `this call names ${faceWho(asked)}` : `${faceWho(asked)} wears`}, and this vessel serves ${litNames} lit alone` };
   }
-  const wornFace = worn === null ? undefined : set.find(f => f.ordinal === worn);
-  if (wornFace !== undefined) return { ok: true, face: wornFace };
   if (set.length === 1) return { ok: true, face: set[0]! };
   return { ok: false, refusal: "face-not-named", message: `face-not-named: this vessel serves ${litNames}; name the face this session wears (\`face=N\`)` };
 }

@@ -4,6 +4,7 @@
  * (`./face-labels.ts`): the relation and the pet-name rest in plaintext outside the hearth, so a re-founding reads each face's
  * fork base off disk alone.
  */
+import { litFacesOf, wearInside } from "@lararium/mesh/lit-faces";
 import { listFaceOrdinals } from "@lararium/node";
 import { readPersonaRoots, sealedPetnameStore } from "./sealed-records.js";
 import { makeFleetPetnameStore } from "./daemon-persona-store.js";
@@ -25,16 +26,11 @@ export interface VesselFace {
   readonly unread?: string;
 }
 
-/**
- * THE WORN FACE: the one face standing as the daemon mount, carrying a relation; where no door answered the mount reading (a
- * direct holder), the one face carrying a relation, else none.
- */
-export function mountFaceOf(faces: readonly VesselFace[]): VesselFace | null {
-  const mounted = faces.filter((f) => f.mounted === true && f.relation !== null);
-  if (mounted.length === 1) return mounted[0]!;
-  if (faces.some((f) => f.mounted !== undefined)) return null;
-  const related = faces.filter((f) => f.relation !== null);
-  return related.length === 1 ? related[0]! : null;
+/** THE WORN FACE among those that carry a relation, by the one picker (`wearInside`); null where it picks none. */
+export function wornFaceOf(faces: readonly VesselFace[]): VesselFace | null {
+  const set = litFacesOf(faces.filter((f) => f.relation !== null).map((f) => f.handleIndex));
+  const pick = set.ok ? wearInside(set.faces, null, faces.find((f) => f.mounted === true)?.handleIndex ?? null) : null;
+  return pick?.ok ? faces.find((f) => f.handleIndex === pick.face.ordinal) ?? null : null;
 }
 
 /** One face's relation read (`face-relation`) as the faces door takes it: its relation and whether it stands as the mount. */
