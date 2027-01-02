@@ -448,6 +448,30 @@ describe("the crest road: the talos pass writes each ready crest as one msg, and
     expect(view.titles(CREST), "the landing asks the hand for nothing more").toEqual([title]);
     leave();
   });
+  it("RED after a restart no trunk fact rests, and the forge's own walk wakes the gates: the head it readied crests once the walk rests", async () => {
+    // the forge wiki answers the house repo's entry (the plugin ships it as a shadow), so the gates read its trunk
+    const entry = forgeRepoTitle({ forge: NODE_FORGE, repo: HOUSE_REPO });
+    const held = new Map<string, Record<string, string>>([[KILO_POINTER, { title: KILO_POINTER, passes: "placement talos" }], [entry, { title: entry, trunk: "develop" }]]);
+    const hears = new Set<(changes: Record<string, unknown>) => void>();
+    const wiki: RunWiki = {
+      getTiddler: (t) => (held.has(t) ? { fields: held.get(t)! } : undefined),
+      addTiddler: (f) => { const t = String(f["title"]); held.set(t, { ...(f as Record<string, string>) }); for (const fn of [...hears]) fn({ [t]: { modified: true } }); },
+      deleteTiddler: (t) => { held.delete(t); },
+      filterTiddlers: (filter) => [...held.keys()].filter((t) => t.startsWith(filter.slice("[prefix[".length, filter.indexOf("]")))).sort(),
+      addEventListener: (_type, fn) => { hears.add(fn); },
+      removeEventListener: (_type, fn) => { hears.delete(fn); },
+    };
+    const leave = hearRunsWhileNamed(wiki), view = talosWikiOf(wiki as unknown as TalosTw5Wiki), walk = readyingTitleOf({ forge: NODE_FORGE, repo: HOUSE_REPO });
+    wiki.addTiddler({ title: walk, state: READYING_WALKS });
+    wiki.addTiddler({ title: benchOf("bench/ahi/ahi.crosses.east"), ...green, head: "abc1234def" });
+    await settle(() => false);
+    expect(view.titles(CREST), "the burst rides whole: nothing crests while the walk goes on").toEqual([]);
+    wiki.addTiddler({ title: walk, state: READYING_RESTS });
+    await settle(() => view.titles(CREST).length > 0);
+    expect(held.get(view.titles(CREST)[0]!)).toMatchObject({ "caused-by": "bench/ahi/ahi.crosses.east@abc1234def", "msg-to": LAND_HAND });
+    expect(held.has(trunkFact), "CONTROL: nobody laid a trunk fact").toBe(false);
+    leave();
+  });
   it("RED JOINT: ready facts whose crest the familiar deleted unanswered gather into one crest again, with the facts readied after it", async () => {
     const entry = forgeRepoTitle({ forge: NODE_FORGE, repo: HOUSE_REPO });
     const held = new Map<string, Record<string, string>>([[KILO_POINTER, { title: KILO_POINTER, passes: "placement talos" }], [entry, { title: entry, trunk: "develop" }], [trunkFact, { title: trunkFact, head: "f00d" }]]);

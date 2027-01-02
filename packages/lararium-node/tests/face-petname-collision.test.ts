@@ -45,10 +45,10 @@ test("P3 faces founded again in another order, one under another spelling, each 
   const root = shelf(), [heron, egret, now] = [randomUUID(), randomUUID(), randomUUID()], standing = new Set([0, 1, 2]);
   writeFaceLabel({ relation: heron, petname: "Heron", handleIndex: 1, group: "g" }, root);
   writeFaceLabel({ relation: egret, petname: "egret", handleIndex: 2 }, root);
-  writeFaceLabel({ relation: now, petname: "mara", handleIndex: 0 }, root);
   expect(petnameWornElsewhere("egret", 1, standing, root), "before the founding the old number still claims the name").toHaveLength(1);
   markWikiFounded(root, "notes", { folder: "Heron", petname: "Heron", relation: heron });
-  retireFaceLabels(root, now);
+  retireFaceLabels(root);
+  writeFaceLabel({ relation: now, petname: "mara", handleIndex: 0 }, root);
   expect(wikiOwnerOf(root, "notes"), "a wiki still names its founder").toBe("Heron");
   expect(petnameWornElsewhere("egret", 1, standing, root)).toEqual([]);
   expect(faceSiteOf({ relation: randomUUID(), petname: "heron", handleIndex: 2 }, root)).toMatchObject({ site: { segment: "heron" } });

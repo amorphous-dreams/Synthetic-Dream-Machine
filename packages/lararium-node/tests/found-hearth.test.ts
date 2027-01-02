@@ -21,10 +21,12 @@
  *  H10 · the founding registers `lararium` as a realm bag on the hearth's realm: one counted registration,
  *        sealed by persona zero's per-Nexus key, naming a live document; run again it registers nothing
  *        new, and the catalog carries no pointer entry for the bag (W26 slice 3).
+ *  H11 · a face writes its own label as it stands; only the hearth's founding retires an earlier hearth's labels.
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
 seatSuiteWard();
+import { randomUUID } from "node:crypto";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -236,6 +238,26 @@ describe("the Stable founding act", () => {
       expect(readFileSync(join(larSealHome(), "founding-roster.mem")).equals(before.doc)).toBe(true);
       expect(faceGroups()).toEqual(before.group);
       expect(listSeatKeys()).toHaveLength(before.seats);
+    });
+  });
+});
+
+describe("each face's label", () => {
+  test("H11 RED — a face writes its own label as it stands, and a face founded beside others retires no living label — CONTROL: the hearth's founding retires an earlier one", async () => {
+    const r = freshRoot("labels"), former = randomUUID(), living = randomUUID();
+    await withLarRoot(r, async () => {
+      writeFaceLabel({ relation: former, petname: "heron", handleIndex: 0 }, r);
+      const { face } = await foundAt(r);
+      expect(readFaceLabel(former, r)).toMatchObject({ petname: "heron", handleIndex: FORMER_FACE });
+      expect(face.labelled).toBe(true);
+      const zero = readFaceLabel(face.faceRelation!, r);
+      expect(zero).toMatchObject({ handleIndex: 0 });
+      writeFaceLabel({ relation: living, petname: "egret", handleIndex: 2 }, r);
+      const beside = await direct(runFoundTheFace)({ storageDir: larDataDir(), genesisDir: join(r, "genesis"), handleIndex: 1, petname: "kea" });
+      expect(readFaceLabel(beside.faceRelation!, r)).toMatchObject({ petname: "kea", handleIndex: 1 });
+      expect([readFaceLabel(face.faceRelation!, r), readFaceLabel(living, r)], "the living keep their places").toEqual([zero, expect.objectContaining({ petname: "egret", handleIndex: 2 })]);
+      expect((await foundAt(r)).face).toMatchObject({ alreadyStood: true, labelled: false });
+      expect([readFaceLabel(face.faceRelation!, r), readFaceLabel(living, r)], "the founding run again over standing faces retires nobody").toEqual([zero, expect.objectContaining({ handleIndex: 2 })]);
     });
   });
 });

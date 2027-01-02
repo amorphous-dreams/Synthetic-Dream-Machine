@@ -10,6 +10,7 @@ import {
   runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, larSealHome, seatWardGatherer, seatFaceCard, seatFaceRoute,
   FsCustodyIo, makeCustodyHolder, seatCustody, larDataDir, larIdentityDir, loadVesselVerifyingKey,
 } from "../../dist/src/index.js";
+import { retireFaceLabels } from "../../dist/src/face-labels.js";
 import { unlockedFaceOrdinals } from "../../dist/src/custody-seat.js";
 import { setMountedFace } from "../../dist/src/node-vessel-identity.js";
 import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
@@ -102,6 +103,8 @@ export async function standTwoFaces(): Promise<TwoFaces> {
     const foundIt = async (order: readonly string[] = ["ana", "ben"]): Promise<void> => {
       await direct(runInit)({ storageDir: STORAGE, genesisDir: GENESIS, custody: TEST_CUSTODY, placeFoundingCard: { readBack: async () => {} } });
       await foundSeedCharter({ name: "two hats", readBack: async () => {} });
+      // No face stands yet, so each label kept from before belongs to an earlier hearth: the founding command's own step.
+      retireFaceLabels(ROOT);
       for (const [handleIndex, petname] of order.entries()) await direct(runFoundTheFace)({ storageDir: STORAGE, genesisDir: GENESIS, handleIndex, petname });
       const homes = { identity: larIdentityDir(), storage: larDataDir(), seal: larSealHome() };
       const holder = custody = makeCustodyHolder({ io: new FsCustodyIo(homes), homes });
@@ -119,7 +122,7 @@ export async function standTwoFaces(): Promise<TwoFaces> {
     release = (await holdLarRoot(ROOT, () => foundIt())).release;
     const refound = async (order?: readonly string[]): Promise<void> => {
       await front?.close(); await vessel.teardown(); seatCustody(null);
-      for (const gone of ["hearth", "genesis", "config/last-worn-face", "config/face-labels", "run", "lock"]) rmSync(join(ROOT, gone), { recursive: true, force: true });
+      for (const gone of ["hearth", "genesis", "config/last-worn-face", "run", "lock"]) rmSync(join(ROOT, gone), { recursive: true, force: true });
       mkdirSync(STORAGE, { recursive: true });
       cpSync(join(import.meta.dirname, "..", "..", "..", "..", "genesis"), GENESIS, { recursive: true, filter: (src) => !src.endsWith("social-bootstrap.json") });
       await foundIt(order);

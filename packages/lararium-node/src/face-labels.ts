@@ -71,10 +71,10 @@ export function writeFaceLabel(face: FaceLabelInput, projections: string): boole
   } catch { return false; }
 }
 
-/** A hearth gets founded: each label an earlier one left gives up its ordinal and keeps its name, `standing`'s own label aside. */
-export function retireFaceLabels(projections: string, standing: string | null): void {
+/** A hearth gets founded, and no face stands in it yet: each label an earlier one left gives up its ordinal and keeps its name. */
+export function retireFaceLabels(projections: string): void {
   for (const relation of labelledRelations(projections)) {
-    const label = relation === standing ? null : readFaceLabel(relation, projections);
+    const label = readFaceLabel(relation, projections);
     if (label !== null) writeFaceLabel(formerLabel(label), projections);
   }
 }

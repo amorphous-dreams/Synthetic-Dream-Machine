@@ -34,7 +34,8 @@ import { daemonGenesisDir, daemonCorpusRoot, loadLaresConfig } from "../lares-co
 import { repoRoot } from "@lararium/mesh/node";
 import { atomicWriteFileSync } from "../fs-atomic.js";
 import { genesisFoundingLine, genesisResolutionAt, genesisSeedPinned, pinGenesisSeed } from "../genesis-resolve.js";
-import { larDataDir, larBootstrapPath, larSealHome, larIdentityDir } from "../vessel-paths.js";
+import { larDataDir, larBootstrapPath, larHouseRoot, larSealHome, larIdentityDir } from "../vessel-paths.js";
+import { writeFaceLabel } from "../face-labels.js";
 import { FsCustodyIo } from "../custody-io.js";
 import { assertFoundingRoute, custodyTreeStands, foundCustody } from "../custody-session.js";
 import { hearthDialTiddlers, readHearthDialPin } from "../hearth-dial-pin.js";
@@ -478,6 +479,8 @@ export interface FoundFaceOptions {
   readonly petname?: string;
   /** The name its person gives the face, which finds its place on the card (`faceForFounding`); this founding writes it nowhere. Absent, `petname` serves. */
   readonly called?: string;
+  /** The name for the face's label where neither of the two above carries one: persona zero's, which its hearth's founding seals itself. */
+  readonly label?: string;
 }
 
 /** Whether any face already stands on this place (its plane entry rests in the bootstrap) — a pure read that founds nothing. */
@@ -508,6 +511,8 @@ export interface FoundFaceResult {
    * reads null here, and its caller reads the relation off the face's own log (`face-relation`).
    */
   readonly faceRelation:         string | null;
+  /** Whether this founding wrote the face's label (`config/face-labels`). */
+  readonly labelled:             boolean;
 }
 
 /**
@@ -554,13 +559,15 @@ async function anchoredFoundingResume(ask: FoundingAtomAsk, prior: IdentityAncho
 const nameOnCard = (name: string | undefined): { readonly name?: string } => (name === undefined ? {} : { name });
 
 export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFaceResult> {
-  const founded = await foundTheFaceAt(opts);
+  const founded = await foundTheFaceAt(opts), named = opts.label ?? opts.called ?? opts.petname ?? "";
+  // A FACE WRITES ITS OWN LABEL as it stands, whoever founds it. An aid, never a gate; and it touches no other face's label.
+  const labelled = named !== "" && founded.faceRelation !== null && writeFaceLabel({ relation: founded.faceRelation, petname: named, handleIndex: opts.handleIndex ?? 0 }, larHouseRoot());
   // THE NAME RIDES THE DOOR: the face's sealed pet-name lands on this node side, as persona zero's does, never from a caller's own write.
   if (opts.petname !== undefined) await renameOwnPersona(await makeNodePersonaPetnameStore(), opts.handleIndex ?? 0, opts.petname);
-  return founded;
+  return { ...founded, labelled };
 }
 
-async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> {
+async function foundTheFaceAt(opts: FoundFaceOptions): Promise<Omit<FoundFaceResult, "labelled">> {
   const defaults    = defaultDirs();
   const genesisDir  = opts.genesisDir ?? defaults.genesisDir;
   const handleIndex = opts.handleIndex ?? 0;
