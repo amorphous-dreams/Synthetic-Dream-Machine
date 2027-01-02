@@ -163,6 +163,8 @@ export interface StoreDoorDeps {
   readonly keepBegun?: (cut: string) => void;
   readonly casDir?: string;
   readonly restartWiki?: (wiki: string, face: number) => Promise<void>;
+  /** The id a wiki of that face runs under, off the word it calls it by. */
+  readonly wikiNamed?: (said: string, face: number) => Promise<string>;
   /** The place's daemon document, read per call: it names the herm's working layer for the approval list. */
   readonly placeDoc?: () => Promise<LarDoc | null | undefined>;
   readonly sealHome:   string;
@@ -434,7 +436,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
       ...opt("asOf", str(args["asOf"])), ...opt("until", str(args["until"])),
     });
   const promoteVerb = (action: PromoteCommandRequest["action"], args: Readonly<Record<string, unknown>>) =>
-    runPromoteVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, casDir: deps.casDir ?? casDirForStorage(storageDir), ...opt("restartWiki", deps.restartWiki), ...opt("place", deps.placeDoc), ...opt("ward", wardOf(args)) });
+    runPromoteVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, casDir: deps.casDir ?? casDirForStorage(storageDir), ...opt("restartWiki", deps.restartWiki), ...opt("wikiNamed", deps.wikiNamed), ...opt("place", deps.placeDoc), ...opt("ward", wardOf(args)) });
   const handStoreVerb = (action: "show" | "lei-kui" | "lei-unstring" | "lei-restring", args: Readonly<Record<string, unknown>>) =>
     runHandStoreVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, ...opt("wiki", deps.handStoreWiki), ...opt("ward", wardOf(args)),
       ...opt("board", deps.leiBoard ? async (face: number, leis: readonly LeiShowLine[], act: string, giver: LeiGiver) => deps.leiBoard!(leiBoardVerb(face, leis, act, giver)) : undefined) });

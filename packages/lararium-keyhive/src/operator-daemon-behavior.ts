@@ -151,7 +151,7 @@ import { makeLitFaceDocs, makeLitFaceTarget, namedWorkingOver } from "./lit-face
 import { bootForRecipe, composeCrossFaceViewSource, crossFacePrivateDocs } from "./face-engine-source.js";
 import { answerFleetSeatDuties } from "./fleet-seat-duties.js";
 import { announceSeatRoll } from "./seat-duty-executor.js";
-import { faceJoinEffect, type FaceJoinEffect } from "./face-join-effect.js";
+import { faceJoinEffect, personaPlaneOf, type FaceJoinEffect } from "./face-join-effect.js";
 import { faceVotums, type FaceOrdinal } from "./face-votums.js";
 import { landIntent } from "@lararium/mesh/intent-entry";
 import { buildIntent } from "@lararium/mesh/intent-issue";
@@ -381,7 +381,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     auth: daemonAuth, siblings: () => litSiblings, callingFace: (at) => callingFace(at), signsAs: (...asked) => signsAs(...asked), doorOf: (key) => doorOf(key), dyadReading, handOf,
     // A DEVICE JOINS THE FACE IT NAMES: each lit face's door seats it in that face's own circle, whoever stands worn.
     effectsOf: (ctx, face) => {
-      const join = faceJoinEffect({ repo: ctx.repo, auth: face, doorOf: (key) => doorOf(key), hand: () => handOf(face.atom.key), lease: () => readLeaseEpoch(ctx.vesselState), dyadReading,
+      const join = faceJoinEffect({ repo: ctx.repo, auth: face, doorOf: (key) => doorOf(key), hand: () => handOf(face.atom.key), lease: () => readLeaseUnderFace(ctx.vesselState, face.personaGroupId, readFace(face.personaKel.chain, face.faceAnchor)), dyadReading,
         plane: async () => face.facePlanes ? await findOrThrow(ctx.repo, face.facePlanes.persona, "the joined face's persona plane") : null });
       return new Map([["face-join", (args: unknown, at: { readonly intentId: string; readonly pinnedAtom: string }) => join((args ?? {}) as Record<string, unknown>, at)]]);
     },
@@ -1161,7 +1161,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           });
         }));
         if (daemonAuth.personaGroupId) {
-          faceJoin = faceJoinEffect({ repo: ctx.repo, auth: daemonAuth, plane: async () => await (facePlane?.homeOf ?? facePlane?.find)?.(personaBagIdFor(daemonAuth.personaGroupId!)) ?? null, doorOf, hand: wornHand, lease: () => readLeaseEpoch(ctx.vesselState), dyadReading });
+          faceJoin = faceJoinEffect({ repo: ctx.repo, auth: daemonAuth, plane: () => personaPlaneOf(facePlane, daemonAuth.personaGroupId!), doorOf, hand: wornHand, lease: () => readLeaseEpoch(ctx.vesselState), dyadReading });
         }
       }
 

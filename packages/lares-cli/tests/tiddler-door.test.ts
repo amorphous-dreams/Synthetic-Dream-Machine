@@ -55,7 +55,7 @@ vi.mock("../src/env.js", async (orig) => ({
 
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { cmdCall, callPlan, type CallSources } from "../src/commands/call.js";
-import { actArgsOf } from "../src/commands/act.js";
+import { actArgsOf, actHostDoor } from "../src/commands/act.js";
 import { surfaceCommitHostDoor } from "../src/host-doors.js";
 import { DoorUsage } from "../src/commands/door-call.js";
 import { cmdWiki, wikiRenderPlan } from "../src/commands/wiki.js";
@@ -484,6 +484,21 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
         out.mockClear();
       }
     } finally { h.replyFor = null; err.mockRestore(); out.mockRestore(); }
+  });
+
+  test("the draft pull asks the vessel once, and an absent page answers not-found by the act's own word", async () => {
+    const out = vi.spyOn(process.stdout, "write").mockImplementation((() => true) as never), log = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      h.calls.length = 0;
+      h.reply = { fromBag: "lar:///ha.ka.ba/bags/b", toBag: "lar:///ha.ka.ba/wikis/daemon/working", status: "drafted" };
+      const pull = actHostDoor("lar:///carriage.draft.pulls")!;
+      const line = { positional: [], flags: { yes: true, json: true }, options: {} } as never;
+      expect(await pull.run(line, { uri: "lar://kitchen/ha.ka.ba/bread", yes: true }, null)).toBe(0);
+      expect(h.calls).toEqual([{ verb: "draft", args: { tiddler: "lar://kitchen/ha.ka.ba/bread" } }]);
+      h.refuse = "not-found: lar:///t"; h.refuseAs = "not-found";
+      expect(await pull.run(line, { uri: "lar:///t", yes: true }, null)).toBe(3);
+      expect(out.mock.calls.flat().join(" ") + log.mock.calls.flat().join(" ")).toContain("not-found");
+    } finally { h.refuse = ""; h.refuseAs = null; h.reply = {}; out.mockRestore(); log.mockRestore(); err.mockRestore(); }
   });
 
   test("RED: an address-form call of a host door no terminal door runs says plainly it did not run it, and exits non-zero", async () => {

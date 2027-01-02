@@ -1,4 +1,5 @@
 import { requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { carryOver } from "./action-handler.js";
 import { wikiLandsWhole } from "./island-recipe.js";
 import { wornOrigin, type VerbReactor } from "./verb-dispatcher.js";
@@ -26,7 +27,7 @@ export function makeDraftReactor(opts: DraftHandlerOptions): VerbReactor {
     }
 
     const record = await opts.composite.get(tiddler);
-    if (!record) throw new Error(`tiddler not found: ${tiddler}`);
+    if (!record) throw new VerbRefusal("not-found", `not-found: no layer of this wiki holds ${tiddler}`);
 
     const fromBag = (await opts.composite.listBagsHolding(tiddler))[0] ?? null;
     if (fromBag === toBag) {

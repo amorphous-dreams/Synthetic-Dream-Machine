@@ -28,7 +28,7 @@ import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
 import { bareId } from "@lararium/keyhive/bare-id";
 import { faceBindings, standWornIdentity, type BindingContext } from "@lararium/keyhive/face-bindings";
 import { faceHand } from "@lararium/keyhive/face-hand";
-import { faceJoinEffect } from "@lararium/keyhive/face-join-effect";
+import { faceJoinEffect, personaPlaneOf } from "@lararium/keyhive/face-join-effect";
 import { VotumWaits } from "@lararium/keyhive/face-intent-door";
 import { faceVotums, type FaceVotums } from "@lararium/keyhive/face-votums";
 import { hivesOverPort, serveHives } from "@lararium/keyhive/hive-port";
@@ -291,7 +291,7 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
     doors.doors.serve();
     if (bindings.faceComposed) void bindings.standSeat(ctx).then(async (seat) => {
       if (seat === null) return;
-      const join = faceJoinEffect({ repo, auth, catalog: seat.catalog, doorOf: bindings.doorOf, hand: () => hand(auth.atom!.key), dyadReading,
+      const join = faceJoinEffect({ repo, auth, plane: () => personaPlaneOf(seat.catalog, seat.group), doorOf: bindings.doorOf, hand: () => hand(auth.atom!.key), dyadReading,
         lease: () => readLeaseUnderFace(ctx.vesselState, auth.personaGroupId, readFace(auth.personaKel?.chain, auth.faceAnchor)) });
       await doors.standWorn(ctx, seat, new Map([["face-join", (args: unknown, by: { readonly intentId: string; readonly pinnedAtom: string }) => join((args ?? {}) as Record<string, unknown>, by)]]));
     }).catch((error: unknown) => { console.warn(`[votum] the worn face stands no intent door: ${error instanceof Error ? error.message : String(error)}`); });

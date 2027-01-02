@@ -2,8 +2,9 @@
  * `lares lar:///carriage.draft.pulls uri=<uri> [to=<bag>] [yes=true]` (the host door the call answers `handler/host` for)
  *
  * Pull-into-a-layer ceremony — copies a tiddler currently resolving from a
- * lower bag into a writable layer (default: the active wiki's
- * default writable layer, working). The source bag stays intact; the new copy
+ * lower bag into a writable layer (default: the working layer of the wiki its address
+ * names; a blank address names the asking face's daemon wiki). The act itself finds the page in the
+ * wiki's own engine, and refuses `not-found` where no layer there holds it. The source bag stays intact; the new copy
  * overlays via composite priority. Operator can then edit the draft and
  * land it into another bag through a residency ACTION verb (`lares lar:///carriage.record.adds …` and its siblings).
  *
@@ -18,7 +19,7 @@ import { vesselDid } from "../env.js";
 import { summaryOutput } from "../verb-result.js";
 import { OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 import { runVerb, verbFailure } from "../verb-call.js";
-import { emit, wantsJson, exitFor } from "../render.js";
+import { emit, wantsJson, exitFor, refusalCode } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 
@@ -40,37 +41,6 @@ export async function cmdDraft(args: ParsedArgs): Promise<number> {
     return 3;
   }
 
-  // UDS fast path, WS fallback (the lares↔lararium binding).
-  let where;
-  try {
-    where = await runVerb("where", { tiddler }, did);
-  } catch (err) {
-    // M3′: a LOCAL WAIT ENDING is not an absent daemon — told apart by the error's own TYPE.
-    const f = verbFailure(err);
-    emit(args, {
-      ok: false, ...(f.requestId !== undefined ? { requestId: f.requestId } : {}),
-      error: { code: f.code, message: f.message, ...(f.hint !== undefined ? { hint: f.hint } : {}) },
-      human: () => { console.error(`lares lar:///carriage.draft.pulls: ${f.message}`); if (f.hint !== undefined) console.error(`  ${f.hint}`); },
-    });
-    return exitFor(f.code);
-  }
-  if (where.status === "error") {
-    const msg = where.errorMessage ?? "unknown";
-    emit(args, { ok: false, error: msg, human: () => console.error(`recipe-presence query failed: ${msg}`) });
-    return 4;
-  }
-  const whereSummary = summaryOutput(where) ?? {};
-  const bags    = (whereSummary["bags"] ?? []) as string[];
-  const primary = whereSummary["primaryBag"] as string | null;
-  if (!primary) {
-    emit(args, {
-      ok: false, error: `tiddler not found in any bag: ${tiddler}`,
-      data: { tiddler },
-      human: () => console.error(`tiddler not found in any bag: ${tiddler}`),
-    });
-    return 5;
-  }
-
   // The confirmation prompt belongs to the HUMAN/TTY path only — an agent
   // (JSON / off-TTY) MUST carry intent explicitly via yes=true.
   if (!args.flags["yes"]) {
@@ -83,8 +53,7 @@ export async function cmdDraft(args: ParsedArgs): Promise<number> {
     }
     console.log("");
     console.log(`  tiddler:   ${tiddler}`);
-    console.log(`  currently: ${bags.join(", ")}`);
-    console.log(`  draft to:  ${toBag ?? "(active wiki draft)"}`);
+    console.log(`  draft to:  ${toBag ?? "(the working layer of its wiki)"}`);
     console.log("");
     const rl = createInterface({ input: stdin, output: stdout });
     const answer = await rl.question("Proceed? [y/N] ");
@@ -102,9 +71,6 @@ export async function cmdDraft(args: ParsedArgs): Promise<number> {
   try {
     result = await runVerb("draft", draftArgs, did);
   } catch (err) {
-    // M3′: this door's SECOND submit went uncaught entirely — an outcome-unknown read-back from
-    // `where` just above surfaced it, but a wait expiring on the actual draft-land left the CLI to
-    // crash on an unhandled rejection instead of telling the operator anything.
     const f = verbFailure(err);
     emit(args, {
       ok: false, ...(f.requestId !== undefined ? { requestId: f.requestId } : {}),
@@ -115,11 +81,12 @@ export async function cmdDraft(args: ParsedArgs): Promise<number> {
   }
   if (result.status === "error") {
     const msg = result.errorMessage ?? "unknown";
+    const code = refusalCode(result.refusal?.reason ?? "");
     emit(args, {
-      ok: false, requestId: result.requestId, error: msg,
-      human: () => console.error(`draft failed: ${msg}`),
+      ok: false, requestId: result.requestId, error: { code, message: msg }, data: { tiddler },
+      human: () => console.error(`lares lar:///carriage.draft.pulls: ${msg}`),
     });
-    return 6;
+    return exitFor(code);
   }
 
   const r = summaryOutput(result) ?? {};
