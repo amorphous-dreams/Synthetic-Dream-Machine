@@ -842,7 +842,7 @@ export interface JoineeOptions {
   readonly daemonEnvA?: Record<string, string>;
   /**
    * The one document A's fleet-join answer names for B to ask for after its Socket A crossing (`--doc-url`). By default
-   * the answer names A's lares wiki document; a board-level witness may name A's deterministic Crossroads document
+   * the answer names A's house document; a board-level witness may name A's deterministic Crossroads document
    * instead. Read when A answers, after `riteA`. This changes only the requested read, never the admission or gate
    * relation.
    */
@@ -858,7 +858,7 @@ export interface JoineeOptions {
    *  to a founding quorum (`growStagedQuorum`), names a face, or publishes. */
   readonly afterA?: (A: LarInstance) => Promise<void>;
   /** What A's answer names for B's dial. B dials by the pin its landing wrote (the hearth's sync url and full sovereign
-   *  gate pin, off A's signed answer). `"pin+doc"` also names a document for B to ask for (`joinDocUrl`, A's lares wiki
+   *  gate pin, off A's signed answer). `"pin+doc"` also names a document for B to ask for (`joinDocUrl`, A's house
    *  document by default), which B's landing keeps beside the pin; `"pin"` names none. Default `"pin+doc"`. */
   readonly dial?: "pin+doc" | "pin";
   /** Runs once A stands live and before B boots — the place a suite lands a record on A first. */
@@ -929,25 +929,10 @@ export interface StagedJoinee {
   readonly fleet: FleetJoinFiles;
   /** The line B's daemon died on, when it did. */
   readonly joinGate: string | null;
-  /** A's gate key, off its own boot log, and A's lares wiki doc url. */
+  /** A's gate key, off its own boot log, and the house document its answer names. */
   readonly gateA: string;
-  readonly laresA: string;
+  readonly docA: string;
   readonly stop: () => Promise<void>;
-}
-
-/** A vessel's lares wiki document url, off its registry at `dataDir`; "" when it holds none. */
-/** A's lares document off A's own catalog, asked as A's place (the content fence admits the mounted face alone). */
-async function laresDocAt(instance: LarInstance): Promise<string> {
-  const { invokeLocal } = await import("../../packages/lares-cli/src/local-connector.js");
-  const { vesselDid } = await import("../../packages/lares-cli/src/env.js");
-  const prior = process.env["LAR_ROOT"];
-  process.env["LAR_ROOT"] = instance.root;
-  let place: string;
-  try { place = await vesselDid(); }
-  finally { if (prior === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = prior; }
-  const wl = await invokeLocal("list-wikis", {}, place, { dataDir: vesselStorageDir(instance) }) as
-    { results?: { summary?: { output?: { wikis?: Array<{ slug: string; automergeUrl: string | null }> } } } };
-  return wl.results?.summary?.output?.wikis?.find((w) => w.slug === "lararium")?.automergeUrl ?? "";
 }
 
 /** Another device joins the face `A` founded, by the three files, and boots dialing A. The caller stops it. */
@@ -1003,9 +988,10 @@ export async function openStagedJoinee(opts: JoineeOptions = {}): Promise<Staged
     if (!(await awaitRendezvous(A))) throw new Error(`A reached live but bound no rendezvous:\n${A.bootLog().slice(-800)}`);
     await opts.afterA?.(A);
 
-    // A's gate key off A's own log, A's lares doc off A's registry.
+    // A's gate key and the house document A names, both off A's own log.
     const gateA = await awaitOwnGateKey(A);
-    const laresA = await laresDocAt(A);
+    const docA = bootDocUrl(A, "catalog");
+    if (docA === null) throw new Error(`A named no catalog document:\n${A.bootLog().slice(-900)}`);
     // B stands as a place first, so its own custody holds the keys it mints for the face; then the three files cross by
     // hand (`offer` on A, `request` on B, `answer` on A) and B lands the answer.
     const files = { offer: join(rootB, "fleet-offer.json"), request: join(rootB, "fleet-request.json"), answer: join(rootB, "fleet-answer.json") };
@@ -1025,7 +1011,7 @@ export async function openStagedJoinee(opts: JoineeOptions = {}): Promise<Staged
       fleet = files;
       // A answers through its own door, naming the document B asks for, and B lands the answer through its own.
       const requestedDoc = (opts.dial ?? "pin+doc") === "pin+doc"
-        ? (typeof opts.joinDocUrl === "function" ? await opts.joinDocUrl() : opts.joinDocUrl ?? laresA)
+        ? (typeof opts.joinDocUrl === "function" ? await opts.joinDocUrl() : opts.joinDocUrl ?? docA)
         : null;
       const answer = await A.cli(["fleet", "join", "answer", files.request, `sync-url=ws://127.0.0.1:${portA}/ws`,
         ...(requestedDoc ? [`doc-url=${requestedDoc}`] : []), `out=${files.answer}`]);
@@ -1061,7 +1047,7 @@ export async function openStagedJoinee(opts: JoineeOptions = {}): Promise<Staged
         B = null;
       }
     }
-    return { A, B, rootB, portA, portB, admitted: admitted!, fleet: fleet!, joinGate, gateA, laresA, stop };
+    return { A, B, rootB, portA, portB, admitted: admitted!, fleet: fleet!, joinGate, gateA, docA, stop };
   } catch (err) {
     await stop();
     throw err;
