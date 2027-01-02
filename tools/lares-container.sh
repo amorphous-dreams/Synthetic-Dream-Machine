@@ -1157,7 +1157,7 @@ hoala_verb() {
         case "$KL_BY" in
           lei)
             if [ -n "$KL_ROLLED" ]; then rs_note_found "the new keeper code failing its waking"; rs_note_did "stepped the keeper back to the prior closure on $KL_ROLLED and lit it there by the kukulu lei keeper half ($KL_LEFT return(s) left)"
-            elif [ -n "$KL_PRIOR" ]; then rs_note_found "the keeper's code moved"; rs_note_did "lit the keeper under its new code by the kukulu lei keeper half ($KL_LEFT return(s) left; rollback: the prior closure $(printf '%s' "$KL_PRIOR" | cut -c1-19) stays tagged, \`lares rite kukulu rollback=true\`)"
+            elif [ -n "$KL_PRIOR" ]; then rs_note_found "the keeper's code moved"; rs_note_did "lit the keeper under its new code by the kukulu lei keeper half ($KL_LEFT return(s) left; rollback: the prior closure $(printf '%s' "$KL_PRIOR" | cut -c1-19) stays tagged, \`lares rite kukulu rollback=\`)"
             else rs_note_did "lit the keeper by the kukulu lei keeper half ($KL_LEFT return(s) left)"; fi ;;
           *) rs_note_did "the keeper stands lit" ;;
         esac

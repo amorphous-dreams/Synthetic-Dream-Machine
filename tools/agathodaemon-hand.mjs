@@ -51,8 +51,8 @@ const inRoom = (ask, at) => witnessBody({ ...ask, contained: true }, at);
 export async function standHand(house, { shores = porchShores(house), keep = porchKeeper, hear = hearShore, close = closeRooms, carried = {} } = {}) {
   await close(house, shores);
   const keepers = shores.map(at => [at.shore, keep({ ...at, house, launch: inRoom, carried: carried[at.shore] })]);
-  const ears = keepers.map(([shore, keeper]) => hear(shore, () => void keeper.reconcile(), { floor: house }));
-  return { ears, carry: () => Object.fromEntries(keepers.map(([shore, { taken, owed }]) => [shore, { taken: [...taken], owed: [...owed] }])) };
+  const watches = keepers.map(([shore, keeper]) => hear(shore, () => void keeper.reconcile(), { floor: house }));
+  return { watches, carry: () => Object.fromEntries(keepers.map(([shore, { taken, owed }]) => [shore, { taken: [...taken], owed: [...owed] }])) };
 }
 
 // The image reaches this file through a link (`/app/tools`), so the two names meet as real paths.

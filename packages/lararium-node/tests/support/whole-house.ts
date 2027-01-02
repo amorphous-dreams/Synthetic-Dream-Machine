@@ -40,6 +40,8 @@ export interface WholeHouse {
   up(): Promise<Said>;
   /** Every process of this house that lives now, by the kernel's list: its folder stands in each one's environment or argv. */
   processes(): string[];
+  /** Seat a program on this host's PATH and inside each container, with the login a harness reads beside it. */
+  program(name: string, source: string): void;
   /** Every call the stand-in could not answer. */
   unknown(): string;
   log(service: string): string;
@@ -74,10 +76,13 @@ async function found(root: string, genesis: string, state: string, returns: numb
 export async function standWholeHouse(returns = 12): Promise<WholeHouse> {
   const at = mkdtempSync(join(tmpdir(), "a-whole-house-")), house = join(at, "house"), docker = join(at, "docker"), bin = join(at, "bin"), home = join(at, "home"), root = join(at, "lar");
   const genesis = join(at, "genesis"), state = join(at, "keeper", "state");
-  for (const dir of ["hearth/pulama", "sensoriums", "faces", "realms", "config", "forge", "cli", "realms/herm/wikis/herm", "realms/forge/wikis/forge"]) mkdirSync(join(house, dir), { recursive: true });
+  for (const dir of ["hearth/pulama", "sensoriums", "faces", "config", "forge", "cli"]) mkdirSync(join(house, dir), { recursive: true });
+  for (const dir of ["realms/herm/wikis/herm", "realms/forge/wikis/forge"]) mkdirSync(join(root, dir), { recursive: true });
   for (const dir of [docker, bin, join(home, ".lares"), join(root, "run"), join(at, "keeper", "device"), join(at, "workspace")]) mkdirSync(dir, { recursive: true });
   // THE ROOT INSIDE, as the compose file binds it: the house's own folders, and a run room apart from the host's.
-  for (const dir of ["hearth", "sensoriums", "faces", "realms", "config"]) symlinkSync(join(house, dir), join(root, dir));
+  for (const dir of ["hearth", "sensoriums", "faces", "config"]) symlinkSync(join(house, dir), join(root, dir));
+  // A helper's room admits no link on its way from the root, and a bind is none: the realms' true folder stands inside, the host's name links to it.
+  symlinkSync(join(root, "realms"), join(house, "realms"));
   // The harness staged this root: the vessel takes the lent hand (`test-hand`), so a share or a retire reaches this house anywhere it runs.
   writeFileSync(join(root, ".lar-test-scratch"), "");
   symlinkSync(join(house, "hearth", "pulama"), state);
@@ -118,6 +123,11 @@ export async function standWholeHouse(returns = 12): Promise<WholeHouse> {
     house, type, processes,
     lares: (...words) => type(words).said,
     up: () => run(join(CHECKOUT, "tools", "lares-container.sh"), ["up"]).said,
+    program: (name, source) => {
+      writeFileSync(join(bin, `${name}.cjs`), source); script(name, join(bin, `${name}.cjs`));
+      const login = join(docker, "inside", `.${name}`);
+      mkdirSync(login, { recursive: true }); writeFileSync(join(login, ".credentials.json"), "{}");
+    },
     unknown: () => (existsSync(join(docker, "unknown.log")) ? readFileSync(join(docker, "unknown.log"), "utf8") : ""),
     log: (service) => { try { return readFileSync((JSON.parse(readFileSync(join(docker, `${service}.json`), "utf8")) as { log: string }).log, "utf8"); } catch { return `no ${service} stands`; } },
     close: async () => {

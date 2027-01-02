@@ -14,8 +14,8 @@ const ask = `title: ${TITLE}\ntype: text/vnd.tiddlywiki\nsubscribable: om\nbreat
 
 /** Wait on a folder's own events until `ready` answers. */
 const until = (dir, ready) => new Promise((done, fail) => {
-  const look = () => { try { const got = ready(); if (got) { ear.close(); done(got); } } catch (e) { ear.close(); fail(e); } };
-  const ear = watchFolders(dir, look);
+  const look = () => { try { const got = ready(); if (got) { watching.close(); done(got); } } catch (e) { watching.close(); fail(e); } };
+  const watching = watchFolders(dir, look);
   look();
 });
 

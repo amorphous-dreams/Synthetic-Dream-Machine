@@ -156,7 +156,7 @@ keeper_wake_or_rollback() {
   if keeper_wake_by_lei; then
     if [ -n "$kw_moved" ] && [ "$KL_BY" = lei ]; then
       KL_PRIOR=$kw_lei
-      printf 'lares-container: the keeper woke under its NEW code closure %s by the lei; the prior closure %s stays the rollback (its image keeps its revision tag: `lares rite kukulu rollback=true`)\n' "$(printf '%s' "$kw_now" | cut -c1-19)" "$(printf '%s' "$kw_lei" | cut -c1-19)" >&2
+      printf 'lares-container: the keeper woke under its NEW code closure %s by the lei; the prior closure %s stays the rollback (its image keeps its revision tag: `lares rite kukulu rollback=`)\n' "$(printf '%s' "$kw_now" | cut -c1-19)" "$(printf '%s' "$kw_lei" | cut -c1-19)" >&2
     fi
     return 0
   fi

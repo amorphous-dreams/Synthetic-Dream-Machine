@@ -30,7 +30,7 @@ workspace_bind() { # $1 = name=dir; appends one bind to $workspace_files
 # THE RAISE PLAN: an `up` names the vessel, and
 # names the forge and the helper service only where its own image moved (the id its container runs against the id its tag holds), its own service
 # definition moved (the config hash its container carries against `compose config --hash`), or no forge stands; a forge a live
-# body still works in holds until the raise after that body exits (`bodies=`, read inside the forge). One line per
+# body still works in holds until the raise after that body exits (`bodies:<service>=`, read inside that service). One line per
 # container names what the raise does to it and why. Where no node or no tool answers, both raise as compose reads them.
 raise_services() { # $1 = an override file, or nothing; prints the services the up names, the vessel first
   if [ ! -f "$HERE/raise-plan.mjs" ] || ! command -v node >/dev/null 2>&1; then printf 'lares forge-node agathodaemon'; return 0; fi
@@ -61,7 +61,7 @@ raise_services() { # $1 = an override file, or nothing; prints the services the 
     if [ "$rp_svc" != lares ] && [ -n "$rp_id" ] && [ -z "$rp_stays" ]; then
       rp_err=$(mktemp)
       if [ "$rp_svc" = forge-node ]; then rp_bodies=$(docker exec -i "$rp_id" node --input-type=module - < "$HERE/forge-bodies.mjs" 2>"$rp_err") || rp_bodies='!'
-      else rp_bodies=$(docker exec "$rp_id" node /app/tools/agathodaemon-hand.mjs bodies </dev/null 2>"$rp_err") || rp_bodies='!'; fi
+      else rp_bodies=$(docker exec "$rp_id" node /app/tools/agathodaemon-hand.mjs bodies </dev/null 2>"$rp_err") || rp_bodies='?'; fi  # unread: the plan holds this one service and the rest raises
       if [ "$rp_bodies" = '!' ]; then
         rp_why=$(tr -d '\r' < "$rp_err" | awk 'NF { l = $0 } END { print l }'); rm -f "$rp_err"
         printf 'lares-container: raise stops: the live bodies inside %s (%s) read unknown: %s; nothing raised. An unknown never licenses a kill: cure the cause, or stop that container by hand once its bodies end, then raise again\n' "$rp_svc" "$rp_id" "${rp_why:-the reader exited with no cause}" >&2

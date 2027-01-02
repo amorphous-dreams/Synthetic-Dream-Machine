@@ -69,6 +69,7 @@
     "a-done-means-it-rests.test.ts": 96,
     "a-guest-leaves-a-shared-wiki.test.ts": 149,
     "a-hand-edit-leaves-no-draft.test.ts": 60,
+    "a-helper-works-through-a-raise.test.ts": 420,
     "a-lock-keeps-the-words.test.ts": 212,
     "a-locked-address-stops-a-start.test.ts": 542,
     "a-markdown-file-keeps-its-bytes.test.ts": 86,

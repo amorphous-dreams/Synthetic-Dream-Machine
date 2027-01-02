@@ -16,6 +16,15 @@ rest_services() {
 rest_has() { case " $1 " in *" $2 "*) return 0 ;; *) return 1 ;; esac; } # $1 = the list, $2 = a service
 rest_porch() { LAR_ROOT="$HOUSE" node "$HERE/raise-keeper.mjs" standing </dev/null; }
 rest_raise() { node "$HERE/rite-running.mjs" </dev/null; }
+# A rest waits for no helper and ends none in silence: it names each one it cuts off, and the next wake lands that helper's last words.
+rest_helpers() {
+  rh_who=$(compose exec -T agathodaemon node /app/tools/agathodaemon-hand.mjs bodies </dev/null 2>/dev/null | tr -d '\r\n') || rh_who=""
+  case "$rh_who" in
+    "") rest_say "stopping the helper service (it did not say who works there)" ;;
+    -) rest_say "stopping the helper service" ;;
+    *) rest_say "stopping the helper service; it cuts off: $rh_who" ;;
+  esac
+}
 # What still waits, one plain line each, ahead of the last word.
 STOP_LINES=""
 rest_waits() { # $1 = the file of the vessel's own stop lines, or nothing
@@ -93,7 +102,7 @@ rite_down() {
   rd_up=$(rest_services) || { rest_short "the key keeper" "docker compose ps failed after the vessel's step"; return 1; }
   if rest_has "$rd_up" lares; then rest_short "the vessel" "it stood again or never left"; return 1; fi
   for rd_svc in $rd_up; do
-    case "$rd_svc" in pulama|pulama-b) continue ;; forge-node) rest_say "stopping the forge" ;; agathodaemon) rest_say "stopping the helper service" ;; *) rest_say "stopping $rd_svc" ;; esac
+    case "$rd_svc" in pulama|pulama-b) continue ;; forge-node) rest_say "stopping the forge" ;; agathodaemon) rest_helpers ;; *) rest_say "stopping $rd_svc" ;; esac
     # shellcheck disable=SC2086
     compose $REST_PROFILES stop "$rd_svc" || { rest_short "$rd_svc" "its stop failed (above)"; return 1; }
   done

@@ -130,6 +130,8 @@ ls "$LARES_HOUSE/run/outbox"                             # E  writes no wiki too
 tools/lares-container.sh build                           # 1  the image at the landed head (#/pre-rite)
 tools/lares-container.sh rite down                       # 2  the whole house rests: raise keeper, vessel (keep, census), forge, helper service, key keeper last
 for t in "$LARES_HOUSE"/faces/*/ "$LARES_HOUSE"/realms/*/; do git -C "$t" status --short; done   # 3  each authored tree reads clean
+cp -a "$LARES_HOUSE/hearth" "$LARES_HOUSE-hearth-before"   #    a whole copy of the old hearth, beside the house; it must not stand there already
+cp -a "$LARES_HOUSE/run/outbox" "$LARES_HOUSE-outbox-before"   #    the held writes line E listed, beside it
 tools/lares-container.sh reset                            # 4  only where a founded hearth still stands; type re-found
 (cd "$LARES_HOUSE/config" && rm -rf last-worn-face kukulu-permanent.json)   # 5  the old identity's config
 lares found hearth=true name='operator-one' chair='first-chair' faces='operator-one-second,operator-one-third'   # 6
@@ -142,6 +144,8 @@ lares nexus seal show
 ```
 
 ''See'', step by step:
+
+The copy of the old hearth answers for the one step nobody can take back. It holds the old house's sealed secrets and months of its edits, so it stays on this machine, outside every repository. Only your hand deletes it, once the new house has served you a while. The held writes get a copy for the same reason, and some carry words shaped like secrets. What still rests in `run/outbox` lands in the new house once it answers, so read line E's list first: an old session's goodbye has nothing to say there.
 
 # Docker reports the image built at the named head, and no warning names a dirty checkout.
 # The pūlama's container stops. `down` reads the census clean, or names the item still settling (let it settle, then `down` again); `docker ps` then names no `lares-surface-*` container.
@@ -640,6 +644,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;V6Jrm7pm5Ddo8j0M_jlLQDJ9fwi8leWLDJebULNN73U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lJwXNKIea_bfBV16JepzBTm_3zMXEOrWi8RajukNnug`>>
 
 <<^ code=`&#x0004;` to=`?`>>

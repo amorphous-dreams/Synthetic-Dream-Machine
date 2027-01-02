@@ -27,11 +27,12 @@ const services = {
   pulama: { env: { ...base, LAR_PULAMA_SOCKET: socket, LAR_PULAMA_HAND: join(at, "hand.sock"), LAR_PULAMA_STATE: state }, run: [node, "packages/lararium-node/dist/src/pulama-main.js", "serve"] },
   "pulama-b": { env: { ...base, LAR_PULAMA_SOCKET: socket, LAR_PULAMA_HAND: join(at, "hand-b.sock"), LAR_PULAMA_STATE: state }, run: [node, "packages/lararium-node/dist/src/pulama-main.js", "serve"] },
   "forge-node": { env: base, run: [node, "-e", "setInterval(() => {}, 1e6); process.on('SIGTERM', () => process.exit(0));"] },
+  agathodaemon: { env: base, run: [node, "tools/agathodaemon-hand.mjs"] },
 };
 
 const file = (service) => join(at, `${service}.json`);
 const read = (service) => { try { return JSON.parse(readFileSync(file(service), "utf8")); } catch { return null; } };
-const all = () => readdirSync(at).filter((n) => /^(lares|pulama|pulama-b|forge-node)\.json$/.test(n)).map((n) => read(n.slice(0, -5))).filter(Boolean);
+const all = () => readdirSync(at).filter((n) => /^(lares|pulama|pulama-b|forge-node|agathodaemon)\.json$/.test(n)).map((n) => read(n.slice(0, -5))).filter(Boolean);
 const byId = (id) => all().find((c) => c.id === id) ?? (console.error(`Error response from daemon: No such container: ${id}`), process.exit(1));
 const running = (c) => c !== null && lives(c.pid);
 
@@ -62,7 +63,7 @@ function inside(service, names, argv) {
   if (!running(read(service))) { console.error(`service "${service}" is not running`); process.exit(1); }
   const env = { ...services[service].env };
   for (const word of names) { const cut = word.indexOf("="); if (cut > 0) env[word.slice(0, cut)] = word.slice(cut + 1); else if (process.env[word] !== undefined) env[word] = process.env[word]; }
-  ran(argv.map((a) => a.replace(/^\/lar\/run\//, `${root}/run/`)), env);
+  ran(argv.map((a) => a.replace(/^\/lar\/run\//, `${root}/run/`).replace(/^\/app\/tools\//, `${checkout}/tools/`)), env);
 }
 function ran(argv, env) {
   const child = spawn(argv[0] === "node" ? node : argv[0], argv.slice(1), { cwd: checkout, env, stdio: "inherit" });
@@ -117,5 +118,6 @@ else if (verb === "inspect") {
 else if (verb === "logs") { options(args, ["--tail"]); process.stdout.write(readFileSync(byId(args[0]).log)); }
 else if (verb === "ps") { const o = options(args, ["--filter"]); for (const c of all().filter(running)) console.log(o.flags.includes("-q") ? c.id : `${c.id} ${c.service}`); }
 else if (verb === "exec") { const names = options(args, ["-e"]).of["-e"] ?? []; inside(byId(args.shift()).service, names, args); }
+else if (verb === "kill") { const sent = /^--signal=(\w+)$/.exec(args[0] ?? "")?.[1] ?? refuse("no such kill"); process.kill(byId(args[1]).pid, `SIG${sent}`); }
 else if (verb === "run") { options(args, ["-e"]); args.shift(); ran(args.map((a) => a.replace("/app/genesis", genesis)), { ...base, LAR_ROOT: join(at, "empty") }); }
 else refuse("no such call");

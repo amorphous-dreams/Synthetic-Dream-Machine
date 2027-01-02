@@ -122,7 +122,7 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       `case " $* " in *" ps -q --status running forge-node "*) printf '%s' "\${FAKE_FORGE_ID:-}"; exit 0;; esac\n` +
       // THE HELPER SERVICE beside it: whether one runs (FAKE_HELPER_ID), its definition now (FAKE_HELPER_TARGET_HASH; it runs `a1`), its living rooms.
       `case " $* " in *" ps -q --status running agathodaemon "*) printf '%s' "\${FAKE_HELPER_ID:-}"; exit 0;; esac\n` +
-      `case " $* " in *" agathodaemon-hand.mjs bodies "*|*"/agathodaemon-hand.mjs bodies "*) printf '%s\\n' "\${FAKE_HELPER_ROOMS:--}"; exit 0;; esac\n` +
+      `case " $* " in *" agathodaemon-hand.mjs bodies "*|*"/agathodaemon-hand.mjs bodies "*) [ -z "\${FAKE_HELPER_MUTE:-}" ] || exit 1; printf '%s\\n' "\${FAKE_HELPER_ROOMS:--}"; exit 0;; esac\n` +
       `if [ -n "\${FAKE_HELPER_ID:-}" ] && [ "$last" = "$FAKE_HELPER_ID" ]; then case " $* " in *"config-hash"*) echo a1; exit 0;; *"inspect --format {{.Image}} "*) echo sha256:feedface; exit 0;; esac; fi\n` +
       // THE BODIES THE FORGE HOLDS (forge-bodies' liveBodies, piped in on stdin and read inside the forge): the log names the reader
       // the stdin carried; FAKE_FORGE_BODIES answers, or a reader that ran and failed names FAKE_FORGE_BODIES_FAIL as its cause.
@@ -1749,6 +1749,10 @@ for (const [name, shim] of shims) {
     const held = await run(shim, ["up"], { env: { ...MOUNTS, ...same, FAKE_HELPER_TARGET_HASH: "a2", FAKE_HELPER_ROOMS: "ferry-ferry.reads.east" } });
     assert.match(held.calls, /up -d --wait lares$/m, held.calls);
     assert.match(held.stderr, /raise: holds agathodaemon: its service definition moved .*1 live body works in it \(ferry-ferry\.reads\.east\)/);
+    const mute = await run(shim, ["up"], { env: { ...MOUNTS, ...same, FAKE_LARES_TARGET_HASH: "h2", FAKE_HELPER_TARGET_HASH: "a2", FAKE_HELPER_MUTE: "yes" } });
+    assert.equal(mute.status, 0, mute.stderr);
+    assert.match(mute.calls, /up -d --wait lares$/m, "a helper service that cannot answer holds itself alone; the vessel raises");
+    assert.match(mute.stderr, /raise: holds agathodaemon: .*its bodies read unknown, so none is killed/);
     const idle = await run(shim, ["up"], { env: { ...MOUNTS, ...same, FAKE_HELPER_TARGET_HASH: "a2" } });
     assert.match(idle.calls, /up -d --wait lares agathodaemon$/m, idle.calls);
     assert.doesNotMatch(idle.calls, /kill --signal=HUP/, "a new container already runs the new code");
@@ -3289,8 +3293,8 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.calls.split("\n").filter((l) => /pulama-main\.js hoala$/.test(l)).length, 1, "one return spent");
     assert.doesNotMatch(r.calls, /pulama-main\.js light|--force-recreate/, "no route asked and no step back: the new code woke");
-    assert.match(r.stderr, /the keeper woke under its NEW code closure sha256:bbbbbbbbbbbb by the lei; the prior closure sha256:aaaaaaaaaaaa stays the rollback \(its image keeps its revision tag: `lares rite kukulu rollback=true`\)/);
-    assert.equal(verdict(r), "lares-container: hoala: found the keeper dark, the keeper's code moved, the vessel locked; did lit the keeper under its new code by the kukulu lei keeper half (2 return(s) left; rollback: the prior closure sha256:aaaaaaaaaaaa stays tagged, `lares rite kukulu rollback=true`), opened the vessel by the keeper's dial; now the keeper lit, the vessel unlocked, faces open: h0, h2, wearing h2");
+    assert.match(r.stderr, /the keeper woke under its NEW code closure sha256:bbbbbbbbbbbb by the lei; the prior closure sha256:aaaaaaaaaaaa stays the rollback \(its image keeps its revision tag: `lares rite kukulu rollback=`\)/);
+    assert.equal(verdict(r), "lares-container: hoala: found the keeper dark, the keeper's code moved, the vessel locked; did lit the keeper under its new code by the kukulu lei keeper half (2 return(s) left; rollback: the prior closure sha256:aaaaaaaaaaaa stays tagged, `lares rite kukulu rollback=`), opened the vessel by the keeper's dial; now the keeper lit, the vessel unlocked, faces open: h0, h2, wearing h2");
   });
   test("sh: RED hoala-steps-back-when-the-new-code-fails: the new keeper code fails its own waking -> the keeper steps back to the kept image of the prior closure and wakes there by the same lei, named in the verdict; no route asked. With no kept image of that closure, the verdict names the failure and the missing rollback", async () => {
     const env = { ...RESTARTED, FAKE_PULAMA_STATUS: LEI_AT(CL("a")), FAKE_PULAMA_CLOSURE: CL("b"), FAKE_IMAGE_CLOSURE: CL("a"), FAKE_IMAGE_TAGS: "local\nrev-0123456789ab", FAKE_HOALA_FAILS_UNTIL_RECREATE: "hoala-slot-unsigned", FAKE_HOALA_ANSWER: WOKE };
