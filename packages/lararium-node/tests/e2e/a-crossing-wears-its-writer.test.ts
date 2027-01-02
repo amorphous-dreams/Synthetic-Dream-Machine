@@ -15,8 +15,11 @@ const put = async (title: string, text: string, face: number): Promise<void> => 
   const said = await two.call({ title, text, create: true }, "put", face);
   expect(said, title).toContain('"status":"done"');
 };
-/** The messages that rest in a face's own daemon wiki. */
-const arrived = (face: number): Promise<string> => two.call({ title: "lar:///", filter: `[prefix[${SHRINE}/msg/]has[answered]]` }, "get", face);
+/** The messages that rest in a face's own daemon wiki, by title. */
+const arrived = async (face: number): Promise<readonly string[]> => {
+  const said = await two.call({ title: "lar:///", filter: `[prefix[${SHRINE}/msg/]has[answered]]` }, "get", face);
+  return (JSON.parse(said) as { results: { summary: { output: { titles: string[] } } } }).results.summary.output.titles;
+};
 
 test("Ben's wire crosses as Ben while Ana wears the house", async () => {
   await two.wear(1);
@@ -25,6 +28,6 @@ test("Ben's wire crosses as Ben while Ana wears the house", async () => {
   await put("lar://orchard/ha.ka.ba/lararium/wires/kite-moves", WIRE, 1);
   await put(`lar://orchard/${STREAM}`, "the kite rose", 1);
   // barrier: the message's own answer, which its arrival in Ben's wiki writes.
-  await vi.waitFor(async () => { expect(await arrived(1)).toContain(`${SHRINE}/msg/`); }, { timeout: 0x7fffffff, interval: 500 });
-  expect(await arrived(0), "Ana's own wiki holds no message of Ben's").not.toContain(`${SHRINE}/msg/`);
+  await vi.waitFor(async () => { expect(await arrived(1)).toHaveLength(1); }, { timeout: 0x7fffffff, interval: 500 });
+  expect(await arrived(0), "Ana's own wiki holds no message of Ben's").toEqual([]);
 });
