@@ -1980,13 +1980,13 @@ async function prepareNodeBootOn(
   // EVERY LIT HAT ANSWERS THE GATES (`hat-readers`): a second device of any face that stands lit here meets that face's own records,
   // whichever face sits. The root holder answers the grant its held root would sign for each scope those faces stand at here.
   const gateReaders = hatGateReaders({
-    hats, record: (hat) => readFaceJoinRecord(hat.group),
+    hats, record: async (hat) => { const record = await readFaceJoinRecord(hat.group); return record && { record, own: litHere(hat.ordinal)?.key ?? hat.atom?.key ?? null }; },
     holdings: (lit) => heldRootHoldings({ sealHome, faces: lit.map((hat) => ({ face: hat.ordinal, personaGroup: hat.group })) }),
   });
   // D4: the device a presenting face-scoped key was certified to, off this vessel's own records: its own
   // certificates, and on the root holder the issued book each fleet-join answer noted (`face-device-book`). A gate
   // sweep and every refold read it again; a presenter it does not bind reads fleet-aside.
-  const deviceBook = faceDeviceBook({ records: gateReaders.records, ownVesselKey: async () => wornAtom().key });
+  const deviceBook = faceDeviceBook({ records: gateReaders.records });
   deviceOfPresenter = (seat) => deviceBook.deviceOfSeat(seat);
   // THE WITHDRAWAL MEMORY RESTS WITH THE HAT ITS SCOPE BELONGS TO, in that hat's subtree under its key, read as each gate asks.
   const withdrawalBooks = new Map<number, GateWithdrawalMemory>();
@@ -1995,7 +1995,7 @@ async function prepareNodeBootOn(
     if (!book) withdrawalBooks.set(ordinal, book = storedWithdrawals(gateMemoryRecords(ordinal), { onTorn: (name) => console.warn(`[lar-gate] a gate memory entry reads torn (${name.slice(0, 12)}…); a hand repairs or removes it`) }));
     return book;
   };
-  const gateGrants = gateGrantRing({ joinRecords: gateReaders.records, rootHoldings: gateReaders.rootHoldings });
+  const gateGrants = gateGrantRing({ joinRecords: async () => (await gateReaders.records()).map(({ record }) => record), rootHoldings: gateReaders.rootHoldings });
   const gateDeps: VesselGateDeps = {
     readings: readEveryCarried,
     posture:  postureOf,

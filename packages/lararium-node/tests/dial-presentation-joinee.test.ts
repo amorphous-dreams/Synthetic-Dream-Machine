@@ -141,7 +141,7 @@ async function standHearth(j: Joinee) {
   await noteIssuedFaceKeys({ personaGroup: GROUP, rootKey: record.rootKey, device: JOINEE_DEVICE, certificates: record.certificates as never });
   // ONE PROCESS HOLDS BOTH ENDS, so the joinee's record and the hearth's share one custody record. The hearth's own record
   // holds ITS certificates, never the joinee's: the joinee's key reaches the hearth's book through the issued note alone.
-  const book = faceDeviceBook({ records: async () => [{ ...(await readFaceJoinRecord(GROUP))!, certificates: [] }], ownVesselKey: async () => FOUNDER_DEVICE });
+  const book = faceDeviceBook({ records: async () => [{ record: { ...(await readFaceJoinRecord(GROUP))!, certificates: [] }, own: FOUNDER_DEVICE }] });
   await book.refresh();
   const held = heldNexusRoot({ nexus: j.aid, charter: j.charter, denyBoard: [], antigen: [], antigenVerifier: makeMultiSigQuorumVerifier() });
   if ("absent" in held) throw new Error(held.absent);

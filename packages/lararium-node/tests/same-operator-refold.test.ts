@@ -50,8 +50,7 @@ async function linkedJoinee() {
   const asideDevices = new Set<string>();
   custody = await seatScratchCustody("same-operator-refold");
   const book = faceDeviceBook({
-    records: async () => { const r = await readFaceJoinRecord(GROUP); return r ? [r] : []; },
-    ownVesselKey: async () => FOUNDER_DEVICE,
+    records: async () => { const r = await readFaceJoinRecord(GROUP); return r ? [{ record: r, own: FOUNDER_DEVICE }] : []; },
   });
   let deps!: VesselGateDeps;
   let p!: Awaited<ReturnType<typeof presenter>>, joinee!: Awaited<ReturnType<typeof sibling>>;
