@@ -10,6 +10,7 @@ import { placeSignerFromSeed } from "@lararium/mesh/place-signer";
  *   · RED: a Nexus read after the mount stands its floor gate once the gate source says it moved, on its own knock /
  *     CONTROL: the gate already standing stays the same gate;
  *   · RED: a Nexus no longer read stands its gate down, and its knock is claimed no more;
+ *   · RED: a reader the gate met with silence stops waiting at the next move / CONTROL: until then its read stays open;
  *   · a dispose stops following: a move after it stands nothing;
  *   · the vessel's floor gate source tells the face, from the membership refold.
  */
@@ -25,7 +26,8 @@ import { type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
 import { mountFlowMapReadFace, type FlowFloorFace, type FlowReadGate } from "../src/flow-read-face.js";
 import { gatePath } from "../src/face-gate-server.js";
 import type { HttpFaceDispatcher } from "../src/http-face-dispatcher.js";
-import { world, type World } from "../../lararium-mesh/tests/face-gate-fixture.js";
+import { presenter, world, type World } from "../../lararium-mesh/tests/face-gate-fixture.js";
+import { pullFloor } from "./flow-floor-rig.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
@@ -54,7 +56,7 @@ function recordingDispatcher(): HttpFaceDispatcher & { readonly paths: Set<strin
 }
 
 /** Stand the face over a gate source whose Nexus list a suite moves; `moved()` tells the face as the vessel does. */
-async function stand(initial: readonly string[]) {
+async function stand(initial: readonly string[], bare?: { readonly onSilence: () => void }) {
   const server = createServer();
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const dir = mkdtempSync(join(tmpdir(), "flow-resweep-"));
@@ -70,15 +72,24 @@ async function stand(initial: readonly string[]) {
     for (const nexus of nexuses) {
       const w = await world({ nexus, tier: "floor", route: FLOW_SOCKET_ROUTE, sessions });
       worlds.set(nexus, w);
+      if (bare) {
+        const accept = w.gate.accept.bind(w.gate);
+        out.push({ pin: w.pin, gate: Object.assign(Object.create(w.gate) as typeof w.gate, { accept: async (socket: Parameters<typeof accept>[0]) => {
+          const outcome = await accept(socket);
+          if (outcome.outcome === "silence") bare.onSilence();
+          return outcome;
+        } }) });
+        continue;
+      }
       out.push({ gate: w.gate, pin: w.pin });
     }
     return out;
   }, { onMoved: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; } });
   const dispatcher = recordingDispatcher();
-  const face = await mountFlowMapReadFace({ httpServer: server, meshPalaceHandle: handle, signer: placeSignerFromSeed(SEED), storageDir: dir, gates, dispatcher });
+  const face = await mountFlowMapReadFace({ httpServer: server, meshPalaceHandle: handle, signer: placeSignerFromSeed(SEED), storageDir: dir, gates, ...(bare ? {} : { dispatcher }) });
   entry.face = face;
   return {
-    face, dispatcher, worlds, listeners,
+    face, dispatcher, worlds, listeners, url: `http://127.0.0.1:${(server.address() as { port: number }).port}`,
     async move(next: readonly string[]) {
       nexuses = [...next];
       for (const l of [...listeners]) l();
@@ -103,6 +114,22 @@ describe("the flow face's floor gates follow the refold", () => {
     await r.move(["nexus-b.synthetic"]);
     expect(r.face.paths()).toEqual([b]);                                                 // RED: A stands down
     expect(r.dispatcher.paths.has(a)).toBe(false);
+  });
+
+  test("RED: a reader met with silence stops waiting once the gates hear a move; CONTROL: until then its read stays open", async () => {
+    let silent!: () => void;
+    const fellSilent = new Promise<void>((resolve) => { silent = resolve; });
+    const r = await stand(["nexus-a.synthetic"], { onSilence: () => silent() });
+    const w = r.worlds.get("nexus-a.synthetic")!;
+    // A private Nexus answers a reader that shows no arm with silence, and holds its line.
+    const ended: string[] = [];
+    const read = pullFloor(r.url, w, await presenter(w, "a reader"), { arm: null, publisherSeed: SEED }).then((got) => { ended.push(got.ok ? "ok" : got.reason ?? "no reason"); });
+    await fellSilent;
+    for (let i = 0; i < 50; i++) await new Promise((next) => setImmediate(next));
+    expect(ended).toEqual([]);                                                           // CONTROL: it waits
+    for (const listener of r.listeners) listener();
+    await read;                                                                          // RED: without the cut this never ends
+    expect(ended).toEqual(["dial failed: the gate said nothing"]);
   });
 
   test("a dispose stops following: a move after it stands nothing", async () => {

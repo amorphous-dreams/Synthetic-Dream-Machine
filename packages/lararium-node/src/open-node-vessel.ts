@@ -1950,7 +1950,7 @@ async function prepareNodeBootOn(
     vesselKeyOfPeer: deviceOfPeer,
     realmNymOfPeer:  () => null,
     // The gates refuse every device while no fold stands, and a light's own fold lands before its sweep or after it: each fold sweeps.
-    onFold:          () => { void gateSweepOwner.refold().catch((err: unknown) => console.warn(`[lar-gate] the gate sweep did not run: ${err instanceof Error ? err.message : String(err)}`)); },
+    onFold:          () => { void gateSweepOwner.refold().then(floorGatesMoved).catch((err: unknown) => console.warn(`[lar-gate] the gate sweep did not run: ${err instanceof Error ? err.message : String(err)}`)); },
     onRefold:        () => {
       void gateSweepOwner.refold().catch((err: unknown) => console.warn(`[lar-gate] the gate sweep did not run: ${err instanceof Error ? err.message : String(err)}`));
       void (islandAnswering ?? Promise.reject(new Error("no daemon island stands yet"))).then(settleFolds, () => undefined);

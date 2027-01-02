@@ -219,7 +219,9 @@ export async function mountFlowReadFace(args: FlowGateArgs & {
   // at a time, and one that fails leaves the gates as they stood and says so.
   let sweeping: Promise<void> = Promise.resolve();
   const unfollow = args.gates.onMoved?.(() => {
-    sweeping = sweeping.then(() => sweep(true)).catch((err: unknown) => onLog?.(`flow read-face: the gates did not sweep: ${err instanceof Error ? err.message : String(err)}`));
+    sweeping = sweeping.then(() => sweep(true)).catch((err: unknown) => onLog?.(`flow read-face: the gates did not sweep: ${err instanceof Error ? err.message : String(err)}`))
+      // A reader these gates met with silence asks again under what just moved.
+      .then(() => server.recordsMoved());
   });
   // A bare server (no dispatcher) carries one listener that answers the stood knocks alone and leaves every other.
   const onUpgrade = (req: IncomingMessage, socket: Duplex, head: Buffer): void => { server.handleUpgrade(req, socket, head); };
