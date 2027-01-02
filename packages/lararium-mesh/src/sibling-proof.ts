@@ -101,6 +101,8 @@ export async function siblingFaceProof(input: {
   readonly anchor: FaceAnchor; readonly chain: readonly PersonaKelEvent[];
   readonly read: (personaUrl: string) => Promise<LarDoc | null>; readonly face: SiblingFaceGate;
   readonly carried?: readonly (LarDoc | null | undefined)[]; readonly warn: (line: string) => void;
+  /** The persona plane named for this face read whole, and its signed log vouches for no such pair: another face's plane, or a torn one. */
+  readonly foreign?: () => void;
 }): Promise<SiblingProof | null> {
   const { group, personaUrl, urls, anchor, chain } = input;
   const { proved, plane } = await proveSiblingFromRest({ read: input.read, personaUrl, group, face: input.face, carried: input.carried ?? [],
@@ -110,5 +112,6 @@ export async function siblingFaceProof(input: {
     } });
   // A refusal for a shut face, a lock mid-read or a slow store clears at the next ask, which reads the plane afresh.
   if (SIBLING_PLANE_USE[plane] === "refuse") input.warn(`the sibling proof of ${group.slice(0, 8)}… refuses on its plane's reading (${plane}); the carried acts do not stand in`);
+  if (proved === null && plane === "read") input.foreign?.();
   return proved ? { ...proved, reading: plane } : null;
 }

@@ -1369,8 +1369,8 @@ async function prepareNodeBootOn(
     hatKeyIds.delete(ordinal);
     const folders = foldersOf.get(ordinal);
     foldersOf.delete(ordinal);
-    // What the hat's own wikis opened leaves this Repo's memory with them, but a layer the seated face stands in too.
-    const own = (vmManager?.keptWikis() ?? []).filter((id) => hatOfWikiId(id) === keyId && id !== hatWikiId(keyId)).flatMap((id) => {
+    // What the hat's own wikis opened leaves this Repo's memory with them.
+    const own = (vmManager?.keptWikis() ?? []).filter((id) => hatOfWikiId(id) === keyId).flatMap((id) => {
       const spec = vmManager.keptSpec(id);
       return spec === null || spec.hat?.seatSlug !== undefined ? [] : [spec.grants.workingUrl, spec.grants.personalUrl];
     }).flatMap((url) => documentIdOfUrl(url) ?? []);
@@ -3741,9 +3741,12 @@ async function prepareNodeBootOn(
       return plane ? (await proofOfOtherFace(plane))?.relation ?? null : null;
     };
     siblingPlanesOf = async (group: string) => {
+      foreignPlanes.delete(group);
       const plane = bootstrap.personaPlanes.find((candidate) => candidate.personaGroupId === group);
       const proved = plane ? await proofOfOtherFace(plane) : null;
       const intents = proved?.planes?.intents ?? null;
+      // A FACE NAMED BESIDE A PLANE ITS OWN LOG NEVER SIGNED LIGHTS NOT AT ALL: its words would rest in somebody else's plane.
+      if (plane && foreignPlanes.has(group)) throw new Error(`the boot book names a persona plane its own signed log does not vouch for (${plane.url})`);
       if (!plane || !intents) { console.log(`[lit-set] ${group.slice(0, 8)}…'s planes mount nothing: no proof of its pair stands`); return null; }
       return { persona: plane.url, intents };
     };
@@ -3752,6 +3755,7 @@ async function prepareNodeBootOn(
     async function kelChainOf(prefix: string, hearth: string | undefined) {
       return personaKelChainForPrefix((await materializeSharedLarDoc(repo, await kelBoardOf(prefix, hearth), "board:persona-kel")).doc(), prefix);
     }
+    const foreignPlanes = new Set<string>();
     async function proofOfOtherFace(plane: (typeof bootstrap.personaPlanes)[number]) {
       try {
         // THE BOOTSTRAP NAMES EVERY FACE; THE VESSEL SERVES ITS LIT SET. A face outside what this vessel serves proves nothing here,
@@ -3785,7 +3789,7 @@ async function prepareNodeBootOn(
             },
             stillOpen: () => { const holder = standingCustody(); return opened !== null && holder !== null && holder.isUnlocked() && holder.faceOpening?.(opened.custodyId) === opened.opening; },
           },
-          carried: [secretHome?.handle.doc()], warn: (line) => { console.warn(`[lit-set] ${line}`); } });
+          carried: [secretHome?.handle.doc()], foreign: () => { foreignPlanes.add(plane.personaGroupId); }, warn: (line) => { console.warn(`[lit-set] ${line}`); } });
       } catch (e) { if (!(e instanceof CustodyLocked)) throw e; return null; }
     }
     const proveRelayFace = async (group: string) => {
@@ -4093,8 +4097,9 @@ async function prepareNodeBootOn(
       bootstrap = { ...bootstrap, personaPlanes: bootFacePlanes(faceBootTiddlers, null).personaPlanes };
       if (!siblingPorts) throw new Error(`face ${faceWho(ordinal)} cannot light: this house holds no open custody to read it from`);
       const custody = await noteCustody(ordinal);
-      const [proved] = await joinedFaceAuth({ ...siblingPorts, ordinals: () => [ordinal], current: () => live() });
-      if (!proved) throw new Error(`face ${faceWho(ordinal)} stands shut, or proves nothing here`);
+      const said: string[] = [];
+      const [proved] = await joinedFaceAuth({ ...siblingPorts, ordinals: () => [ordinal], current: () => live(), log: (line) => { said.push(line); siblingPorts.log(line); } });
+      if (!proved) throw new Error(`face ${faceWho(ordinal)} ${said.length > 0 ? `proves nothing here: ${said.join("; ")}` : "stands shut"}`);
       const entry = await withFaceMirrors(proved);
       // A LIGHT THAT REFUSES DROPS THE MOUNT ITS PROOF LANDED: a refused light reaches no close, so no teardown would.
       let litInOpen = islandOpens;
@@ -5661,7 +5666,7 @@ async function prepareNodeBootOn(
     if (mount === null) return { whole: "the mount names no face" };
     // A WEAR WAITS ON THE FACE'S OWN LIGHT, then moves the pointer: nothing that stands closes for it.
     const ordinal = mount.handleIndex, lit = await lightFace(ordinal);
-    if (lit !== "lit") return { turned: false, refused: `${faceWho(ordinal)} did not light (${lit})` };
+    if (lit !== "lit") return { turned: false, refused: `${faceWho(ordinal)} did not light (${faceLife.refusedCause(ordinal) ?? lit})` };
     if (!await wearsInPlace(ordinal)) return { turned: false, refused: `${faceWho(ordinal)}'s daemon wiki did not open: ${await wakeRefusal(ordinal)}` };
     pointTo(ordinal);
     // A PERSON'S FRESH UNLOCK ANSWERS THE DEVICES THAT WAIT for this face (`pass-abroad`).
