@@ -150,3 +150,21 @@ test("each device narrows the household's pen to reading in its own line, and th
   phone.me.lines = [line("kai")]; const landed = await phone.land({ retract: [KAI], afresh: [KAI] });
   expect(landed.cardEnds).toBeUndefined(); expect(landed.stillGranted ?? []).toEqual([]); expect([...at.bag.get(1)!.values()]).toEqual(["read"]);
 });
+
+test("a sending-away that finds no road to the other devices names the guest, by each of its causes", async () => {
+  const nameless = KEYS.map((name, face) => ({ handleIndex: face, key: face === 1 ? null : name, petname: name, group: `g${face}`, catalog: async () => half(face === 0 ? { [NOTES]: "automerge:notesDoc" } : {}) }));
+  const causes: Record<string, Partial<Parameters<typeof applyShares>[0]>> = {
+    "no book of the face's words opens": { guests: async () => null },
+    "the guest goes by no key here": { faces: nameless },
+    "no line stands for the share": { entries: async () => [] },
+  };
+  for (const [cause, change] of Object.entries(causes)) {
+    const { laptop, phone, meet } = await household([line("kai")]);
+    await laptop.land({ afresh: [KAI] }); meet(); phone.me.lines = [line("")];
+    const landed = await phone.land({ retract: [KAI], ...change });
+    expect(landed.unsaid, cause).toEqual([{ slug: SHARE, kind: "wiki", grantee: 1 }]);
+  }
+  const { laptop, phone, meet } = await household([line("kai")]);
+  await laptop.land({ afresh: [KAI] }); meet(); phone.me.lines = [line("")];
+  expect((await phone.land({ retract: [KAI] })).unsaid, "a word that went speaks of nobody").toBeUndefined();
+});

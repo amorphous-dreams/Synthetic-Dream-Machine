@@ -253,6 +253,15 @@ describe("the share door", () => {
     expect(said.map((line) => /run `(.*)`$/.exec(line)?.[1])).toEqual(["lares wiki share garden read=joshua-fontany-engineer", "lares bag share sdm read-remove=joshua-fontany-engineer", "lares wiki share notes remove=true"]);
   });
 
+  test("a sending-away the other devices never heard names the guest and the line to run there, and the share ends unfinished", async () => {
+    const f = fake({ file: serializeShareFile([{ slug: "notes", kind: "bag", read: `${ENGINEER} ${REFEREE}`, write: "" }]), applied: { granted: 1, pending: 0, retracted: 1, stillGranted: [], unsaid: [{ slug: "notes", kind: "bag", grantee: 1 }] } });
+    expect(await cmdShare("bag", f.doors)(args(["notes"], { "read-remove": "h1" }))).toBe(1);
+    expect(f.out.join("\n")).toMatch(/your other devices did not hear that .* left notes.*`lares bag share notes read-remove=joshua-fontany-engineer`/);
+    const whole = fake({ file: serializeShareFile([{ slug: "notes", kind: "bag", read: ENGINEER, write: "" }]), applied: { ok: true, revoked: 1, unsaid: [{ slug: "notes", kind: "bag", grantee: 1 }] } });
+    expect(await cmdShare("bag", whole.doors)(args(["notes"], {}, { remove: true }))).toBe(1);
+    expect(whole.out.join("\n")).toMatch(/your other devices did not hear/);
+  });
+
   test("SH9 — a remove that cannot revoke a landed grant refuses to say unshared: the entry stays in the file and the control document, and the line names what still reads", async () => {
     const standing = serializeShareFile([{ slug: "notes", kind: "bag", read: REFEREE, write: "" }]);
     const f = fake({ file: standing, applied: { ok: true, revoked: 0, standing: ["notes"] } });

@@ -147,6 +147,7 @@ export function seatsElsewhereLines(applied: Record<string, unknown> | null, fac
   return [
     ...seats("endedElsewhere").map((seat) => `${shareWho(faces, seat.grantee)}'s seat on ${word(seat)} got ended, and it stays ended; to give it back, run ${line(seat, `read=${called(seat)}`)}`),
     ...seats("saidApart").map((seat) => `your devices said two things about ${shareWho(faces, seat.grantee)} in ${word(seat)}: one sent them away while another let them in. They stay away until you choose; to let them in, run ${line(seat, `read=${called(seat)}`)}; to keep them out, run ${line(seat, `read-remove=${called(seat)}`)}`),
+    ...seats("unsaid").map((seat) => `your other devices did not hear that ${shareWho(faces, seat.grantee)} left ${word(seat)}, so one of them may still let them in; on each of those, run ${line(seat, `read-remove=${called(seat)}`)}`),
     ...seats("endingsOwed").map((seat) => `${shareWho(faces, seat.grantee)} still reads ${word(seat)}, though config/${SHARE_CONFIG_FILE} names them there no more; to end that seat, run ${line(seat, seat.whole ? "remove=true" : `read-remove=${called(seat)}`)}`),
     ...(Array.isArray(applied?.["unlisted"]) ? applied["unlisted"] as string[] : []).map((slug) => `${slug.slice(slug.lastIndexOf("/") + 1)} left config/${SHARE_CONFIG_FILE}, and this device lost its note of whom it let in, so they may read it yet; name each of them in a share line, then run that line with remove=true`),
     ...(Array.isArray(applied?.["unremembered"]) ? applied["unremembered"] as string[] : []).map((slug) => `this device lost its note of whom it let into ${slug.slice(slug.lastIndexOf("/") + 1)}, so it lets nobody in there; to share it with everyone its line names, name one of them in a share line again`),
@@ -308,7 +309,9 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
       await leaveOrphans();
       const removed = await doors.verb("share-set", { slug, ...(standing.owner ? { owner: standing.owner } : {}), remove: true });
       if (removed === null) doors.out("  no vessel stands: the next boot reconciles the file into the vessel state, the file winning");
-      return 0;
+      const unsaid = seatsElsewhereLines({ unsaid: taken?.["unsaid"] }, faces);
+      for (const line of unsaid) doors.out(`  ${line}`);
+      return unsaid.length > 0 ? 1 : 0;
     }
     try { assertShareKindFree(slug, kind, shareEntryAgainst(entries, { slug, kind, ...(owner ? { owner } : {}) })?.kind); } catch (e) { doors.err(`lares ${kind} share: ${e instanceof Error ? e.message : String(e)}`); return 2; }
     // A SHARE NAMES ITS DELTA (idempotent and isomorphic by intent): `read=`/`write=` add names beside the standing ones,
@@ -405,7 +408,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
       else if (out.length > 0) doors.out(`  closed to ${out.map((i) => shareWho(faces, i)).join(", ")}: a wiki opens to every face of this house until its first share line says whom it reads for`);
     } else if (retract.length > 0) doors.out(echo);
     let claimsRefused = false;
-    let unhandedSeats = heldOn ? 1 : 0;
+    let unhandedSeats = (heldOn ? 1 : 0) + (Array.isArray(applied?.["unsaid"]) ? applied["unsaid"].length : 0);
     // A FACE THAT LOST ITS PEN names itself: it reads the wiki on, and its writes refuse from this landing.
     const demoted = demotedLine(applied, faces);
     if (demoted !== null) doors.out(`  ${demoted}`);

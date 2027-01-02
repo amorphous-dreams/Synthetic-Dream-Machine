@@ -188,6 +188,8 @@ export interface ShareApplied {
   readonly left?: readonly SeatNamed[];
   /** Each face one device of its owner sent away while another asked them in, neither hearing the other. They stay away until the person names them. */
   readonly saidApart?: readonly SeatNamed[];
+  /** Each face a line sent away whose sending-away found no record to rest in: no other device hears it, so one that let them in goes on doing so. */
+  readonly unsaid?: readonly SeatNamed[];
   /** Each seat this landing could not end, for the owner's card to end (`guest-seat-end`). */
   readonly cardEnds?: readonly SeatHeld[];
   /** Each entry a grantee edited since its hand-over: its edit stands over the owner's newer entry, named so a person weighs it. */
@@ -481,17 +483,21 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     return books.get(owner)!;
   };
   // WHAT A PERSON SAID OF A GUEST GOES TO EACH OF THEIR DEVICES, before any seat moves here: a landing cut short leaves the word, and the next one acts on it.
-  const say = async (entry: ShareEntry, grantee: number, away: boolean): Promise<void> => {
-    const owner = makerAt(entry), guest = keyAt(grantee);
-    if (owner !== null && guest !== null && grantee !== owner) await (await bookOf(owner))?.say(entry.slug, guest, away);
+  const unsaid: SeatNamed[] = [];
+  const say = async (entry: ShareEntry | undefined, share: string, grantee: number, away: boolean): Promise<void> => {
+    const owner = entry ? makerAt(entry) : null, guest = keyAt(grantee);
+    if (grantee === owner) return;
+    const book = owner === null ? null : await bookOf(owner);
+    if (entry && book && guest !== null) await book.say(entry.slug, guest, away);
+    else if (away && deps.guests) unsaid.push({ slug: entry ? shareEntryKey(entry) : share, kind: entry?.kind ?? "wiki", grantee });
   };
   for (const entry of unshared) {
     // A LINE TAKEN AWAY WHOLE leaves a wiki of the household to its default, which lets every face in.
     const owner = makerAt(entry), home = deps.openToHouse?.(entry) === true;
-    if (owner !== null) for (const face of deps.faces) if (home || stillNamed(entry, owner, face.handleIndex)) await say(entry, face.handleIndex, !home);
+    if (owner !== null) for (const face of deps.faces) if (home || stillNamed(entry, owner, face.handleIndex)) await say(entry, shareEntryKey(entry), face.handleIndex, !home);
   }
-  for (const { slug, grantee } of deps.retract ?? []) { const entry = byKey(slug), owner = entry ? makerAt(entry) : null; if (entry && owner !== null && !stillNamed(entry, owner, grantee)) await say(entry, grantee, true); }
-  for (const { slug, grantee } of deps.afresh ?? []) { const entry = byKey(slug), owner = entry ? makerAt(entry) : null; if (entry && owner !== null && stillNamed(entry, owner, grantee)) await say(entry, grantee, false); }
+  for (const { slug, grantee } of deps.retract ?? []) { const entry = byKey(slug), owner = entry ? makerAt(entry) : null; if (!entry || owner === null || !stillNamed(entry, owner, grantee)) await say(entry, slug, grantee, true); }
+  for (const { slug, grantee } of deps.afresh ?? []) { const entry = byKey(slug), owner = entry ? makerAt(entry) : null; if (entry && owner !== null && stillNamed(entry, owner, grantee)) await say(entry, slug, grantee, false); }
   const pair = (entry: ShareEntry, grantee: number): string => `${shareEntryKey(entry)} ${grantee}`;
   /** Who stands away from a share; whose seats on its layer this landing ends; the acts each ending answers. */
   const away = new Set<string>(), leaving = new Map<ShareEntry, string[]>(), answers = new Map<ShareEntry, { readonly book: GuestBook; readonly acts: string[] }>();
@@ -739,5 +745,5 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
   const standing = [...standingShares].map(shareEntryKey).sort();
   // Who still sits by another device's word has not left.
   const leftWhole = left.filter((one) => !cardEnds.some((held) => held.slug === one.slug && held.grantee === one.grantee));
-  return { granted, moved, pending, ...(claimed.length > 0 ? { claimed } : {}), ...(leftWhole.length > 0 ? { left: leftWhole } : {}), ...(cardEnds.length > 0 ? { cardEnds } : {}), ...(endedElsewhere.length > 0 ? { endedElsewhere } : {}), ...(endingsOwed.length > 0 ? { endingsOwed } : {}), ...(saidApart.length > 0 ? { saidApart } : {}), ...(unlisted.length > 0 ? { unlisted } : {}), ...(entries.some(torn) ? { unremembered: entries.filter(torn).map(shareEntryKey) } : {}), ...(kept.size > 0 ? { kept: [...kept].sort() } : {}), ...(stayHome.length > 0 ? { stayHome } : {}), waiting: [...waiting].sort(), workingLayers, unowned, ...(notTheOwner.length > 0 ? { notTheOwner } : {}), ...(deps.unshare ? { revoked, standing } : {}), ...(deps.retract ? { retracted, stillGranted } : {}) };
+  return { granted, moved, pending, ...(claimed.length > 0 ? { claimed } : {}), ...(leftWhole.length > 0 ? { left: leftWhole } : {}), ...(cardEnds.length > 0 ? { cardEnds } : {}), ...(endedElsewhere.length > 0 ? { endedElsewhere } : {}), ...(endingsOwed.length > 0 ? { endingsOwed } : {}), ...(saidApart.length > 0 ? { saidApart } : {}), ...(unsaid.length > 0 ? { unsaid } : {}), ...(unlisted.length > 0 ? { unlisted } : {}), ...(entries.some(torn) ? { unremembered: entries.filter(torn).map(shareEntryKey) } : {}), ...(kept.size > 0 ? { kept: [...kept].sort() } : {}), ...(stayHome.length > 0 ? { stayHome } : {}), waiting: [...waiting].sort(), workingLayers, unowned, ...(notTheOwner.length > 0 ? { notTheOwner } : {}), ...(deps.unshare ? { revoked, standing } : {}), ...(deps.retract ? { retracted, stillGranted } : {}) };
 }
