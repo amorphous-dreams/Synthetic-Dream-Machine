@@ -155,7 +155,7 @@
     },
     "floor-manifest": {
       "id": "floor-manifest",
-      "sha256": "f2fdac2f46a916053ed4a685f4ee4f609eb4c2ce184eade278379d397a647515",
+      "sha256": "0ff39cdad84ff2da44573c562537fef34d1e9c25d4ab70a64d9eb937e29ca3a7",
       "mimeType": "application/vnd.lararium.floor-manifest+json",
       "kind": "floor"
     },
@@ -173,7 +173,7 @@
     },
     "floor-lararium.index": {
       "id": "floor-lararium.index",
-      "sha256": "447a74ba301be04172ce65f4d9c8bcc52a1ab10279e8bd8271d105bfdcfceb56",
+      "sha256": "081d8a4d939a046210fefaac31b71fb518a0136b23ec9ad776bb5ab0b79726b1",
       "mimeType": "application/vnd.lararium.floor-index+json",
       "kind": "floor"
     },
@@ -481,7 +481,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/blobs/floor-lararium.index",
         "text": "floor-lararium.index",
-        "sha256": "447a74ba301be04172ce65f4d9c8bcc52a1ab10279e8bd8271d105bfdcfceb56",
+        "sha256": "081d8a4d939a046210fefaac31b71fb518a0136b23ec9ad776bb5ab0b79726b1",
         "mimeType": "application/vnd.lararium.floor-index+json",
         "tags": "blob-descriptor"
       },
@@ -493,7 +493,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/blobs/floor-manifest",
         "text": "floor-manifest",
-        "sha256": "f2fdac2f46a916053ed4a685f4ee4f609eb4c2ce184eade278379d397a647515",
+        "sha256": "0ff39cdad84ff2da44573c562537fef34d1e9c25d4ab70a64d9eb937e29ca3a7",
         "mimeType": "application/vnd.lararium.floor-manifest+json",
         "tags": "blob-descriptor"
       },
@@ -667,7 +667,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/genesis-cid-floor",
         "text": "",
-        "cid": "f2fdac2f46a916053ed4a685f4ee4f609eb4c2ce184eade278379d397a647515",
+        "cid": "0ff39cdad84ff2da44573c562537fef34d1e9c25d4ab70a64d9eb937e29ca3a7",
         "note": "genesis floor manifest content-CID"
       },
       "meta": {
