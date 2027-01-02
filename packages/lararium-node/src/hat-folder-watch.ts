@@ -1,5 +1,6 @@
 /**
- * hat-folder-watch — A LIT FACE'S FOLDERS TAKE THEIR WATCH WITH THE HAT, wherever the seat stands.
+ * hat-folder-watch — A FACE BESIDE THE SEAT KEEPS ITS FOLDERS WATCHED WHERE ITS WORDS RUN: its daemon folders while that wiki's engine
+ * stands, and its other wikis' folders while the face wears. An unlocked face nobody calls keeps neither, and its edits wait on the disk.
  *
  * The seated hat's pour watches its whole face root (`liveHat`). A face lit beside the seat keeps its own daemon wiki in its own island, so
  * its daemon pages, canon and private layers pour straight into that island as they settle. Each other wiki whose folder this face's own hand
@@ -43,6 +44,9 @@ const standsAs = (dir: string): string => {
 };
 
 export interface HatFolderOptions {
+  /** `daemon`: the face's own daemon folders, watched while that wiki's engine stands. `named`: its other wikis' folders, watched while the
+   *  face wears. */
+  readonly part: "daemon" | "named";
   readonly houseRoot: string;
   /** The face's folder under `faces/`. */
   readonly folder: string;
@@ -100,7 +104,7 @@ export function armHatFolders(o: HatFolderOptions): HatFolderWatch {
   };
   // A WAVE ONLY THE SEAT CAN CARRY lands nothing here: its files rest whole on the disk with their bases unmoved.
   const waits = (dir: string): IngestSubmit => async (wave) => { owes(dir); return { status: "error", requestId: wave.toBag, errorMessage: "it lands once the face takes the seat" }; };
-  const watch: FacePoolWatch = armFacePoolWatch({
+  const armDaemon = (): FacePoolWatch => armFacePoolWatch({
     pool, owner: o.folder, log: o.log,
     ports: pourBehindFloor(poolIngestPorts({ pool, bags: o.bags, ...own, did: o.did, heads, wikiAt: (place) => wikiAtPlace(o.houseRoot, place, o.folder), personal: (slug) => isPrivateProjectionSlug(slug) ? own : !o.stays(slug) ? island(slug) : { submit: waits(join(wikis, slug)), sense: async () => {} }, log: o.log }), o.floor),
   });
@@ -132,9 +136,9 @@ export function armHatFolders(o: HatFolderOptions): HatFolderWatch {
     const at = portsAt(leaf.slug, leaf.dir, bag, poolHeads(dirname(dirname(leaf.dir))));
     return armCheckoutWatch({ bags: leaf.dir, log: () => {}, ports: pourBehindFloor({ ...at, commit: async () => CHECKOUT_SEAM }, o.floor) });
   };
-  look();
   mkdirSync(wikis, { recursive: true });
-  const beside = armCheckoutWatch({
+  if (o.part === "named") look();
+  const watch = o.part === "daemon" ? armDaemon() : armCheckoutWatch({
     bags: wikis, log: () => {},
     ports: pourBehindFloor({
       catchUp: async () => { for (const { slug } of ownLeaves(o.houseRoot, o.folder)) await portsOf(slug).catchUp(); },
@@ -147,10 +151,10 @@ export function armHatFolders(o: HatFolderOptions): HatFolderWatch {
     }, o.floor),
   });
   return {
-    armed: Promise.all([watch.caughtUp, beside.caughtUp, ...realms.map((r) => r.caughtUp)]),
-    look,
-    hush: async () => { hushed = true; await Promise.all([watch.hush(), beside.hush(), ...realms.map((r) => r.hush())]); },
-    leave: async (close) => { await Promise.all([watch.leave(close), beside.leave(close), ...realms.map((r) => r.leave(close))]); },
-    down: async (close) => { await Promise.all([watch.down(close), beside.down(close), ...realms.map((r) => r.down(close))]); },
+    armed: Promise.all([watch.caughtUp, ...realms.map((r) => r.caughtUp)]),
+    look: () => { if (o.part === "named") look(); },
+    hush: async () => { hushed = true; await Promise.all([watch.hush(), ...realms.map((r) => r.hush())]); },
+    leave: async (close) => { await Promise.all([watch.leave(close), ...realms.map((r) => r.leave(close))]); },
+    down: async (close) => { await Promise.all([watch.down(close), ...realms.map((r) => r.down(close))]); },
   };
 }

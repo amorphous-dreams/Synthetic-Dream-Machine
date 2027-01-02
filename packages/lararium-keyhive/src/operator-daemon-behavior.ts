@@ -821,11 +821,26 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         for (const [key, lit] of litSiblings) if (lit.handleIndex === face) return key;
         return null;
       };
-      const crossPorts: CrossFacePorts = {
+      /**
+       * A LIT FACE'S OWN ISLAND ANSWERS FOR ITS DAEMON WIKI, a visit alike: it wakes, pours its folder and reads, under that face's own standing
+       * read. A view composed here over its documents would answer ahead of its folder. The seated face's daemon wiki runs in this island.
+       */
+      type Visited = Pick<FaceEngine, "tw5" | "composite"> | { readonly islandOf: string };
+      const visitAcross = (key: string, verb: string): VerbReactor => async (args, vctx) => {
+        const { asker: _asker, worn: _worn, ...rest } = vctx as VerbContext & { readonly worn?: unknown }, { linksAt } = vctx as { readonly linksAt?: string };
+        const host = litSiblings.get(key), presenter = `0x${key}`;
+        if (host === undefined) throw new VerbRefusal("face-not-open", `face-not-open: ${verb}: that face stands shut on this island; nothing ran.`);
+        return cross!({ verb, args: { ...args, recipe: "default" }, slug: DAEMON_WIKI_SLUG, hat: hearthName(key), asked: { visit: true, ...(linksAt === undefined ? {} : { linksAt }) } },
+          { ...rest, presenter, cap: crossPorts.readAs(host.handleIndex!), invocation: { ...vctx.invocation, requestedBy: presenter, face: host.personaGroupId } });
+      };
+      const crossPorts: CrossFacePorts<Visited> = {
         ...lanePorts,
         // The mount, or a sibling lit here until it drops; whether its answer may leave, the vessel's face actor decides.
         stands: (face) => faceKeyOf(face) !== null,
-        view: (face) => crossFaceViewsOf(ctx).of(face),
+        view: async (face) => {
+          const key = face === daemonAuth.handleIndex || daemonAuth?.wikisAtHome !== true || cross === undefined ? null : faceKeyOf(face);
+          return key === null ? crossFaceViewsOf(ctx).of(face) : { islandOf: key };
+        },
         wikiView: visitedWikiOf(ctx),
         readAs: (face) => async (access, bagUrl) => {
           await wakingByHandle(face);
@@ -837,8 +852,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       };
       // The view's own options: its engine and composition, and the floor's public snapshots; no reach beyond the view.
       const visitOpts = (view: Pick<FaceEngine, "tw5" | "composite">) => ({ tw5: view.tw5, composite: view.composite, ...(memeOpts.floorCanon ? { floorCanon: memeOpts.floorCanon } : {}) });
-      const visited = (verb: string, routed: VerbReactor, make: (opts: ReturnType<typeof visitOpts>) => VerbReactor, fold?: CrossFacePorts["fold"]): VerbReactor =>
-        crossFaceReactor(verb, routed, (view) => make(visitOpts(view)), fold === undefined ? crossPorts : { ...crossPorts, fold });
+      const visited = (verb: string, routed: VerbReactor, make: (opts: ReturnType<typeof visitOpts>) => VerbReactor, fold?: CrossFacePorts<Visited>["fold"]): VerbReactor =>
+        crossFaceReactor<Visited>(verb, routed, (view) => "islandOf" in view ? visitAcross(view.islandOf, verb) : make(visitOpts(view)), fold === undefined ? crossPorts : { ...crossPorts, fold });
       const lane = (verb: string, make: (opts: MemeVerbOptions) => VerbReactor): VerbReactor =>
         visited(verb, faceLaneReactor(verb, make(memeOpts), (faceLane) => make({ ...memeOpts, faceLane }), lanePorts), make);
       // ONE DOOR READS AND WRITES: every surface reads a meme through `tiddler-get` with `meme: true`, and a family lands, patches
@@ -898,6 +913,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             if (visited === undefined && slug === null && face === worn) return { opts: ownOpts, cap, ...at };
             // A visit reads shared layers alone, so a hat's own daemon wiki answers one through the same view every other face reads.
             const view = slug === null ? await crossPorts.view(face!) : await crossPorts.wikiView!(face!, slug);
+            if (view !== null && "islandOf" in view) return { ask: async (asked) => visitAcross(view.islandOf, "wiki-visited")({ ...asked }, vctx), ...at };
             return view && { opts: visitOpts(view), cap: visited === undefined ? cap : crossPorts.readAs(face!), ...at };
           },
         });
@@ -974,7 +990,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           if (key === null) throw new VerbRefusal("face-not-open", `face-not-open: ${verb}: ${faceWho(face)} stands shut on this island; nothing ran.`);
           return cross({ verb, args, slug, hat: hearthName(key), asked: await askedAtDoor(doorOpts, args, { ...vctx, signsAs: signerFor(verb, args, vctx.signsAs) }, slug) }, vctx);
         },
-        view: (face) => crossPorts.view(face),
+        view: (face) => crossFaceViewsOf(ctx).of(face),
       };
       const engineVerb = (verb: string, make: (opts: TiddlerVerbOptions) => VerbReactor): VerbReactor =>
         visited(verb, faceEngineReactor(verb, homed(verb, make(engineOpts), make(storeOpts)), (view) => make({ ...visitOpts(view), directory }), enginePorts,
