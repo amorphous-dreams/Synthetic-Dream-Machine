@@ -40,6 +40,8 @@ export interface WholeHouse {
   up(): Promise<Said>;
   /** Every process of this house that lives now, by the kernel's list: its folder stands in each one's environment or argv. */
   processes(): string[];
+  /** Seat a program on this host's PATH, with the login a harness reads beside it. */
+  program(name: string, source: string): void;
   /** Every call the stand-in could not answer. */
   unknown(): string;
   log(service: string): string;
@@ -117,6 +119,11 @@ export async function standWholeHouse(returns = 12): Promise<WholeHouse> {
   return {
     house, type, processes,
     lares: (...words) => type(words).said,
+    program: (name, source) => {
+      writeFileSync(join(bin, `${name}.cjs`), source); script(name, join(bin, `${name}.cjs`));
+      const login = join(home, `.${name}`);
+      mkdirSync(login, { recursive: true }); writeFileSync(join(login, ".credentials.json"), "{}");
+    },
     up: () => run(join(CHECKOUT, "tools", "lares-container.sh"), ["up"]).said,
     unknown: () => (existsSync(join(docker, "unknown.log")) ? readFileSync(join(docker, "unknown.log"), "utf8") : ""),
     log: (service) => { try { return readFileSync((JSON.parse(readFileSync(join(docker, `${service}.json`), "utf8")) as { log: string }).log, "utf8"); } catch { return `no ${service} stands`; } },

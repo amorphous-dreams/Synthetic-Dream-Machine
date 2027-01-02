@@ -31,7 +31,9 @@ export function bodyEvidence(texts, alive) {
  * Does a pid answer the kernel? The piped reader travels as one file, so it asks only this; the tick-aware owner law (pid and
  * start tick, `processLives`) stands once, in `packages/lararium-mesh/src/owner-lives.ts`, and every other reader passes it in.
  */
-const pidLives = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+/** A process that ended and waits for its parent to read it (Z, X) still answers a probe; it runs nothing. */
+const pidEnded = pid => { try { const stat = readFileSync(`/proc/${pid}/stat`, 'utf8'); return /^[ZX]$/.test(stat.slice(stat.lastIndexOf(')') + 2, stat.lastIndexOf(')') + 3)); } catch { return false; } };
+const pidLives = pid => { try { process.kill(pid, 0); } catch (e) { if (e.code !== 'EPERM') return false; } return !pidEnded(pid); };
 // Real readers of a bench: its held logs and its provisioning marker. The marker records the provisioner's pid; that pid answering names a bench still under construction.
 const proc = { list: () => readdirSync('/proc'), cwd: pid => readlinkSync(`/proc/${pid}/cwd`) };
 export function readBench(bench, alive = pidLives, processes = proc) {
