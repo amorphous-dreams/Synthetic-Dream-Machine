@@ -157,7 +157,7 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a wiki sh
     const log = lar.bootLog().slice(from);
     const wears = log.split("\n").filter((line) => line.includes("[wear]"));
     console.log(`[measured] four \`lares wear\` commands, command line and all: ${took.join(", ")} ms\n${wears.join("\n")}`);
-    expect(wears.filter((line) => line.includes("worn in place"))).toHaveLength(4);
+    expect(wears.filter((line) => line.includes("worn: no wiki closed"))).toHaveLength(4);
     expect(log, "no seat turned and nothing composed again").not.toMatch(/composes whole|the seat followed/);
   });
 });

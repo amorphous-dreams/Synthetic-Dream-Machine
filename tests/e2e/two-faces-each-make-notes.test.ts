@@ -103,7 +103,7 @@ describe.skipIf(gaps.length > 0)("★ two faces of one house each make a `notes`
 
   test("T4: the engineer's pour names the steward's folder as another maker's, never as one that failed", () => {
     // The pour may meet the folder before the engineer makes its own or after; either way it says whose the folder reads as.
-    expect(lar.bootLog()).toMatch(new RegExp(`realms/${SLUG}/wikis/${SLUG}: (this folder holds another maker's "${SLUG}"|"${SLUG}" waits for its owner steward)`));
+    expect(lar.bootLog()).toMatch(new RegExp(`realms/${SLUG}/wikis/${SLUG}: (this folder holds another maker's "${SLUG}"|"${SLUG}" waits for its owner steward|"${SLUG}" belongs to steward, whose own engine pours this folder)`));
     expect(lar.bootLog()).not.toContain(`realms/${SLUG}/wikis/${SLUG}: no road pours it`);
   });
 
