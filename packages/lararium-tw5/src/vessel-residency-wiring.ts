@@ -65,6 +65,9 @@ export interface VesselResidencyPool {
   prewarmWiki?(wikiId: string): void;
 }
 
+/** How many calls go to other wikis before one an unworn face owns, called awake, rests again. A count of calls, and no reading of time. */
+export const UNWORN_RESTS_AFTER_CALLS = 32;
+
 /** A system-alert job placed into a wiki island (the daemon's operator-facing alert). */
 export interface VesselAlertVerbOpts {
   verb: string;
@@ -76,6 +79,9 @@ export interface VesselAlertVerbOpts {
 export interface VesselResidencyHooks {
   /** A wiki grain cooled (after the island unmounted). node narrates it; browser stays silent. */
   onWikiCooled?: (wikiId: string) => void;
+  /** A wiki's island stands and answers nobody yet: each call through the activation cap waits until this settles. node pours the folder of
+   *  an unworn face here. Whatever this runs reaches the island by the pool, since a call through the cap would wait on itself. */
+  onWikiWoke?: (wikiId: string) => Promise<void> | void;
   /** The worn face founded this wiki. node writes the face on the realm label that holds it; a browser keeps no folders to label. */
   /** `id`: the wiki's slug where the seated face founded it, `<key-id>@<slug>` where a face lit beside the seat did; `word`: what its maker calls it, where it runs under an id. */
   onWikiFounded?: (id: string, word?: string, realm?: string) => void;
@@ -186,6 +192,8 @@ export interface HatIslands {
   stand(keyId: string): void;
   /** The hat stands lit. `holds`: this vessel writes the hat's folder, so its island wakes now and stays; else its first call wakes it. */
   light(keyId: string, opts: { readonly holds: boolean }): Promise<void>;
+  /** The hat's hold ends and it stays lit: its island rests under the pool's own rule, and its next call wakes it. */
+  loose(keyId: string): Promise<void>;
   /** The hat closes, or goes on: its island settles and leaves, and no call wakes it again until its next light. */
   rest(keyId: string): Promise<void>;
 }
@@ -206,12 +214,20 @@ export function makeVesselResidency(
   //    authority for reachability + eviction (the pool never self-evicts). wiki grains heat by
   //    re-mounting (onHydrate → ensureWiki) and cool by unmounting (onEvict → unmountWiki); the
   //    cool NARRATION rides the vessel hook (node speaks, browser stays silent). ──
+  /** Each wiki whose island woke and still takes what its vessel lays there first (`onWikiWoke`). */
+  const readying = new Map<string, Promise<void>>();
   const residency = new BagStowage({
     hotCap:          config.hotCap ?? DEFAULT_HOT_CAP,
     typeCaps:        { wiki: config.wikiActivationCap },
     ...(config.clock ? { clock: config.clock, ...(config.idle !== undefined ? { idle: config.idle } : {}) } : {}),
     onHydrate: async (id, grainType) => {
-      if (grainType === "wiki") await getPool().ensureWiki(id);
+      if (grainType !== "wiki") return;
+      const stands = getPool().ensureWiki(id);
+      if (hooks.onWikiWoke) {
+        const ready: Promise<void> = stands.then((stood) => stood ? hooks.onWikiWoke!(id) : undefined).catch(() => {}).finally(() => { if (readying.get(id) === ready) readying.delete(id); });
+        readying.set(id, ready);
+      }
+      await stands;
     },
     onEvict: async (id, grainType) => {
       if (grainType === "wiki") {
@@ -331,12 +347,33 @@ export function makeVesselResidency(
     );
     // A CLOSING HAT ANSWERS DARK AT ONCE: its island may still stand while it settles, and a call then finds the door shut.
     // A hat may light before its own wear made it a working layer. Its island then lands no write, so each call looks again until one stands.
+    /** The call count at each unworn face's wiki's last call, and the faces the pointer holds awake. */
+    let calls = 0;
+    const calledAt = new Map<string, number>(), heldHats = new Set<string>();
+    /** AN UNWORN FACE'S WIKI RESTS BY ITSELF: a realm whose rolls stand still would leave it awake for the vessel's whole life, so it
+     *  counts the calls that went elsewhere. Its next call wakes it, and its saves settle before it goes. */
+    const unwornRest = (called: string): void => {
+      calls += 1;
+      const at = hatOfWikiId(called);
+      if (at !== null && !heldHats.has(at)) calledAt.set(called, calls);
+      for (const [id, last] of calledAt) {
+        const hat = hatOfWikiId(id);
+        if (hat === null || heldHats.has(hat)) { calledAt.delete(id); continue; }
+        if (calls - last < UNWORN_RESTS_AFTER_CALLS || readying.has(id)) continue;
+        calledAt.delete(id);
+        void residency.coolQuiet(id).then((rested) => { if (!rested && pool.has(id) && !calledAt.has(id)) calledAt.set(id, calls); })
+          .catch((err: unknown) => console.warn(`[residency] ${id} did not rest: ${err instanceof Error ? err.message : String(err)}`));
+      }
+    };
     const lacksLayer = (wikiId: string): boolean => { const kept = hatOfWikiId(wikiId) === null ? null : pool.keptSpec(wikiId); return kept !== null && !kept.grants.workingUrl; };
     const wikiActivation: WikiActivationCap = { ...activation, ensureActive: async (wikiId, opts) => {
       const dark = shut(wikiId);
       if (dark) return dark;
       if (lacksLayer(wikiId)) await activation.seatsMoved([wikiId]);
-      return shut(wikiId) ?? activation.ensureActive(wikiId, opts);
+      const woke = shut(wikiId) ?? await activation.ensureActive(wikiId, opts);
+      if (woke.ok) await readying.get(wikiId);
+      unwornRest(wikiId);
+      return woke;
     } };
 
     /** The wikis verbs run in now, by how many. */
@@ -487,14 +524,22 @@ export function makeVesselResidency(
         return inHatTurn(id, async () => {
           litHats.add(id);
           if (!holds) return;
+          heldHats.add(keyId);
           const woke = await wikiActivation.ensureActive(id);
           if (!woke.ok) throw new Error(`${id} did not wake: ${woke.cause}: ${woke.detail}`);
           await residency.holdLit(`hat:${keyId}`, [id], "wiki");
         });
       },
+      loose: (keyId) => inHatTurn(hatWikiId(keyId), async () => {
+        heldHats.delete(keyId);
+        residency.dropLit(`hat:${keyId}`);
+        for (const id of pool.keptWikis()) if (hatOfWikiId(id) === keyId && pool.has(id)) calledAt.set(id, calls);
+      }),
       rest: (keyId) => {
         const id = hatWikiId(keyId);
         litHats.delete(id);   // from here on, no call wakes it again
+        heldHats.delete(keyId);
+        for (const one of calledAt.keys()) if (hatOfWikiId(one) === keyId) calledAt.delete(one);
         closing.add(id);
         return inHatTurn(id, async () => {
           try {

@@ -356,6 +356,11 @@ export class BagStowage {
     return true;
   }
 
+  /** Cool a grain its owner calls quiet. One held, or one whose own memory holds something no document rests, stays warm. */
+  async coolQuiet(url: BagUrl): Promise<boolean> {
+    return this._bags.get(url)?.remembers === true ? false : this.cool(url, "reclaimed");
+  }
+
   /** Count of UNPINNED wela (live) grains of a type. Pinned grains are exempt from
    *  cooling and do NOT count against the cap (preserves pre-collapse semantics where
    *  `_hot` excluded pinned). The per-type cap bounds this number. */

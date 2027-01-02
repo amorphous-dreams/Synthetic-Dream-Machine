@@ -11,7 +11,7 @@ test("an edit in a named wiki's folder reaches that wiki's island as a bare INGE
   writeFileSync(join(wiki, "ha.ka.ba", "seed.tid"), "title: lar:///ha.ka.ba/seed\ntype: text/plain\n\nplanted by hand\n");
   const asked: [string, string][] = [];
   const watch = armHatFolders({
-    houseRoot, folder: "lantern", bags: { wiki: "lar:///ha.ka.ba/wikis/daemon/working" }, did: "0xaa",
+    part: "named", houseRoot, folder: "lantern", bags: { wiki: "lar:///ha.ka.ba/wikis/daemon/working" }, did: "0xaa",
     place: async (slug, verb) => { asked.push([slug, verb]); return {}; },
     founds: () => false, stays: () => false, pours: async () => true, owes: () => {}, weighed: new Map(), floor: Promise.resolve(), log: () => {},
   });
