@@ -1014,8 +1014,8 @@ export class VesselIslandPoolCore {
 
   /**
    * A wiki's island goes down and stands again, so it reads its plugins afresh. A mount under way settles first: it read its set before
-   * this ask, and joining it would answer for an island that never heard the change. `cold` where no island of it stood, so nothing ran the
-   * old set; `down` where the old island left and no new one came.
+   * this ask, and joining it would answer for an island that never heard the change. `cold` where no island of it stood, so nothing
+   * here ran a set of plugins; `down` where the island left and none stands in its place.
    */
   async remountWiki(wikiId: string, why: PortGoneReason = "island-reloading"): Promise<"stood" | "cold" | "down"> {
     await this._activating.get(wikiId)?.catch(() => {});
