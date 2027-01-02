@@ -191,6 +191,8 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
     expect(lit.kind, "face two lights with the composition").toBe("lit");
     const hatThread = `${hearthName((lit as { atomKey: string }).atomKey)}@daemon`.slice(0, 15);
     await read(EARLY);
+    await vessel.poolSettled();
+    // barrier: the pool settled, so every island the composition asked for stands; the CONTROL below reads the hat in this same list
     if (process.platform === "linux") expect(threadNames(), "nobody called the unworn hat, and its island runs").not.toContain(hatThread);
     expect(readFileSync(page, "utf8"), "the edit waits whole").toContain("then edited on the disk");
     expect(await read(EARLY, 1), "the call that wakes it reads its disk first").toContain("then edited on the disk");
