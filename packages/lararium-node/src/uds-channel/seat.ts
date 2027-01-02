@@ -188,6 +188,9 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       return { presenter: `0x${key}`, ordinal: face };
     }
   };
+  /** Whether `face=` names WHO ASKS: on every read, and on each chore a face's own engine carries. On any other chore it names the face
+   *  the act works on (a store record, a folder to list), and the handler reads it. */
+  const asksAsNamed = (inner: string): boolean => !isChore(inner) || FACE_LANE_CHORES.has(inner);
   /** The opening a face stands lit under now, or null. */
   const openingOf = (face: number): string | null => { const at = opts.faceLife?.state(face); return at?.kind === "lit" ? at.opening : null; };
   /** The refusal a face the actor will not admit reads: composing while the whole composition gives way to the next (every face closes
@@ -827,7 +830,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         let road: Awaited<ReturnType<typeof faceRoad>> = null;
         try {
           if (unaddressed && standing === null) road = await faceRoad(null, inv.verb, inv.args);
-          else if (sessionRequestId === undefined && standing === null && named !== null && FACE_LANE_CHORES.has(callInnerVerbOf(inv.verb, inv.args)) && (opts.composedOrdinals?.() ?? []).includes(named)) road = await faceRoad(named, inv.verb, inv.args);
+          else if (sessionRequestId === undefined && standing === null && named !== null && opts.composedOrdinals !== undefined && asksAsNamed(callInnerVerbOf(inv.verb, inv.args))) road = await faceRoad(named, inv.verb, inv.args);
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           return fail(message, message.slice(0, Math.max(0, message.indexOf(":"))) || "face-not-open");
