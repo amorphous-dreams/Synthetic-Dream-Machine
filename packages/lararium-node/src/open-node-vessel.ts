@@ -4482,7 +4482,8 @@ async function prepareNodeBootOn(
       const own = ctx.worn?.presenter === undefined ? null : hearthName(ctx.worn.presenter), at = hatOfWikiId(named);
       if (verb !== SHORE_VERB && at !== null && at !== own) throw new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${verb}: ${named} takes this act from its own face alone; nothing moved`);
       if (verb !== SHORE_VERB && at === null && own === null && !isPlaceWiki(named)) throw new VerbRefusal("waking-floor", `waking-floor: ${verb}: no open face asks for this, so nothing ran. Name one (\`face=<pet-name>\`), or wear one (\`lares wear <pet-name>\`)`);
-      const target = verb === SHORE_VERB || at !== null || own === null || isPlaceWiki(named) ? named : hatWikiId(own, named);
+      // An island the shore's own list names may stand on the place's ground under a bare word; any other bare word names the asking face's wiki, for the shore too.
+      const target = at !== null || own === null || isPlaceWiki(named) || (verb === SHORE_VERB && mirroredWikis().includes(named)) ? named : hatWikiId(own, named);
       const activation = await wikiActivation.ensureActive(target, { now: true });
       if (!activation.ok) throw new Error(`wiki-act: ${activation.cause}: ${activation.detail}`);
       return vmManager.placeWikiVerb(target, {

@@ -34,7 +34,7 @@ let front: ReturnType<typeof serveUdsFront>;
 async function stand(): Promise<void> {
   vessel = await openNodeVessel({ hostId: "library-door-scratch", wikiId: "lararium", storageDir, genesisDir });
   front = serveUdsFront({ claim: vessel.storeClaim });
-  front.attach(makeUdsSeat({ standing: vessel.daemon.standing, answers: vessel.daemon.answers, placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo, floorVerbs: floorVerbsFor(vessel.floorKey === "stands") }));
+  front.attach(makeUdsSeat({ standing: vessel.daemon.standing, answers: vessel.daemon.answers, placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo, floorVerbs: floorVerbsFor(vessel.floorKey === "stands"), wornOrdinal: () => vessel.wornOrdinal(), faceKey: (ordinal) => vessel.faceKey(ordinal), siblingFaceOf: (p) => vessel.siblingFaceOf(p) }));
 }
 async function down(): Promise<void> { seatHouseAsk(null); await front.close(); await vessel.teardown(); }
 async function ask(verb: string, args: Record<string, unknown>) { return readVerbOutcome(await runVerb(verb, args, await vesselDid())); }
