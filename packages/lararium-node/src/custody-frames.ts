@@ -560,7 +560,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     }
     // A LOCK CLEARS THE SELECTION IT ENDS: a named face whose key dropped leaves NO MOUNT behind, never a selection a door reads worn.
     if (wasOpen && namedMount) clearDaemonMount();
-    if (wasOpen && wasMounted && !sovereignStands()) {
+    if (wasOpen && wasMounted && (ordinal === mountBefore || !sovereignStands())) {
       const stood = await deps.recompose(true);
       return { op: "lock", locked: true, was: "unlocked", face: ordinal, ...stood };
     }

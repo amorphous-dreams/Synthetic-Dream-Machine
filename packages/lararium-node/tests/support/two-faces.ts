@@ -32,7 +32,8 @@ export interface TwoFaces {
   readonly vessel: NodeVesselResult;
   readonly root: string;
   /** One call through the tiddler door's one verb; answers the line as it crossed. */
-  call(params: Record<string, unknown>, verb?: string): Promise<string>;
+  /** One call over the door, as the face of that ordinal where it names one. */
+  call(params: Record<string, unknown>, verb?: string, face?: number): Promise<string>;
   /** One verb placed by its own name, as the terminal places it. */
   place(verb: string, args: Record<string, unknown>): Promise<string>;
   wear(face: number): Promise<void>;
@@ -43,6 +44,8 @@ export interface TwoFaces {
   openKeys(): Promise<void>;
   /** The same house stood again over the same store, by the same process; `vessel` names the new one. */
   standAgain(): Promise<void>;
+  /** The house goes down and stands again with its keys still open; `between` runs while it rests. */
+  restand(between?: () => void): Promise<void>;
   close(): Promise<void>;
   /** The hearth clears as a re-founding clears it (the faces, realms and share file stay), and the same two people found again. `wornOnce`:
    *  the second face takes the seat as the house stands, as a founding by the runbook seats each one; false leaves it unworn. */
@@ -53,11 +56,11 @@ export async function standTwoFaces(): Promise<TwoFaces> {
   let vessel: NodeVesselResult, requestedBy: string, front: ReturnType<typeof serveUdsFront>;
   let release = (): void => {}, custody: ReturnType<typeof makeCustodyHolder>;
   let asks = 0;
-  const call = (params: Record<string, unknown>, verb = "get"): Promise<string> => new Promise((resolve, reject) => {
+  const call = (params: Record<string, unknown>, verb = "get", face?: number): Promise<string> => new Promise((resolve, reject) => {
     const sock = createConnection(vessel.storeClaim.socketPath);
     let buf = "";
     sock.setEncoding("utf8");
-    sock.on("connect", () => sock.write(JSON.stringify({ verb: "call", args: { verb, params, surface: "cli" }, requestedBy, requestId: `point-${++asks}` }) + "\n"));
+    sock.on("connect", () => sock.write(JSON.stringify({ verb: "call", args: { verb, params, surface: "cli", ...(face === undefined ? {} : { face }) }, requestedBy, requestId: `point-${++asks}` }) + "\n"));
     sock.on("data", (chunk: string) => { buf += chunk; const nl = buf.indexOf("\n"); if (nl !== -1) { sock.end(); resolve(buf.slice(0, nl)); } });
     sock.on("error", reject);
   });
@@ -137,6 +140,7 @@ export async function standTwoFaces(): Promise<TwoFaces> {
     get vessel() { return vessel; }, root: ROOT, call, place, wear, seat, openKeys,
     dropKey: async (face) => { if (face === undefined) await custody.lock(); else await custody.lockFace((await custody.faceStanding({ ordinal: face }))!.custodyId); },
     standAgain: stand, refound,
+    restand: async (between) => { await front.close(); await vessel.teardown(); between?.(); await stand(); },
     close: async () => { try { await front?.close(); await vessel?.teardown(); } finally { release(); rmSync(ROOT, { recursive: true, force: true }); } },
   };
 }

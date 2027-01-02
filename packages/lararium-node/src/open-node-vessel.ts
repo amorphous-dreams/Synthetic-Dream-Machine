@@ -3326,7 +3326,7 @@ async function prepareNodeBootOn(
     // the daemon island reaches it by its own sync, never through a recipe. A vessel whose custody names none boots with
     // every Keyhive secret write refusing `secret-home-unavailable`, by name.
     secretHome = null;
-    if (hatAtom) {
+    if (sovereign && !atFloor) {
       try { secretHome = await openVesselSecretHome(repo); }
       catch (e) { if (!(e instanceof SecretHomeUnavailable)) throw e; console.warn(`[secret-home] ${e.message}`); }
     }
@@ -3937,8 +3937,10 @@ async function prepareNodeBootOn(
     readDeviceDaemonDocs((await readStateDoc().catch(() => null))?.doc());
     await bootWait("floor-registry", "the floor registry's document and its watch", () => watchFloorRegistry());
     // A sibling's planes need their own face proof before registration; joinedFaceAuth hands each sibling the vessel ground alone.
-    const siblingPorts: Omit<JoinedFaceAuthPorts, "current"> | null = sovereign && hatAtom ? {
-      ordinals: listFaceOrdinals, mounted: mountedFace,
+    /** The face seated in this opening, or null: a house nobody sits in lights every face it holds the same way. */
+    const seatedFace = hatAtom ? mountedFace : null;
+    const siblingPorts: Omit<JoinedFaceAuthPorts, "current"> | null = sovereign && !atFloor ? {
+      ordinals: listFaceOrdinals, mounted: seatedFace,
       unlocked: async (ordinal) => (await standingCustody()?.faceStanding({ ordinal }))?.unlocked === true,
       anchors: loadIdentityAnchors, anchor: loadFaceAnchorOfGroup,
       chain: kelChainOf, board: kelBoardOf,
@@ -4096,11 +4098,11 @@ async function prepareNodeBootOn(
       islandOpens += 1;
       const first = !composedOnce;
       composedOnce = true;
-      const ordinals = first ? siblingPorts.ordinals() : faceLife.lit().filter((o) => o !== mountedFace);
+      const ordinals = first ? siblingPorts.ordinals() : faceLife.lit().filter((o) => o !== seatedFace);
       const litNow = (ordinal: number): boolean => faceLife.state(ordinal).kind === "lit";
       // THE SUPERVISOR'S OPEN READS NO CUSTODY OF ITS OWN: each lit face composes again from the entry its light proved, held
       // in memory; its island reads the face's newest Archive from its own rest, so no reopen carries one.
-      const carried = new Set(first ? ordinals.filter((o) => o !== mountedFace && litNow(o) && faceEntries.has(o)) : []);
+      const carried = new Set(first ? ordinals.filter((o) => o !== seatedFace && litNow(o) && faceEntries.has(o)) : []);
       const faces = first
         ? [...[...carried].map((o) => faceEntries.get(o)!),
           ...await Promise.all((await joinedFaceAuth({ ...siblingPorts, ordinals: () => ordinals.filter((o) => !carried.has(o)), current: () => true })).filter((face) => typeof face.handleIndex === "number").map(withFaceMirrors))]
@@ -4127,11 +4129,11 @@ async function prepareNodeBootOn(
           void faceLife.close(ordinal, "it did not stand").catch(() => {});
         }
       }));
-      const standing = faces.filter((face) => face.handleIndex === mountedFace || faceLife.state(face.handleIndex!).kind === "lit");
+      const standing = faces.filter((face) => face.handleIndex === seatedFace || faceLife.state(face.handleIndex!).kind === "lit");
       composedWith = new Set(standing.map((face) => face.handleIndex!));
       composedManifest = standing.flatMap((face) => {
         const ordinal = face.handleIndex!, opening = faceLife.opening(ordinal);
-        return ordinal !== mountedFace && opening !== null ? [{ ordinal, atomKey: face.atom.key, opening }] : [];
+        return ordinal !== seatedFace && opening !== null ? [{ ordinal, atomKey: face.atom.key, opening }] : [];
       });
       // Each face this open composes with owes its settled word; a former open's owed words go by name.
       composedFaceWords.open(composedManifest.map((face) => face.atomKey));
@@ -4146,7 +4148,7 @@ async function prepareNodeBootOn(
       // A face that joined since this vessel woke names its planes in the boot record alone.
       faceBootTiddlers = readBootTiddlers(bootstrapPath) ?? {};
       bootstrap = { ...bootstrap, personaPlanes: bootFacePlanes(faceBootTiddlers, null).personaPlanes };
-      if (!siblingPorts) throw new Error(`face ${faceWho(ordinal)} cannot light without a mounted face`);
+      if (!siblingPorts) throw new Error(`face ${faceWho(ordinal)} cannot light: this house holds no open custody to read it from`);
       const custody = await noteCustody(ordinal);
       const [proved] = await joinedFaceAuth({ ...siblingPorts, ordinals: () => [ordinal], current: () => live() });
       if (!proved) throw new Error(`face ${faceWho(ordinal)} stands shut, or proves nothing here`);
@@ -4255,7 +4257,7 @@ async function prepareNodeBootOn(
       ...(faceLit && wornRelation ? { faceRelation: wornRelation } : {}),
       ...(faceLit && anchorNow() ? { faceAnchor: anchorNow()! } : {}),
       ...(faceLit && faceAddressSecret ? { faceAddressSecret } : {}),
-      ...(faceLit && secretHome ? { secretUrl: secretHome.url } : {}),
+      ...(secretHome ? { secretUrl: secretHome.url } : {}),
       ...(meshCabalDocIdHex      ? { meshCabalDocIdHex }      : {}),
       // Derived, never enumerated — one derivation both vessels share, so the node and the browser
       // cannot drift apart on which bags a cap check can resolve. A wiki slot's bags ride only when a

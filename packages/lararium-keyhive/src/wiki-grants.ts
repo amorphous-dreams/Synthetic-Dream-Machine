@@ -67,7 +67,8 @@ export const floorVerifier = (owns: (bag: string) => boolean): CapabilityVerifie
  */
 export function houseVerifier(ports: HouseVerifierPorts): CapabilityVerifier {
   const { ctx, auth, bindings, siblings, stands, settled } = ports;
-  const wornKey = bareId(auth.atom!.key);
+  /** The seated face's key, or null where nobody sits: every lit face then answers as a face beside the seat does. */
+  const wornKey = auth.atom ? bareId(auth.atom.key) : null;
   // The public place key holds no face's seat: an atom equal to it marks a torn mount.
   if (wornKey === bareId(auth.placeVerifyingKey)) throw new Error("[face-owner] face atom equals the public place key");
   const lit = (presenter: string): boolean => stands(bareId(presenter)), mounted = (presenter: string): boolean => bareId(presenter) === wornKey;

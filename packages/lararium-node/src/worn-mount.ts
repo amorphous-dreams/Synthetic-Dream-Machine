@@ -6,12 +6,13 @@
  */
 
 import { readFaceMount as readFaceMountFromVault, type FaceMount } from "@lararium/mesh/persona-vault";
-import { makeNodeFsPersonaVault } from "./node-vessel-identity.js";
+import { makeNodeFsPersonaVault, nobodyMounts } from "./node-vessel-identity.js";
 
 export type { FaceMount };
 
 /** The face this vessel lights, read from its own mount entry, or `null` on a faceless place. */
 export async function readFaceMount(_dataDir: string, opts: { readonly refuse?: "null" | "throw" } = {}): Promise<FaceMount | null> {
   // A refused entry reaches the operator: the vessel lights no face, and nothing else in the boot would say why.
+  if (await nobodyMounts()) return null;
   return readFaceMountFromVault(await makeNodeFsPersonaVault(), (why) => console.warn(`[persona] ${why}`), opts);
 }

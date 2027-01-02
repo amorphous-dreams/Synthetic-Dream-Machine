@@ -10,7 +10,8 @@ type Chain = JoinedFaceAuth["personaKel"]["chain"];
 /** The local reads required to build each unlocked sibling's independent gate input. */
 export interface JoinedFaceAuthPorts {
   readonly ordinals: () => readonly number[];
-  readonly mounted: number;
+  /** The seated face, which the manifest carries itself; null where nobody sits. */
+  readonly mounted: number | null;
   readonly current: (ordinal: number) => boolean;
   readonly unlocked: (ordinal: number) => Promise<boolean>;
   readonly anchors: (ordinal: number) => Promise<IdentityAnchors | null>;
@@ -36,10 +37,10 @@ export interface JoinedFaceAuthPorts {
 /**
  * The served faces the composition still owes a light: every face the lit set serves that is neither the daemon mount nor lit
  * beside it, in ordinal order. A face the pūlama lights after the composition stood joins the served set by the pūlama's
- * standing event; until it lights, the daemon island refuses its presenter (`no provider for face`). No mount lights nothing.
+ * standing event; until it lights, the daemon island refuses its presenter (`no provider for face`). Where nobody sits, every
+ * served face owes its light; a locked house serves none.
  */
 export function unlitServedFaces(served: readonly number[], mount: number | null, lit: ReadonlySet<number>): number[] {
-  if (mount === null) return [];
   return [...new Set(served)].filter((o) => o !== mount && !lit.has(o)).sort((a, b) => a - b);
 }
 
