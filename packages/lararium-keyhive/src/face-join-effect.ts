@@ -34,6 +34,10 @@ export interface FaceJoinPorts {
 
 export type FaceJoinEffect = (args: Record<string, unknown>, at: { readonly intentId: string; readonly pinnedAtom: string }) => Promise<Record<string, unknown>>;
 
+/** A face's PersonaGroup plane off a catalog: it rests as a private-synced home, so the home road opens it where one stands. */
+export const personaPlaneOf = async (catalog: { find(bag: string): Promise<DocHandle<LarDoc> | null>; homeOf?(bag: string): Promise<DocHandle<LarDoc> | null> } | null, group: string): Promise<DocHandle<LarDoc> | null> =>
+  await (catalog?.homeOf ?? catalog?.find)?.(personaBagIdFor(group)) ?? null;
+
 export function faceJoinEffect(ports: FaceJoinPorts): FaceJoinEffect {
   const { auth } = ports, group = auth.personaGroupId!;
   return async (args, at) => {

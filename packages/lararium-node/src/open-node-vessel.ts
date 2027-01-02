@@ -4971,7 +4971,9 @@ async function prepareNodeBootOn(
     }, (e: unknown) => { console.warn(`[offerings] the recovery read faulted: ${e instanceof Error ? e.message : String(e)}`); });
     const doors = storeDoorReactors({
       storageDir, sealHome, repo, catalogUrl: assembly.catalogHandle.url,
-      casDir: cidDir, restartWiki: reloadWikiAfterVerb, placeDoc: async () => (await readDaemonDoc()).doc(),
+      casDir: cidDir, restartWiki: reloadWikiAfterVerb,
+      wikiNamed: async (said, face) => { const key = faceEntries.get(face)?.atom.key; return key === undefined || said === DAEMON_WIKI_SLUG || isPlaceWiki(said) ? said : wikiInSetting(said, await wikisOf(bareFaceKey(key)).wikis()); },
+      placeDoc: async () => (await readDaemonDoc()).doc(),
       onRolled: afterRoll,
       // A FLOOR ACCEPT REACHES EVERY ISLAND BY ITS ENTRY (floor-design §4, §14 Q2), as the checkout re-cut does: the vessel
       // rewrites the floor each recipe mounts now (`vesselFloorCid`: a checkout house keeps its checkout floor), and the daemon
@@ -5446,13 +5448,17 @@ async function prepareNodeBootOn(
     ];
     const diskMirrorGrant = grantsOf(wornFolder);
     // A FACE'S ISLAND WRITES THE FOLDERS ITS OWN HAND FILLS (`fillsFolder`), a workspace bound to its wiki among them, and its private layers
-    // always. A folder beside a canon source takes no face's words, and a layer another face shared rests in its maker's folder.
+    // always. ITS WORDS IN A HOUSE WIKI rest in its own root (`faces/<pet>/wikis/<word>`), since the folder beside a canon source holds
+    // the house's text and no face's; a layer another face shared rests in its maker's folder.
     hatMirrorsOf = (keyId, { slug, writeSlot, seatSlug }) => {
       const ordinal = [...hatKeyIds].find(([, id]) => id === keyId)?.[0], face = ordinal === undefined ? null : hatFolderOf(ordinal);
-      if (face === null || sourced.includes(slug) || isPlaceWiki(slug) || isPrivateProjectionSlug(slug)) return [];
-      const fills = seatSlug === undefined && !workspaces.closed.includes(slug) && fillsFolder(projectionRoot, slug, { ...face, petname: undefined });
+      if (face === null || isPlaceWiki(slug) || isPrivateProjectionSlug(slug)) return [];
+      const house = sourced.includes(slug);
+      const fills = seatSlug === undefined && (house || !workspaces.closed.includes(slug) && fillsFolder(projectionRoot, slug, { ...face, petname: undefined }));
       const kinds = ["temp", "personal", ...(fills && writeSlot !== "personal" ? ["working" as const] : [])] as const;
-      return resolveDiskMirrors(grantsOf(() => face.folder), [...kinds.map((kind) => wikiSlotUri(slug, kind)), ...(fills ? [wikiBagUri(slug)] : [])], slug);
+      const said = resolveDiskMirrors(grantsOf(() => face.folder), [...kinds.map((kind) => wikiSlotUri(slug, kind)), ...(fills && !house ? [wikiBagUri(slug)] : [])], slug);
+      const own = join(projectionRoot, FACES_PROJECTION_DIR, face.folder, "wikis", slug);
+      return house ? said.map((one) => one.bagId === wikiSlotUri(slug, "working") ? { ...one, mirrorRoot: own } : one) : said;
     };
     // THE RENDER WORKSPACE reads the wiki's own recipe placement (the mirror bags it designates), as its mount does; a slug whose
     // named workspace refused or stands unbound takes no fallback folder for derived bytes.

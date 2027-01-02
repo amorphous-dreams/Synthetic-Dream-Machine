@@ -358,7 +358,8 @@ export function standFaceFolders(o: FaceFoldersOptions): FaceFolders {
         const at = leafOf(leaf.dir);
         const apart = ownHere(leaf.slug) ? outsideOf(leaf) : null;
         if (apart !== null) { named.push(apart); console.log(`[workspaces] ${at}: ${apart.outside}`); continue; }
-        const elsewhere = sourcedSlugs.has(leaf.slug) ? "its working layer rests beside its canon source in the checkout"
+        // A house wiki's folder in the face's own root holds that face's layer of it, and pours there; a realm's folder of that word holds nobody's.
+        const elsewhere = leaf.owner === "realm" && sourcedSlugs.has(leaf.slug) ? "its working layer rests beside its canon source in the checkout"
           : isPrivateProjectionSlug(leaf.slug) ? "that slug holds one face's memory, which rests in the face's own root"
           : slugsCovered.has(runsAs(leaf)) ? `its working layer rests at ${leafOf(folders.find((f) => f.slug === runsAs(leaf))!.dir)}, so a second folder would split it`
           : leaf.owner === "realm" && realmPlacement(houseRoot).petNameOf(leaf.slug) !== leaf.pet ? `the realm ${realmPlacement(houseRoot).petNameOf(leaf.slug) ?? "(none)"} holds that slug, not ${leaf.pet}` : null;
