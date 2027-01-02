@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/disk-projector-core"
 role          = "code-meme: names the state the projector's modules share"
 source-file   = "packages/lararium-node/src/disk-projector/core.ts"
-source-sha256 = "sha256:a6698c7073679bd40a741efad767a83858f6ac375d577d281acc45d0f09c1791"
+source-sha256 = "sha256:2cedccffcbd318c810e3001225905ef2ee4a21fb1a0eaaa45b6b83e823d63ae5"
 title         = "lar:///ha.ka.ba/lararium/mesh/disk-projector-core"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-core"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-core"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mKe-7sw511O-n6coePwdgSd59bcKjoJJbwwl5JffVtM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kR-x9Yl38MuWr7KY7M0QSnF98CU31uGXH7wmpBJwsrE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

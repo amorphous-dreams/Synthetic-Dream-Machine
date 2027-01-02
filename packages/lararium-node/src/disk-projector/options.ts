@@ -91,6 +91,8 @@ export interface LarDiskProjectorOptions {
    * one whose records have not reached the view yet. Absent, the word reads every other origin as not arrived.
    */
   readonly layerIndexOf?: (bagId: string) => number;
+  /** Whether this island holds the bag beside its view (`CompositeStore.standBeside`): its own records alone say what its files hold. */
+  readonly beside?: (bagId: string) => boolean;
   /**
    * THE VIEW FOLLOWS HEADS. True where the wiki's view of `uri` has landed a record of `bagId` whose causal
    * heads include every head in `heads` (the island's landed ledger, read against the bag's document). A

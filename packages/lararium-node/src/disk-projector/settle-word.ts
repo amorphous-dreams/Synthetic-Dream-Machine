@@ -9,7 +9,7 @@ import { carrierHash } from "@lararium/mesh/crypto";
 import type { ProjectorCore } from "./core.js";
 import type { SettleInbox, ReconcileWatch } from "./entries.js";
 import { nextWake, wakeWaiters, watchReconcile, releaseWatch, reconcileWatched } from "./watches.js";
-import { carrierNow } from "./reconcile.js";
+import { carrierBeside, carrierNow } from "./reconcile.js";
 import { renderedOutput } from "./write.js";
 
 /**
@@ -113,10 +113,11 @@ export async function settled(core: ProjectorCore, bagId: string, carriers: Read
         for (const [uri, records] of [...waiting]) {
           if (look !== null && !look.has(uri)) continue;
           // A ROOT THE FLOOR ANSWERS reads as its overlay's own where a mirrored bag answers a member its file draws (`carrierNow`).
-          const stands = await carrierNow(core, uri);
+          const standsNow = (): ReturnType<typeof carrierNow> => core.beside?.(bagId) ? carrierBeside(core, bagId, uri) : carrierNow(core, uri);
+          const stands = await standsNow();
           const origin = stands?.owner ?? stands?.origin;
           /** Whether the carrier still belongs to this bag: a render counts for the state it read alone. */
-          const stillHere = async (): Promise<boolean> => { const now = await carrierNow(core, uri); return (now?.owner ?? now?.origin) === bagId; };
+          const stillHere = async (): Promise<boolean> => { const now = await standsNow(); return (now?.owner ?? now?.origin) === bagId; };
           if (!waiting.has(uri)) continue;   // a later word took it while this look read
           if (typeof origin !== "string") continue;
           if (origin !== bagId && ranksAbove(core, origin, bagId)) { waiting.delete(uri); elsewhere.push(uri); continue; }

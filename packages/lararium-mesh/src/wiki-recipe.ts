@@ -685,6 +685,8 @@ export interface HatMount {
 export interface HatLayers extends HatMount {
   readonly canonBag?: string;
   readonly canonUrl?: string;
+  /** This hat's own catalog, which its daemon wiki's island reads to fill a folder for each bag the face made. */
+  readonly catalogUrl?: string;
   /** A wiki of another name than `daemon`: the record and the canon this hat's own catalog names for it, and that catalog. */
   readonly named?: { readonly record: LarTiddlerRecord; readonly wikiUrl: string; readonly catalogUrl: string;
     /** The slug the seated face runs the same working layer under, where a share stands both in it: one island writes the folder, the seat's. */

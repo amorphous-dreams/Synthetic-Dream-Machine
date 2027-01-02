@@ -119,6 +119,7 @@ export async function hatLayersOf(deps: {
   readonly docs: LitFaceDocs;
   readonly diskMirrors?: HatLayers["diskMirrors"];
   readonly hearth: string | null;
+  readonly catalogUrl?: string | null;
 }): Promise<{ personalUrl: string | null; workingUrl: string | null; hat: HatLayers }> {
   const { face } = deps;
   const own = async (bag: string): Promise<string | null> => {
@@ -130,7 +131,7 @@ export async function hatLayersOf(deps: {
   const canonUrl = canonBag !== null ? await own(canonBag) : null;
   return {
     personalUrl: await slot("personal"), workingUrl: await slot("working"),
-    hat: { hearth: deps.hearth, ...(deps.diskMirrors ? { diskMirrors: deps.diskMirrors } : {}), ...(canonBag !== null ? { canonBag } : {}), ...(canonUrl !== null ? { canonUrl } : {}) },
+    hat: { hearth: deps.hearth, ...(deps.diskMirrors ? { diskMirrors: deps.diskMirrors } : {}), ...(canonBag !== null ? { canonBag } : {}), ...(canonUrl !== null ? { canonUrl } : {}), ...(deps.catalogUrl ? { catalogUrl: deps.catalogUrl } : {}) },
   };
 }
 
