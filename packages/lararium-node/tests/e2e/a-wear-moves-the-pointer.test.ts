@@ -1,18 +1,20 @@
 /**
- * a-wear-moves-the-pointer: A PERSON TURNS BETWEEN TWO LIT FACES AND NOTHING CLOSES. A real vessel holds two faces, each seated once.
+ * a-wear-moves-the-pointer: A PERSON TURNS BETWEEN TWO LIT FACES AND NOTHING CLOSES. A real vessel holds two lit
+ * faces and no face sits: the worn one answers whatever names none.
  *
  *   P1  RED: the wear answers while the herm, the daemon island and every wiki that stood stand on, in the same threads
  *   P2  each face reads its own page under one title, and a draft one face began waits with that face
- *   P3  an act only the seated face carries brings the seat to the worn face, and lands there
- *   P4  a worn face that went dark refuses by name: no word of its asks falls to the face at the seat
- *   P6  RED: an edit on disk in the worn face's own daemon folder reaches its page while the face stands beside the seat
- *   P7  RED: a face worn beside the seat writes its other wikis in place, at the door and on disk
- *   P8  RED: a face worn beside the seat founds a wiki of its own, lists it and writes there, and the seat stays
- *   P9  RED: a face worn beside the seat retires its own wiki, and the other face's wiki of the same word stands
- *   P10 an edit in a workspace folder, which the seat's own island writes, lands with the face whose wiki it holds, whoever wears
- *   P11 RED: code one face approved boots in that face's own wiki beside the seat, and in no other face's wiki of the same word
+ *   P3  RED: the people one face follows answer that face alone: neither face hears the other's, by wear or by name
+ *   P4  a worn face that went dark refuses by name: no word of its asks falls to the other lit face
+ *   P6  RED: an edit on disk in the worn face's own daemon folder reaches its page, and no word of it reaches the other face
+ *   P7  RED: a worn face writes its other wikis in place, at the door and on disk
+ *   P8  RED: a worn face founds a wiki of its own, lists it and writes there, and the other face sees none of it
+ *   P9  RED: a worn face retires its own wiki, and the other face's wiki of the same word stands
+ *   P10 an edit in a workspace folder lands with the face whose wiki it holds, whichever face wears while a person makes it
+ *   P11 RED: code one face approved boots in that face's own wiki, and in no other face's wiki of the same word
  *   P0  RED: an unlocked face nobody wears runs no wiki and holds none, and a wear wakes the chosen one's alone
  *   P12 an edit on disk in an unlocked face's folder waits there whole while another face wears, and lands once that face gets worn
+ *   P13 after every walk above, still nobody sits
  *   P5  asks placed while the pointer moves answer for one face whole, and none lands in both
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
@@ -56,7 +58,6 @@ const madeId = (said: string): string => { expect(said, said.slice(0, 600)).toCo
 describe("a wear moves the pointer among lit faces", () => {
   let vessel: NodeVesselResult, requestedBy: string, front: ReturnType<typeof serveUdsFront>;
   let release = (): void => {};
-  let seated = 0;
   let asks = 0;
   const call = (params: Record<string, unknown>, verb = "get"): Promise<string> => new Promise((resolve, reject) => {
     const sock = createConnection(vessel.storeClaim.socketPath);
@@ -84,13 +85,6 @@ describe("a wear moves the pointer among lit faces", () => {
     return holding()[0]!;
   };
   const edits = (file: string, from: string, to: string): void => writeFileSync(file, readFileSync(file, "utf8").replace(from, to));
-  /** Bring the seat to a face by an act only the seat carries, and wait for the other to stand lit beside it. */
-  const seats = async (face: number): Promise<void> => {
-    await wear(face);
-    await place("circle-list", {});
-    expect(vessel.mountOrdinal()).toBe(face);
-    await expect.poll(() => vessel.composedOrdinals(), { timeout: 60_000 }).toEqual([1 - face]);
-  };
   const reads = (title = PAGE): Promise<string> => call({ title });
   const wear = async (face: number): Promise<number> => {
     const startedAt = performance.now();
@@ -118,11 +112,9 @@ describe("a wear moves the pointer among lit faces", () => {
       await holder.unlock([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
       await holder.unlockFaces([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
       requestedBy = `0x${await loadVesselVerifyingKey()}`;
-      setMountedFace(0);
-      vessel = await openNodeVessel({
-        hostId: "lararium-node", wikiId: "lararium", storageDir: STORAGE, genesisDir: GENESIS,
-        seatAsked: () => { seated += 1; void vessel.seatWorn(); },
-      });
+      // The second face wears from the first breath, so nothing has woken the first one's wiki when P0 looks.
+      setMountedFace(1);
+      vessel = await openNodeVessel({ hostId: "lararium-node", wikiId: "lararium", storageDir: STORAGE, genesisDir: GENESIS });
       front = serveUdsFront({ claim: vessel.storeClaim });
       front.attach(makeUdsSeat({
         standing: vessel.daemon.standing, answers: vessel.daemon.answers, placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo,
@@ -130,10 +122,8 @@ describe("a wear moves the pointer among lit faces", () => {
         mountOrdinal: () => vessel.mountOrdinal(), composedOrdinals: () => vessel.composedOrdinals(),
         wornOrdinal: () => vessel.wornOrdinal(), faceKey: (ordinal) => vessel.faceKey(ordinal),
       }));
-      // The second face takes the seat once, so its daemon wiki holds a layer of its own from here on.
       await wear(1);
-      expect(vessel.mountOrdinal(), "a face no wear ever seated takes the seat").toBe(1);
-      await vi.waitFor(() => { expect(vessel.composedOrdinals()).toEqual([0]); }, { timeout: 60_000 });
+      await vi.waitFor(() => { expect(vessel.composedOrdinals()).toContain(0); }, { timeout: 60_000 });
     })).release;
   });
   afterAll(async () => {
@@ -142,32 +132,34 @@ describe("a wear moves the pointer among lit faces", () => {
   });
   beforeEach(async () => { await wear(1); });
 
-  /** The daemon wikis of faces beside the seat that run a thread here. */
-  const besideAwake = (): string[] => [...threads().values()].filter((name) => name.includes("@da"));
+  /** The daemon wikis of lit faces that run a thread here, each named by its face's key. */
+  const hatsAwake = (): string[] => [...threads().values()].filter((name) => name.includes("@da"));
 
   test("P0 RED: an unlocked face nobody wears runs no wiki, and a wear wakes the chosen one's alone", async () => {
-    expect([vessel.wornOrdinal(), vessel.mountOrdinal(), vessel.composedOrdinals()], "CONTROL: face 0 stands unlocked beside the seat").toEqual([1, 1, [0]]);
+    expect(vessel.wornOrdinal()).toBe(1);
+    expect(vessel.composedOrdinals(), "CONTROL: face 0 stands unlocked").toContain(0);
     await reads();
-    expect(besideAwake(), "an unlocked face nobody wears").toEqual([]);
+    const before = hatsAwake();
+    expect(before.length, "none but the worn face's").toBeLessThanOrEqual(1);
     await wear(0);
     await reads();
-    expect(besideAwake(), "CONTROL: the worn face's wiki runs").toHaveLength(1);
+    expect(hatsAwake().filter((name) => !before.includes(name)), "CONTROL: the newly worn face's wiki runs").toHaveLength(1);
   });
 
   test("P1 RED: every island that stood stands on, in its own thread, and the daemon island never restarts", async () => {
-    // A face beside the seat may still be starting its wiki, so each one answers once before the count.
+    // A lit face may still be starting its wiki, so each one answers once before the count.
     for (const face of [0, 1]) { await wear(face); await reads(); }
     const before = threads(), restarts = vessel.daemonIslandState().restarts, handles = Object.keys(vessel.repo.handles);
     const took: number[] = [];
     for (const face of [0, 1, 0, 1]) {
       took.push(await wear(face));
-      expect([vessel.wornOrdinal(), vessel.mountOrdinal()]).toEqual([face, 1]);
+      expect(vessel.wornOrdinal()).toBe(face);
       await reads();
     }
     console.log(`[measured] four wears between two lit faces took ${took.join(", ")} ms`);
     const after = threads();
     const islands = [...before].filter(([, name]) => name === "herm" || name === "daemon" || name.includes("@da"));
-    expect(islands.length, "CONTROL: the herm, the seated daemon and the lit hat each run a named thread").toBeGreaterThanOrEqual(3);
+    expect(islands.length, "CONTROL: the herm, the daemon island and a lit hat each run a named thread").toBeGreaterThanOrEqual(3);
     expect(islands.filter(([id]) => !after.has(id)), "islands that closed").toEqual([]);
     expect(vessel.daemonIslandState().restarts).toBe(restarts);
     expect(handles.filter((id) => !(id in vessel.repo.handles)), "documents that left the Repo").toEqual([]);
@@ -189,7 +181,6 @@ describe("a wear moves the pointer among lit faces", () => {
     expect(await reads(after)).toContain("one renames this");
     const said = { filter: "[prefix[lar:///ha.ka.ba/memory/stream/]]", fields: "title,note", all: true };
     expect(await call(said)).toContain("one said this");
-    expect(vessel.mountOrdinal()).toBe(1);
     await wear(1);
     expect(await reads(after)).not.toContain("one renames this");
     expect(await call(said)).not.toContain("one said this");
@@ -199,27 +190,27 @@ describe("a wear moves the pointer among lit faces", () => {
     await wear(0);
     expect(await reads()).toContain("written by one");
     expect(await reads(DRAFT)).toContain("half a sent");
-    expect(vessel.mountOrdinal(), "not one of these moved the seat").toBe(1);
   });
 
-  test("P3 an act only the seated face carries brings the seat to the worn face, and lands there", async () => {
-    await seats(1);
-    await wear(0);
-    seated = 0;
-    const told = await place("circle-list", {});
-    expect(told, told.slice(0, 600)).toContain('"status":"done"');
-    expect([seated, vessel.mountOrdinal(), vessel.wornOrdinal()]).toEqual([1, 0, 0]);
-    await place("circle-list", {});
-    expect(seated, "the seat stands with the worn face, so nothing brings it again").toBe(1);
-    await expect.poll(() => vessel.composedOrdinals(), { timeout: 60_000 }).toEqual([1]);
-    // The face that left the seat stands lit beside it, so the way back moves the pointer alone.
-    await wear(1);
-    expect(vessel.mountOrdinal()).toBe(0);
-    expect(await reads()).toContain("written by two");
+  test("P3 RED: the people one face follows answer that face alone, by wear and by name", async () => {
+    const follows = [`handle-${"a".repeat(64)}`, `handle-${"b".repeat(64)}`] as const, circle = "following";
+    for (const face of [0, 1]) {
+      await wear(face);
+      const said = await place("circle-add", { nym: follows[face], circle });
+      expect(said, said.slice(0, 600)).toContain('"added":true');
+    }
+    const hears = (told: string, face: number): void => {
+      expect(told, told.slice(0, 600)).toContain('"status":"done"');
+      expect(told, `face ${face} hears its own`).toContain(follows[face]);
+      expect(told, `face ${face} hears none of the other's`).not.toContain(follows[1 - face]);
+    };
+    for (const face of [0, 1]) { await wear(face); hears(await place("circle-list", { circle }), face); }
+    // Face 1 wears: an ask naming face 0 reads face 0's people all the same.
+    hears(await place("circle-list", { circle, face: 0 }), 0);
   });
 
   test("P4 a worn face that went dark refuses by name, and its words reach no other face", async () => {
-    const other = vessel.mountOrdinal() === 0 ? 1 : 0;
+    const other = 0;
     await wear(other);
     await vessel.dropFace(other);
     const refused = await call({ title: "lar:///ha.ka.ba/memory/said-in-the-dark", text: "nobody hears" }, "put");
@@ -229,8 +220,7 @@ describe("a wear moves the pointer among lit faces", () => {
     for (const face of [0, 1]) { await wear(face); expect(await reads("lar:///ha.ka.ba/memory/said-in-the-dark")).not.toContain("nobody hears"); }
   });
 
-  test("P6 RED: an edit on disk in the worn face's own daemon folder reaches its page, and the seat stays", async () => {
-    await seats(1);
+  test("P6 RED: an edit on disk in the worn face's own daemon folder reaches its page, and the other face reads none of it", async () => {
     await wear(0);
     const title = "lar:///ha.ka.ba/memory/edited-on-disk";
     expect(await call({ title, text: "one typed this at the door" }, "put")).toContain('"status":"done"');
@@ -238,7 +228,6 @@ describe("a wear moves the pointer among lit faces", () => {
     expect(file).toContain("/faces/one/");
     edits(file, "one typed this at the door", "one typed this in an editor");
     await expect.poll(() => reads(title), { timeout: 60_000, interval: 500 }).toContain("one typed this in an editor");
-    expect(vessel.mountOrdinal(), "the hat's own island took it").toBe(1);
     // An edit made while the other face wears waits for nobody either, and no word of it reaches that face.
     await wear(1);
     edits(file, "one typed this in an editor", "one typed this unworn");
@@ -270,50 +259,47 @@ describe("a wear moves the pointer among lit faces", () => {
     expect(existsSync(gone), "the file stays away").toBe(false);
   });
 
-  test("P7 RED: a face worn beside the seat writes its other wikis in place, at the door and on disk", async () => {
-    await seats(0);
+  test("P7 RED: a worn face writes its other wikis in place, at the door and on disk", async () => {
+    await wear(0);
     const minted = await place("init-wiki", { slug: "notes" });
     expect(minted, minted.slice(0, 600)).toContain('"status":"done"');
-    const title = "lar://notes/ha.ka.ba/memory/a-note", bare = "lar:///ha.ka.ba/memory/a-note", beside = "lar://notes/ha.ka.ba/memory/beside-the-seat";
+    const title = "lar://notes/ha.ka.ba/memory/a-note", bare = "lar:///ha.ka.ba/memory/a-note", later = "lar://notes/ha.ka.ba/memory/after-a-turn";
     const put = await call({ title, text: "a note begun" }, "put");
     expect(put, put.slice(0, 600)).toContain('"status":"done"');
     const file = await fileOf("a note begun");
     console.log(`[measured] the note rests at ${file.slice(ROOT.length)}`);
     const landed = (words: string): Promise<void> => expect.poll(() => reads(title), { timeout: 60_000, interval: 500 }).toContain(words);
-    // Worn beside the seat, the face writes and reads that wiki in an island of its own.
-    await seats(1);
+    // The other face wears a while; worn again, the first writes and reads that wiki in an island of its own.
+    await wear(1);
     await wear(0);
-    seated = 0;
     const startedAt = performance.now();
-    const wrote = await call({ title: beside, text: "written beside the seat" }, "put");
-    console.log(`[measured] the first act in a named wiki beside the seat took ${Math.round(performance.now() - startedAt)} ms`);
+    const wrote = await call({ title: later, text: "written after a turn" }, "put");
+    console.log(`[measured] the first act in a named wiki after a turn took ${Math.round(performance.now() - startedAt)} ms`);
     expect(wrote, wrote.slice(0, 600)).toContain('"status":"done"');
-    expect(await reads(beside)).toContain("written beside the seat");
+    expect(await reads(later)).toContain("written after a turn");
     expect(await reads(title)).toContain("a note begun");
-    expect(dirname(await fileOf("written beside the seat")), "its words reach the wiki's own folder").toBe(dirname(file));
+    expect(dirname(await fileOf("written after a turn")), "its words reach the wiki's own folder").toBe(dirname(file));
     edits(file, "a note begun", "a note edited in place");
     await landed("a note edited in place");
     // An edit made while the other face wears lands too, and that face reads no word of the wiki.
     await wear(1);
     edits(file, "a note edited in place", "a note edited in the gap");
-    for (const one of [title, bare, beside]) expect(await call({ title: one })).not.toMatch(/a note (begun|edited)|written beside/);
+    for (const one of [title, bare, later]) expect(await call({ title: one })).not.toMatch(/a note (begun|edited)|written after/);
     await wear(0);
     await landed("a note edited in the gap");
-    expect([seated, vessel.mountOrdinal()], "not one of these moved the seat").toEqual([0, 1]);
-    // The seat follows, and reads the very same records.
-    await seats(0);
+    // One more turn away and back, and the very same records read.
+    await wear(1);
+    await wear(0);
     expect(await reads(title)).toContain("a note edited in the gap");
-    expect(await reads(beside)).toContain("written beside the seat");
+    expect(await reads(later)).toContain("written after a turn");
     expect(readFileSync(file, "utf8")).toContain("a note edited in the gap");
   });
 
-  test("P8 RED: a face worn beside the seat founds a wiki and writes there, and the seat stays", async () => {
-    await seats(1);
+  test("P8 RED: a worn face founds a wiki and writes there, and the other face sees none of it", async () => {
     await wear(0);
-    seated = 0;
     const startedAt = performance.now();
     const minted = await place("init-wiki", { slug: "ledger" });
-    console.log(`[measured] a face beside the seat founded a wiki in ${Math.round(performance.now() - startedAt)} ms`);
+    console.log(`[measured] a worn face founded a wiki in ${Math.round(performance.now() - startedAt)} ms`);
     expect(minted, minted.slice(0, 600)).toContain('"status":"done"');
     expect(await place("list-wikis", {})).toContain('"ledger"');
     const title = "lar://ledger/ha.ka.ba/memory/an-entry";
@@ -323,19 +309,17 @@ describe("a wear moves the pointer among lit faces", () => {
     expect(file).toContain("/realms/ledger/wikis/ledger/");
     edits(file, "an entry begun", "an entry edited on disk");
     await expect.poll(() => reads(title), { timeout: 60_000, interval: 500 }).toContain("an entry edited on disk");
-    expect([seated, vessel.mountOrdinal()], "not one of these moved the seat").toEqual([0, 1]);
     // The other face lists no such wiki and reads no word of it.
     await wear(1);
     expect(await place("list-wikis", {})).not.toContain('"ledger"');
     expect(await reads(title)).not.toContain("an entry");
-    // The seat follows, and the wiki stands there whole.
-    await seats(0);
+    // Worn again, its face finds the wiki whole.
+    await wear(0);
     expect(await place("list-wikis", {})).toContain('"ledger"');
     expect(await reads(title)).toContain("an entry edited on disk");
   });
 
-  test("P9 RED: a face worn beside the seat retires its own wiki, a draft in it counts, and the other face's wiki of the same word stands", async () => {
-    await seats(1);
+  test("P9 RED: a worn face retires its own wiki, a draft in it counts, and the other face's wiki of the same word stands", async () => {
     const title = "lar://almanac/ha.ka.ba/memory/a-day";
     const lands = async (answer: Promise<string>): Promise<string> => { const said = await answer; expect(said, said.slice(0, 600)).toContain('"status":"done"'); return said; };
     const twos = madeId(await lands(place("init-wiki", { slug: "almanac" })));
@@ -343,20 +327,17 @@ describe("a wear moves the pointer among lit faces", () => {
     await wear(0);
     const ones = madeId(await lands(place("init-wiki", { slug: "almanac" })));
     await lands(call({ title: "lar://almanac/#Draft%20of%20a-day", text: "half a day", fields: { "draft.of": "a-day", "draft.title": "a-day" } }, "put"));
-    seated = 0;
     // A half-typed page rests in the draft layer: the retire names it, and nothing leaves.
     expect(await lands(place("retire-wiki", { slug: ones, "dry-run": true }))).toMatch(/"total":1/);
     expect(await place("retire-wiki", { slug: ones })).toContain("wiki-not-empty");
     expect(await lands(place("retire-wiki", { slug: ones, force: true, count: 1 }))).toContain('"status":"retired"');
     expect(await place("list-wikis", {})).not.toContain(ones);
-    expect([seated, vessel.mountOrdinal()], "the seat stayed").toEqual([0, 1]);
     await wear(1);
     expect(await place("list-wikis", {})).toContain(twos);
     expect(await reads(title)).toContain("two's day");
   });
 
-  test("P10 an edit in a workspace folder lands with the face whose wiki it holds, whichever face wears and whichever sits", async () => {
-    await seats(1);
+  test("P10 an edit in a workspace folder lands with the face whose wiki it holds, whichever face wears while a person makes it", async () => {
     // A file lay in the bound folder before anybody made its wiki.
     const older = join(ROOT, "workspaces", "workbench", "ha.ka.ba", "memory", "an-older-plank.tid");
     mkdirSync(join(older, ".."), { recursive: true });
@@ -371,27 +352,18 @@ describe("a wear moves the pointer among lit faces", () => {
     expect(put, put.slice(0, 600)).toContain('"status":"done"');
     const file = join(ROOT, "workspaces", "workbench", "ha.ka.ba", "memory", "a-plank.tid");
     await expect.poll(() => { try { return readFileSync(file, "utf8"); } catch { return ""; } }, { timeout: 60_000 }).toContain("a plank rests");
-    // Its face sits, and the other wears: the seat's own watch takes the edit.
+    // The other face wears: the edit reaches no wiki of that face, no hand writes over it, and it lands once its own face wears.
     await wear(0);
-    seated = 0;
+    for (const word of ["first", "second"]) expect(await call({ title: `lar:///ha.ka.ba/memory/plank-${word}`, text: word }, "put")).toContain('"status":"done"');
     edits(file, "a plank rests", "a plank sawn");
-    await new Promise((done) => setTimeout(done, 3_000));
-    await wear(1);
-    expect(await reads(title), "it landed while the other face wore").toContain("a plank sawn");
-    expect([seated, vessel.mountOrdinal()]).toEqual([0, 1]);
-    // The other face sits: the edit reaches no wiki of that face, and lands once its own face wears.
-    await seats(0);
-    edits(file, "a plank sawn", "a plank planed");
+    // A wrong landing would show within this wait; a right one shows nothing here.
     await new Promise((done) => setTimeout(done, 3_000));
     expect(await place("list-wikis", {})).not.toContain(bench);
     expect(await reads(title)).not.toContain("a plank");
+    expect(readFileSync(file, "utf8"), "no hand wrote over it").toContain("a plank sawn");
     await wear(1);
-    await expect.poll(() => reads(title), { timeout: 60_000, interval: 500 }).toContain("a plank planed");
-    expect(readFileSync(file, "utf8")).toContain("a plank planed");
-    // Worn beside the seat, the face edits the folder again.
-    await seats(0);
-    await wear(1);
-    edits(file, "a plank planed", "a plank oiled");
+    await expect.poll(() => reads(title), { timeout: 60_000, interval: 500 }).toContain("a plank sawn");
+    edits(file, "a plank sawn", "a plank oiled");
     await expect.poll(() => reads(title), { timeout: 60_000, interval: 500 }).toContain("a plank oiled");
   });
 
@@ -401,11 +373,11 @@ describe("a wear moves the pointer among lit faces", () => {
     const answers = (): Promise<string> => call({ title: "lar://workshop/", filter: "[arite[]]" });
     let workshop = "";
     for (const face of [1, 0]) {
-      await seats(face);
+      await wear(face);
       workshop = madeId(await place("init-wiki", { slug: "workshop" }));
       const said = await call(module, "put");
       expect(said, said.slice(0, 600)).toContain('"status":"done"');
-      await vessel.restartWiki(workshop);
+      await vessel.restartWiki(workshop, face);
       await expect.poll(answers, { timeout: 60_000, interval: 500 }).toContain("the rite runs");
     }
     // Below the hand's gate: what a person sets aside lands in the first face's own store and on its own board.
@@ -431,5 +403,10 @@ describe("a wear moves the pointer among lit faces", () => {
     const held: string[] = [];
     for (const face of [0, 1]) { await wear(face); for (let n = 0; n < 12; n += 1) if ((await reads(at(n))).includes(`word ${n}`)) held.push(String(n)); }
     expect(held.sort()).toEqual(Array.from({ length: 12 }, (_, n) => String(n)).sort());
+  });
+
+  test("P13 after every walk above, nobody sits", () => {
+    expect(vessel.mountOrdinal()).toBeNull();
+    expect([...vessel.composedOrdinals()].sort()).toEqual([0, 1]);
   });
 });
