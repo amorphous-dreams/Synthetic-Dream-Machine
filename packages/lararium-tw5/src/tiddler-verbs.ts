@@ -1872,7 +1872,7 @@ const leavesPastTheHerm = (rename: boolean): Around => (run, doors) => async (ar
   const miss = answer["miss"] as Miss | undefined;
   if (!rename && answer["decision"] === "absent" && miss?.shipped === undefined && answer["already"] === undefined) {
     const held = await hermPages(doors, title, "+[is[tiddler]]", ctx);
-    return held.pages.length > 0 ? { ...answer, miss: { kind: "nothing-here", ...miss, hermHolds: hermTitle(title) } satisfies Miss } : answer;
+    return held.pages.length > 0 ? { ...answer, miss: { kind: "nothing-here", ...miss, hermHolds: hermTitle(title), forEveryFace: true } satisfies Miss } : answer;
   }
   return named.lacks !== null && ["removed", "renamed"].includes(String(answer["decision"])) ? noted(answer, `${named.lacks}, so pages there that name this title may go uncounted`) : answer;
 };

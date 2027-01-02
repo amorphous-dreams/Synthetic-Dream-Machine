@@ -592,7 +592,7 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
     await lay(herm, LAW, "law", CANON);
     const shipped = String(r.wiki.allShadowTitles()[0]), plugin = String(r.wiki.getShadowSource(shipped));
     for (const way of [{}, { way: "kapae", family: "true" }]) {
-      expect(await r.call("delete", { title: LAW, ...way })).toMatchObject({ decision: "absent", miss: { hermHolds: HERMS, words: expect.stringContaining(HERMS) } });
+      expect(await r.call("delete", { title: LAW, ...way })).toMatchObject({ decision: "absent", miss: { hermHolds: HERMS, words: expect.stringContaining(`${HERMS} (a delete there reaches every face in this house)`) } });
       expect(await r.call("delete", { title: shipped, ...way })).toMatchObject({ decision: "absent", miss: { shipped: plugin, words: expect.stringContaining(plugin) } });
       expect(await r.call("delete", { title: "Nobody holds this", ...way })).not.toMatchObject({ miss: { hermHolds: expect.anything() } });
     }
