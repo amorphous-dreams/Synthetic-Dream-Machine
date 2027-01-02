@@ -129,7 +129,7 @@ export async function runRealmBag(opts: {
   readonly plane: RealmDoorPlanes | null;
   readonly args: Record<string, unknown>;
   /** The registry planes this vessel names a bag's doc on, in reading order. */
-  readonly registryDocs: () => ReadonlyArray<LarDoc | undefined | null>;
+  readonly registryDocs: () => ReadonlyArray<LarDoc | undefined | null> | Promise<ReadonlyArray<LarDoc | undefined | null>>;
   readonly vault: StewardVault;
   /** Asked before a registration of this vessel's own lands: it throws while sharing the book there would take it from somebody (`bookMayMove`). */
   readonly mayMove?: (book: { readonly realm: string; readonly bagUri: string; readonly docUrl: string }) => Promise<void>;
@@ -152,7 +152,7 @@ export async function runRealmBag(opts: {
   if (!bagUri) throw new Error("realm-bag: `bag` required (the bag's lar: URI, e.g. lar:///ha.ka.ba/bags/lararium)");
   const { cosign, join } = realmBagAsk(args);
   if (cosign && join) throw new Error("realm-bag: `join` asks to keep and `cosign` consents — one act per call");
-  const docUrl = opts.registryDocs().map((doc) => tiddlerText(ownEntry(doc?.tiddlers, bagUri))).find((text): text is string => !!text) ?? "";
+  const docUrl = (await opts.registryDocs()).map((doc) => tiddlerText(ownEntry(doc?.tiddlers, bagUri))).find((text): text is string => !!text) ?? "";
   if (!docUrl && !cosign && !join) throw new Error(`realm-bag: "${bagUri}" names no doc on this vessel's registry planes — nothing to register`);
   if (!cosign && !join) await opts.mayMove?.({ realm: target.realmId()!, bagUri, docUrl });
   const aid = target.nexusAid()!;

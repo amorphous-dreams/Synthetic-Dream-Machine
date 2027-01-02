@@ -43,6 +43,8 @@ export interface FaceFoldersOptions {
   readonly houseRoot: string;
   readonly bags: { readonly wiki: string; readonly canon?: string };
   readonly petname: () => Promise<string | undefined>;
+  /** Which face took each folder nobody founded, house-wide: the first one worn that reads it, and no later wear takes it back mid-pour. */
+  readonly claims: Map<string, number>;
   /** The face worn now answers for a folder nobody founded. */
   readonly worn: () => boolean;
   /** The wikis whose canon rests in the checkout. */
@@ -127,7 +129,11 @@ export function standFaceFolders(o: FaceFoldersOptions): FaceFolders {
   const leafOf = (dir: string): string => relative(houseRoot, dir).split(sep).join("/");
   /** Whether this face's own island writes the folder of the wiki it runs under `slug`. */
   const writesAt = (slug: string): boolean => fillsFolder(houseRoot, slug, { folder: poolFolder })
-    || (!isPlaceWiki(slug) && !isPrivateProjectionSlug(slug) && wikiOwnerOf(houseRoot, slug) === undefined && o.worn());
+    || (!isPlaceWiki(slug) && !isPrivateProjectionSlug(slug) && wikiOwnerOf(houseRoot, slug) === undefined && claims(slug));
+  const claims = (slug: string): boolean => {
+    if (!o.claims.has(slug) && o.worn()) o.claims.set(slug, o.ordinal);
+    return o.claims.get(slug) === o.ordinal;
+  };
   const island = (slug: string) => islandDoor((verb, args) => o.place(slug, verb, args));
   let unfounded = false;
   const own = island(DAEMON_SHELF_SLUG), watches = new Set<FacePoolWatch>();
@@ -168,7 +174,7 @@ export function standFaceFolders(o: FaceFoldersOptions): FaceFolders {
       console.log(`[realms] ${leaf.slug}: placed in the realm ${leaf.pet}, whose folder holds it`);
     } catch (e) { named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: `its realm took no placement (${e instanceof Error ? e.message : String(e)})` }); }
   };
-  for (const leaf of [...leaves, ...bagOnly]) placeLeaf(leaf);
+  for (const leaf of [...leaves, ...bagOnly]) { placeLeaf(leaf); writesAt(leaf.slug); }
   const pouring: Array<{ readonly leaf: string; readonly slug?: string; readonly watch: FacePoolWatch }> = [{ leaf: `${leafOf(pool)}/`, watch }];
   const wikiStands = (slug: string): void => {
     for (const word of new Set([folderWordOf(houseRoot, slug), slug])) watch.wikiStands(word);

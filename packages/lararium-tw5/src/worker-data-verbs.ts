@@ -31,6 +31,7 @@ import { plainEntries, plainField, storedDeleted } from "@lararium/mesh/stored-v
 import { houseCanonBagsSeated } from "@lararium/mesh/kahu-canon-reach";
 import { houseCanonUrl, resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import { HOME_WIKI_TITLE, readHomeWikiSlug } from "./home-wiki.js";
+import type { LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import type { VerbReactor, VerbContext } from "./verb-dispatcher.js";
 import { findOrThrow, makeCatalogAccessor, type CatalogAccessor } from "./catalog-accessor.js";
 import type { IngestAlert } from "./action-handler.js";
@@ -56,6 +57,9 @@ export interface RegistryReach {
   systemCanonUrl?: (bag: string) => Promise<string | null>;
   /** Wikis of the asker's own that no registry plane lists (its daemon wiki): their layers get read too. */
   ownWikis?: readonly string[];
+  /** Bags only the asker holds, which no registry plane lists, and the store of each. */
+  ownBags?: readonly string[];
+  ownStore?: (bag: string) => Promise<LarTiddlerStore | null>;
 }
 
 /** Titles in a registry doc that point at a resolvable doc (an `automerge:` URL) —
@@ -98,6 +102,7 @@ export function makeWhereReactor(composite: CompositeStore, reachOf?: RegistryRe
       }
     };
     for (const slug of reach?.ownWikis ?? []) await heldInSlots(slug);
+    for (const bag of reach?.ownBags ?? []) if (await (await reach?.ownStore?.(bag))?.get(tiddler)) holding.add(bag);
     // Extend by ACCESS across both registry planes — reach each registered doc.
     const planes = [reach?.catalogUrl, reach?.floorUrl].filter((u): u is string => !!u);
     for (const planeUrl of planes) {

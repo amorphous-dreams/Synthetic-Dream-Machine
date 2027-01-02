@@ -193,6 +193,8 @@ export interface PackedConsult {
 /** Options past the tiddler door's own: where the baked pack's consult entries come from (a test seats its own). */
 export interface OracleConsultOptions {
   readonly packed?: () => Promise<PackedConsult | null>;
+  /** The record doors a cast reads and lands by, where the wiki of the face that asks runs in an island of its own; absent, this engine's own. */
+  readonly doors?: { readonly get: VerbReactor; readonly put: VerbReactor };
 }
 
 /** A door read that a wiki out of reach answers as nothing: the next source of canon then answers. */
@@ -286,8 +288,8 @@ export function makeDieDraw(opts: TiddlerVerbOptions, consult: OracleConsultOpti
 }
 
 export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleConsultOptions = {}): VerbReactor {
-  const put = makeTiddlerPutReactor(opts);
-  const get = makeTiddlerGetReactor(opts);
+  const put = consult.doors?.put ?? makeTiddlerPutReactor(opts);
+  const get = consult.doors?.get ?? makeTiddlerGetReactor(opts);
   const library = shelfReader(opts, get);
   // The record's shape rests in canon: the caster's own wiki answers first, then the herm.
   const canon = canonFromTheHerm(library);

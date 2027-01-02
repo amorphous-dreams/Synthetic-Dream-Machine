@@ -12,7 +12,7 @@ test("an edit in a named wiki's folder reaches that wiki's island as a bare INGE
   const asked: [string, string][] = [];
   const watch = standFaceFolders({
     ordinal: 1, folder: "lantern", relation: null, did: "0xaa", houseRoot, bags: { wiki: "lar:///ha.ka.ba/wikis/daemon/working" }, petname: async () => "lantern",
-    worn: () => false, sourced: new Set(), ask: async () => ({ wikis: [{ slug: "garden" }] }), workspaces: () => [], realmAt: () => null, laid: new Set(), unmade: new Set(),
+    worn: () => false, claims: new Map(), sourced: new Set(), ask: async () => ({ wikis: [{ slug: "garden" }] }), workspaces: () => [], realmAt: () => null, laid: new Set(), unmade: new Set(),
     place: async (slug, verb) => { asked.push([slug, verb]); return {}; },
     sharesMoved: async () => {}, bornClean: async () => {}, settled: () => [], floor: Promise.resolve(),
   });

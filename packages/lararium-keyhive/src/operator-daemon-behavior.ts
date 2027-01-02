@@ -39,6 +39,7 @@ import {
 } from "@lararium/tw5";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { offerBoardOver, standHouseReads, standJournalRead } from "./house-reads.js";
+import type { LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { faceAsks } from "./face-ask.js";
 import { faceOffer } from "./face-offer.js";
@@ -378,6 +379,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   /** Each lit face's own door for what it vowed (`face-votums`): it pays through this island's table. */
   const vota = faceVotums<IslandContext>({
     auth: daemonAuth, siblings: () => litSiblings, callingFace: (at) => callingFace(at), signsAs: (...asked) => signsAs(...asked), doorOf: (key) => doorOf(key), dyadReading, handOf,
+    // A DEVICE JOINS THE FACE IT NAMES: each lit face's door seats it in that face's own circle, whoever stands worn.
+    effectsOf: (ctx, face) => {
+      const join = faceJoinEffect({ repo: ctx.repo, auth: face, doorOf: (key) => doorOf(key), hand: () => handOf(face.atom.key), lease: () => readLeaseEpoch(ctx.vesselState), dyadReading,
+        plane: async () => face.facePlanes ? await findOrThrow(ctx.repo, face.facePlanes.persona, "the joined face's persona plane") : null });
+      return new Map([["face-join", (args: unknown, at: { readonly intentId: string; readonly pinnedAtom: string }) => join((args ?? {}) as Record<string, unknown>, at)]]);
+    },
     petOf: (face) => Object.keys(faceRealms?.({ caller: face, others: [] }).own ?? {})[0] ?? null,
     stands: (key) => litLives.has(key),
     runs: (verb) => intentRegistry?.get(verb) !== undefined && intentVerifier !== null,
@@ -547,6 +554,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       if (cause instanceof VerbRefusal) throw cause;
       throw unreached(cause instanceof Error ? cause.message : String(cause));
     }
+  };
+  /** A bag one lit face alone holds (the canon of its daemon wiki), which no registry names; null for a wiki's layers and for anybody else's. */
+  const ownStoreOf = (ctx: IslandContext, face: number) => async (bag: string): Promise<LarTiddlerStore | null> => {
+    if (/\/wikis\//.test(bag)) return null;
+    const own = await litFaceTargetOf(ctx)(face, bag);
+    return own !== null && own.owner === face ? own.store : null;
   };
   const litFaceTargetOf = (ctx: IslandContext) => {
     return makeLitFaceTarget({
@@ -770,7 +783,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         return {
           repo: ctx.repo, catalogUrl: ctx.catalogUrl, faceCatalogUrl: own === null ? ctx.faceCatalogUrl ?? null : own.at.catalogUrl, floorUrl: ctx.floorUrl,
           slotDocUrl: async (slug, kind, opts) => (await slots().slotDoc(slug, kind, opts))?.url ?? null,
-          systemCanonUrl: realmCanonUrlOf(ctx), ...(own === null ? {} : { ownWikis: [DAEMON_WIKI_SLUG] }),
+          systemCanonUrl: realmCanonUrlOf(ctx),
+          ...(own === null ? {} : { ownWikis: [DAEMON_WIKI_SLUG], ownStore: ownStoreOf(ctx, face!.handleIndex!), ownBags: face!.faceRelation ? [daemonFaceCanonBag(face!.faceRelation)] : [] }),
         };
       }, async (args, vctx) => {
         const title = args["tiddler"];
@@ -823,11 +837,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           slotDocUrl: async (slug: string, kind: Parameters<ReturnType<typeof slotDocsOf>["slotDoc"]>[1], opts?: Parameters<ReturnType<typeof slotDocsOf>["slotDoc"]>[2]) =>
             (await ownSlotsOf(ctx, key).slotDoc(slug, kind, begins && slug === DAEMON_WIKI_SLUG ? { mint: true } : opts))?.url ?? null,
           ...canonHomeAt(ctx, key, () => face.faceAddressSecret),
-          ownStore: async (bag: string) => {
-            if (/\/wikis\//.test(bag)) return null;
-            const own = await litFaceTargetOf(ctx)(face.handleIndex!, bag);
-            return own !== null && own.owner === face.handleIndex ? own.store : null;
-          },
+          ownStore: ownStoreOf(ctx, face.handleIndex),
         };
       };
       const contentOfFace = (face: NonNullable<IslandMsg_Manifest["daemonAuth"]> | JoinedFaceAuth, begins = false) => ({
@@ -1024,9 +1034,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         return slug === null ? null : packOf(hat === null ? slug : hatWikiId(hat, slug), async (_at, as) =>
           await cross!({ verb: "wiki-carriers", args: { recipe: slug, ...(as === undefined ? {} : { as }) }, slug, ...(hat === null ? {} : { hat }) }, vctx) as { pack?: CallPack });
       };
-      const engineOpts = { ...doorOpts, wikis: { ...namedWikiEnginesOf(ctx, memeOpts), carriers, get: (args: Record<string, unknown>, vctx: VerbContext) => homeGet(args, vctx) } };
+      const engineOpts = { ...doorOpts, wikis: { ...namedWikiEnginesOf(ctx, memeOpts), carriers, get: (args: Record<string, unknown>, vctx: VerbContext) => engineGet(args, vctx) } };
       const { libraryWritable: _shut, ...storeOpts } = { ...doorOpts, bagsAlone: true as const };
-      const homeGet = homed("tiddler-get", makeTiddlerGetReactor(engineOpts), makeTiddlerGetReactor(storeOpts));
       const enginePorts: FaceEnginePorts = {
         ...lanePorts,
         mounts: (face, bag) => {
@@ -1048,7 +1057,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         visited(verb, faceEngineReactor(verb, homed(verb, make(engineOpts), make(storeOpts)), (view) => make({ ...visitOpts(view), directory }), enginePorts,
           (faceLane) => make({ ...memeOpts, ...casOpts, faceLane })), make, (args, vctx, named) => foldedDoorArgs(engineOpts, named, args, vctx));
       // A projection's meme names its wiki in its own address, folded as every record door folds a title; a bag beside it picks one layer there.
-      const canonGet = canonFromTheHerm(engineVerb("tiddler-get", makeTiddlerGetReactor));
+      const engineGet = engineVerb("tiddler-get", makeTiddlerGetReactor), canonGet = canonFromTheHerm(engineGet);
       const projects = drawnInTheHerm(visited("meme-project", makeMemeProjectReactor(memeOpts), makeMemeProjectReactor), canonGet, "uri");
       registry.register("meme-project", async (args, vctx) => {
         const { uri, bag, ...rest } = args;
@@ -1067,11 +1076,16 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // action tiddler live in the wiki's own engine under the caller's face; its answer carries the receipts of the records it moved (receipts where an act or a votum moves a record; the CRDT remembers every hand).
       registry.register("carrier-act", engineVerb("carrier-act", makeCarrierActReactor), { summary: "Run a carrier's own act (the `acts/<title>` action tiddler its skin line names) live in the wiki's own engine under the caller's face: the bound params ride as variables, its answer carries the receipt of each record it moved (receipts where an act or a votum moves a record; the CRDT remembers every hand), a writing message (`tm-rename-tiddler`, `tm-relink-tiddler`) runs through the rename door, and `dry` previews the writes over a capture view, landing nothing.", surfaces: [] });
       registry.register("ewer-pour", engineVerb("ewer-pour", makeEwerPourReactor), { summary: "Hear one stream in the wiki's own engine (lar:///ha.ka.ba/course/the-ewer-pours-in-wikitext): the ewer's act (`$:/lares/ewer/pour`) compares the pins to their marks at `$:/state/lares/ewer/<key>`, moves them and answers `heard` (what moved, or null) and `pending`; `count: true` counts and moves nothing.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
-      registry.register("tiddler-put", carriesCrossings(engineOpts, engineVerb("tiddler-put", makeTiddlerPutReactor)), { summary: "Patch one tiddler: set fields, unset fields, add and remove tags, and move the text only where named (`text` whole); `base` = the hash last read (stale answers `conflict`), `create` lands only where no tiddler stands. `recipe` lands in that wiki's working layer through its engine; `bag` lands in that one bag through its store. A meme family's text (a root's carrier, a slot `<root>#/<slot>`, a `cut` of named slots) lands through the three-way gate and reseals: a slot the text omits stays (`kept`), and a partial base guards a slot within the span it read.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
+      const doorPut = carriesCrossings(engineOpts, engineVerb("tiddler-put", makeTiddlerPutReactor));
+      registry.register("tiddler-put", doorPut, { summary: "Patch one tiddler: set fields, unset fields, add and remove tags, and move the text only where named (`text` whole); `base` = the hash last read (stale answers `conflict`), `create` lands only where no tiddler stands. `recipe` lands in that wiki's working layer through its engine; `bag` lands in that one bag through its store. A meme family's text (a root's carrier, a slot `<root>#/<slot>`, a `cut` of named slots) lands through the three-way gate and reseals: a slot the text omits stays (`kept`), and a partial base guards a slot within the span it read.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       registry.register("tiddler-delete", engineVerb("tiddler-delete", makeTiddlerDeleteReactor), { summary: "Remove one tiddler by the family law: with no `mode` a delete deletes plainly (each record leaves its own layer, no tombstone; `mode: plain` in the answer) and retracts a kāpae that hides nothing; a meme root or slot answers its `consequence` and `decision: refused` (`tiddler-delete-in-a-family`) unless `family: true` names the family act, which lands every member as one change; where a lower layer holds the title too, no mode refuses `delete-mode-needed` and the caller names one: `kapae` tombstones in a writable layer and shadows the records beneath, `reveal` retracts the topmost record so the one beneath surfaces; each act names `holds` and `shadowed` or `reveals`; `base` = the hash last read. A slot (`<root>#/<slot>`) leaves by the explicit cut of its parent's text (`mode: cut`), and the answer names what the cut tombstoned; `bag` removes a record, or with `family: true` a family, from that one bag through its store.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
-      // A DRAFT LIFTS IN THE DAEMON WIKI OF THE FACE THAT ASKS, and its caller names no wiki.
+      // A DRAFT LIFTS IN THE WIKI ITS ADDRESS NAMES, the asking face's own; a blank names its daemon wiki.
       const drafts = engineVerb("draft", (opts) => makeDraftReactor(opts as Parameters<typeof makeDraftReactor>[0]));
-      registry.register("draft", (args, vctx) => drafts({ ...args, recipe: "default" }, vctx));
+      registry.register("draft", async (args, vctx) => {
+        if (typeof args["tiddler"] !== "string") return drafts(args, vctx);
+        const { title, ...folded } = await foldedDoorArgs(engineOpts, "draft", { title: args["tiddler"] }, vctx);
+        return drafts({ recipe: "default", ...args, ...folded, tiddler: title }, vctx);
+      });
       registry.register("tiddler-rename", engineVerb("tiddler-rename", makeTiddlerRenameReactor), { summary: "Rename one tiddler (or a meme root, its slots following) over TiddlyWiki's own relink: every reference the engine's relinkers rewrite (core: tags and list fields; text links only where a relink plugin mounts) follows to `to`, and the old title stays as a forwarder (a pointer tiddler whose `forward-to` names the new title and whose text transcludes it). The move lands in the working layer alone: a record resting elsewhere refuses `rename-source-layer`, referrers outside it refuse `rename-referrers-unreachable` (a count, never titles), a standing target refuses `rename-target-stands`, a slot refuses `slot-without-root`, a `lar:` title another layer holds takes a hand alone, a `$:/` title on either side refuses `rename-system-title`; an answer names only records the face reads and counts the rest (`withheld`); `base` = the hash last read.", surfaces: [VERB_SURFACE.cli] });
       registry.register("course-leave", engineVerb("course-leave", makeCourseLeaveReactor), { summary: "Cut one course item out of state/course by the bold title its words lead with (`title`), in one change under the course's base guard; a founding om calls it once the shrine its `intent=` seeds stands, so the item leaves the course as it becomes a spirit's work (rulings/om-founds-with-intent). A title no item carries answers `absent` and moves nothing; `dry` previews the item.", surfaces: [] });
       registry.register("wiki-status", statusByAddress(engineOpts, engineVerb("wiki-status", makeWikiStatusReactor)), { summary: "Name each layer the wiki composes (the daemon wiki, or any wiki this face reaches) and whether the session's face reads and writes it; `working` names the layer a write lands in.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
@@ -1085,7 +1099,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         summary: "Read the Discordian date through the house's own calendar for an intent votum: `format` (ddate(1) codes, its `%.` draw barred from a votum) and a date (`day`, `month`, `year`), or `today` ({year, month, day}); reads no clock and writes nothing. The CLI's own `lares ddate` rides the vessel's table.",
         surfaces: [],
       });
-      registry.register("oracle-cast", engineVerb("oracle-cast", makeOracleCastReactor), { summary: "Consult an oracle from its library shelf at a named fork (`lar:///library.oracle.speaks`): `by` names the shelf (`library/oracles/<kind>/`, default `e-jing`) whose index declares its method (e-jing and doa: the I Ching by three coins a line), and an unknown kind or an unrun method refuses by name (`oracle-shelf-unknown`, `oracle-method-unrun`); the cast lands once as an OODA-HA meme under `lar:///ha.ka.ba/lares/oracle/casts/` whose slots read from the carrier the caller's stack seats (its #/record, which calls api/pono/oracle-record#/record): `ground` (context pointers) and `uncertain` (the gathered uncertainty) fill #/ground and #/question, the throw fills #/figure, and every reading with its credit fills #/readings. `at` (the time; the verb reads no clock) required; `asking` names the query, and the same asking answers the standing cast (`replayed`) with the uncertainty it kept. `coins`, `fresh`, `seed` and a seat's own `nonce` ride a person's hand: a seat that sends one reads `asks`. The loop reads from the stack, the baked pack the floor; where neither answers loop entries the cast refuses `oracle-record-unread`. Answers {has, band, intent, replayed, decision, created, title, carrier, cast, text, readings, asOf, uncertain, ground, slots, next, note}. A blind throw to collide uncertainty with: the throw stands, the reading stays open.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
+      const casts = makeOracleCastReactor(engineOpts, { doors: { get: canonGet, put: doorPut } });
+      registry.register("oracle-cast", (args, vctx) => casts(args["bag"] === undefined ? { recipe: "default", ...args } : args, vctx), { summary: "Consult an oracle from its library shelf at a named fork (`lar:///library.oracle.speaks`): `by` names the shelf (`library/oracles/<kind>/`, default `e-jing`) whose index declares its method (e-jing and doa: the I Ching by three coins a line), and an unknown kind or an unrun method refuses by name (`oracle-shelf-unknown`, `oracle-method-unrun`); the cast lands once as an OODA-HA meme under `lar:///ha.ka.ba/lares/oracle/casts/` whose slots read from the carrier the caller's stack seats (its #/record, which calls api/pono/oracle-record#/record): `ground` (context pointers) and `uncertain` (the gathered uncertainty) fill #/ground and #/question, the throw fills #/figure, and every reading with its credit fills #/readings. `at` (the time; the verb reads no clock) required; `asking` names the query, and the same asking answers the standing cast (`replayed`) with the uncertainty it kept. `coins`, `fresh`, `seed` and a seat's own `nonce` ride a person's hand: a seat that sends one reads `asks`. The loop reads from the stack, the baked pack the floor; where neither answers loop entries the cast refuses `oracle-record-unread`. Answers {has, band, intent, replayed, decision, created, title, carrier, cast, text, readings, asOf, uncertain, ground, slots, next, note}. A blind throw to collide uncertainty with: the throw stands, the reading stays open.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       // THE MSG DOOR (`lar:///engine.msg.lands`, comms-ux-enacts landings 14 and 15): one entry lands in its stream through the put
       // law, in the engine of the face whose session placed it; `mu=?0` reads the stream's inbox, `mu=00` withdraws an unanswered entry.
       registry.register("msg", engineVerb("msg", makeMsgReactor), { summary: "Land one msg (`stream` names who writes: a Spirit by its pet, or daemon for the person who speaks). `to` names the reader (a pet, a stream by <pet>/<ha.ka.ba>, a place by its lar: address, or a repository's branch) and the msg lands whole on that reader's trail; with no `to` it rests on the writer's own stream. `caused-by` alone threads it, naming what it answers or braids. `about`, `note` (the whole words) and the writer's set panel (`mode`, `mood`, `mu` from `carry`, `stance`, `aperture`, `ooda-ha`, `drift-ward`) ride with it. `read: \"inbox\"` answers the letters on the caller's trail that nothing of theirs answers; `retract: true` withdraws the caller's own entry by `title` while no record names it in `caused-by`. Every write rides `tiddler-put`; `dry` walks the landing and lands nothing. Reached through `call` (`lares msg`, the seat's `msg`).", surfaces: [] });
@@ -1146,7 +1161,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           });
         }));
         if (daemonAuth.personaGroupId) {
-          faceJoin = faceJoinEffect({ repo: ctx.repo, auth: daemonAuth, catalog: facePlane, doorOf, hand: wornHand, lease: () => readLeaseEpoch(ctx.vesselState), dyadReading });
+          faceJoin = faceJoinEffect({ repo: ctx.repo, auth: daemonAuth, plane: async () => await (facePlane?.homeOf ?? facePlane?.find)?.(personaBagIdFor(daemonAuth.personaGroupId!)) ?? null, doorOf, hand: wornHand, lease: () => readLeaseEpoch(ctx.vesselState), dyadReading });
         }
       }
 

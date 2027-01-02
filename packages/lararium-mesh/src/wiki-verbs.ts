@@ -28,6 +28,8 @@ export interface WikiVerbPorts {
   readonly open?: (slug: string) => Promise<{ readonly ok: boolean; readonly cause?: string; readonly detail?: string }>;
   /** Reads the hold budget's own source afresh, ahead of a hold. */
   readonly budget?: () => Promise<{ readonly source: string; readonly note: string | null }>;
+  /** The id a wiki runs under for this asker, and its slug off a running id (null for a wiki another face runs); absent, the slug serves as both. */
+  readonly runs?: { readonly at: (slug: string) => string; readonly slug: (wikiId: string) => string | null };
   /** Hears that a hold moved. */
   readonly changed?: () => void;
 }
@@ -36,7 +38,9 @@ export interface WikiVerbPorts {
 const heldId = (word: string, wikis: readonly WikiListed[]): string => { try { return wikiInSetting(word, wikis); } catch { return word; } };
 
 export function wikiVerbs(ports: WikiVerbPorts) {
-  const heldBy = (holder: string | null): string[] => holder === null ? [] : [...ports.activation().held(holder)];
+  const at = (slug: string): string => ports.runs?.at(slug) ?? slug;
+  const slugsOf = (ids: readonly string[]): string[] => ids.flatMap((id) => (ports.runs ? ports.runs.slug(id) ?? [] : id));
+  const heldBy = (holder: string | null): string[] => holder === null ? [] : slugsOf([...ports.activation().held(holder)]);
   const slugOf = (args: Record<string, unknown>, verb: string): string => {
     const slug = routingString(args, "slug", verb);
     if (!slug) throw new Error(`${verb}: \`slug\` required`);
@@ -59,15 +63,15 @@ export function wikiVerbs(ports: WikiVerbPorts) {
   return {
     switch: async (args: Record<string, unknown>) => {
       const slug = slugOf(args, "wiki-switch");
-      if (args["remount"] === true) ports.pool().forgetMountFailures(slug);
-      const opened = await (ports.open ? ports.open(slug) : ports.activation().ensureActive(slug, { now: true }));
+      if (args["remount"] === true) ports.pool().forgetMountFailures(at(slug));
+      const opened = await (ports.open ? ports.open(slug) : ports.activation().ensureActive(at(slug), { now: true }));
       return { verb: "wiki-switch", slug, active: opened.ok, ...(!opened.ok ? { cause: opened.cause, detail: opened.detail } : {}), held: heldBy(ports.holder()) };
     },
     hold: async (args: Record<string, unknown>) => {
       const slug = slugOf(args, "wiki-hold");
       const holder = holderFor("wiki-hold");
       await ports.budget?.();   // the budget's own word first, so a budget it moved grants this hold
-      const held = await ports.activation().hold(slug, holder);
+      const held = await ports.activation().hold(at(slug), holder);
       if (held.ok) await keep((slugs) => holdListWith(slugs, slug));
       ports.changed?.();
       return { verb: "wiki-hold", slug, held: held.ok, ...(held.ok ? {} : { cause: held.cause, detail: held.detail }), holds: heldBy(holder), budget: ports.activation().grant.holdBudget };
@@ -75,7 +79,7 @@ export function wikiVerbs(ports: WikiVerbPorts) {
     release: async (args: Record<string, unknown>) => {
       const slug = slugOf(args, "wiki-release");
       const holder = holderFor("wiki-release");
-      ports.activation().release(slug, holder);
+      ports.activation().release(at(slug), holder);
       const wikis = ports.records() === null ? [] : await ports.wikis();
       await keep((said) => said.filter((word) => heldId(word, wikis) !== slug));
       ports.changed?.();
@@ -85,7 +89,7 @@ export function wikiVerbs(ports: WikiVerbPorts) {
       const budget = await ports.budget?.();
       const active = ports.pool().inspect().filter((s) => s.temperature === "wela").map((s) => s.wikiId);
       return {
-        verb: "wiki-active", active, held: heldBy(ports.holder()),
+        verb: "wiki-active", active: slugsOf(active), held: heldBy(ports.holder()),
         activationCap: ports.activation().grant.activationCap, holdBudget: ports.activation().grant.holdBudget,
         ...(budget ? { holdBudgetSource: budget.source, ...(budget.note !== null ? { holdBudgetNote: budget.note } : {}) } : {}),
       };
@@ -99,7 +103,7 @@ export function wikiVerbs(ports: WikiVerbPorts) {
         await ports.budget?.();   // the budget stands before the hold list seats against it
         const said = readHoldList(await records.read(HOLD_LIST_TITLE)), wikis = said.length > 0 ? await ports.wikis() : [];
         for (const slug of new Set(said.map((word) => heldId(word, wikis)))) {
-          const held = await ports.activation().hold(slug, holder);
+          const held = await ports.activation().hold(at(slug), holder);
           if (!held.ok) console.warn(`[hold-list] the face's hold of ${slug} refused: ${held.cause}: ${held.detail}`);
         }
         ports.changed?.();

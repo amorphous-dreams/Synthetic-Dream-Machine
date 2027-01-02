@@ -122,6 +122,8 @@ export function faceLaneReactor(
     await lightsEnd(ctx, ports);
     const sibling = presenterFace(verb, ctx, ports);
     if (sibling === "mounted") return withFace(await mounted(args, ctx), ports.mountedOrdinal());
+    // A PLACE'S WIKI READS ALIKE FOR EVERY FACE.
+    if (CROSS_FACE_READ_VERBS.has(verb) && typeof args["recipe"] === "string" && isPlaceWiki(args["recipe"]) && args["realm"] === undefined) return withFace(await mounted(args, ctx), sibling.handleIndex);
     const holds = (why: string): VerbRefusal =>
       new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${verb} — face ${faceWho(sibling.handleIndex)} reaches its own lane alone (its daemon canon, \`--bag lar:///ha.ka.ba/bags/daemon-<its relation>\`, or a daemon slot its own wear named); ${why}, and nothing moved.`);
     const bag = typeof args["bag"] === "string" ? args["bag"] : null;

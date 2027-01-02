@@ -68,7 +68,7 @@ const GRANTED: ReadonlyMap<string, (opts: TiddlerVerbOptions) => VerbReactor> = 
   "oracle-cast": makeOracleCastReactor,
   "msg": makeMsgReactor,
   "course-leave": inDaemonWiki("course-leave", makeCourseLeaveReactor),
-  "draft": inDaemonWiki("draft", (opts) => makeDraftReactor(opts as Parameters<typeof makeDraftReactor>[0])),
+  "draft": (opts) => makeDraftReactor(opts as Parameters<typeof makeDraftReactor>[0]),
   "meme-list": inDaemonWiki("meme-list", (opts) => makeMemeListReactor(opts as MemeVerbOptions)),
   "meme-project": inDaemonWiki("meme-project", (opts) => makeMemeProjectReactor(opts as MemeVerbOptions)),
 }));

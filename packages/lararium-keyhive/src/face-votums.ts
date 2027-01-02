@@ -61,6 +61,8 @@ export interface FaceVotumPorts<C> {
   readonly doorOf: FaceBindings["doorOf"];
   readonly dyadReading: DyadReader | undefined;
   readonly handOf: (key: string) => IntentSigner;
+  /** The effects a lit face's own door pays beside its verbs: a device that asks to join it. */
+  readonly effectsOf?: (ctx: C, face: JoinedFaceAuth) => Effects;
   /** The pet name this house keeps for a face. */
   readonly petOf: (face: FaceOrdinal) => string | null;
   /** Whether the face of that bare key stands lit here. */
@@ -341,7 +343,7 @@ export function faceVotums<C extends { readonly repo: Repo }>(ports: FaceVotumPo
       const ledger = await materializeSharedLarDoc(ctx.repo, edgeLedgerDocUrl(atom.key), "ledger:edge");
       const door = await faceIntentDoorOver(ctx, { group, atom: { key: atom.key, sign: atom.sign }, ownKey: atom.key, plane, personaPlane, kelBoard,
         kelPrefix: face.personaKel.prefix, anchor: face.faceAnchor, fleetRoot: face.deviceEdge.personaRootDid, ledger,
-        acting: typeof face.handleIndex === "number" ? face.handleIndex : null, hold: (pending) => ports.hold(key, pending) });
+        acting: typeof face.handleIndex === "number" ? face.handleIndex : null, ...(ports.effectsOf ? { effects: ports.effectsOf(ctx, face) } : {}), hold: (pending) => ports.hold(key, pending) });
       if (!siblings().has(key)) return refuse("it closed while its door stood");
       // Its plane and atom seat its vows (a write the worn face makes into its lane rides here), until its drop.
       vowSeats.set(group, { group, plane, atom: { key: atom.key, sign: atom.sign } });

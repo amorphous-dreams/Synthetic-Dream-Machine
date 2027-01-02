@@ -83,6 +83,7 @@ test("a cast asks the library by its word, and reads the shelf of the wiki that 
   const shelf = oracleShelfTitle("probe").replace("lar:///", "lar://library/");
   expect(await two.call({ title: shelf, text: "", fields: { method: "die", sides: "6" }, create: true }, "put")).toContain('"status":"done"');
   const cast = { [ORACLE_SPREAD_PARAM]: "oracle/probe/d6", at: "2026-12-31T00:00:00.000Z", nonce: "one" };
-  expect(await two.place("oracle-cast", cast), "the terminal's own line").toContain('"decision":"put"');
+  const said = await two.place("oracle-cast", cast);
+  expect(said, `the terminal's own line: ${said}`).toContain('"decision":"put"');
   expect(await two.call({ ...cast, nonce: "two" }, "lar:///library.oracle.speaks"), "the one call door").not.toContain("oracle-shelf");
 });

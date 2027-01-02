@@ -54,4 +54,9 @@ test.each([0, 1])("h%i loads, copies and moves inside a wiki of its own, whoever
   expect(canon, `the canon its daemon wiki stacks, in ${stack.slice(0, 600)}`).toBeDefined();
   expect(await two.place("MOVE", { face, title: daemonPage, "from-bag": wikiSlotUri("daemon", "working"), "to-bag": canon, "change-id": `down-${face}` }), "MOVE to daemon canon").toContain('"status":"done"');
   expect(await two.call({ title: daemonPage }, "get", face)).toContain(`carrier for h${face}`);
+  // Up again, out of each bag: her daemon wiki's canon and her kitchen's.
+  expect(await two.place("where", { face, tiddler: daemonPage }), "where, in her own canon").toContain(canon);
+  expect(await two.place("draft", { face, tiddler: daemonPage }), "draft out of her own canon").toContain('"status":"drafted"');
+  expect(await two.place("draft", { face, tiddler: title.replace("lar:///", `lar://kitchen-${face}/`) }), "draft inside her kitchen").toContain('"status":"drafted"');
+  await vi.waitFor(async () => expect(await two.place("where", { face, tiddler: title })).toContain(working), { timeout: 60_000 });
 });

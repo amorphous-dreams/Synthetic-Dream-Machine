@@ -1133,6 +1133,18 @@ async function prepareNodeBootOn(
   // Whatever the vessel owns asks `worn()` when it runs; whatever a hat owns keeps that hat.
   const hats = litHats();
   const wornGroup = (): string | null => hats.worn()?.group ?? null;
+  /** The open face whose atom reads `key`, and its group; null where none stands open here under it. */
+  const openAs = (key: string | null): { readonly ordinal: number; readonly group: string } | null => {
+    for (const [ordinal, entry] of key === null ? [] : faceEntries) if (bareFaceKey(entry.atom.key) === bareFaceKey(key!)) return { ordinal, group: entry.personaGroupId };
+    return null;
+  };
+  /** How an ask of this vessel's own carries the face it asks for into the island: its key, and the session its door would bind. */
+  const askedFor = (key: string): { readonly requestedBy: string; readonly face?: string } => {
+    const open = openAs(key);
+    return { requestedBy: `0x${bareFaceKey(key)}`, ...(open === null ? {} : { face: `lit:h${open.ordinal}` }) };
+  };
+  /** THE FACE THAT ASKS for an act of this vessel, off the presenter its door booked: the one it names, its session's own, or the worn one. */
+  const askerKey = (ctx: { readonly worn?: { readonly presenter?: string } }): string | null => ctx.worn?.presenter === undefined ? null : bareFaceKey(ctx.worn.presenter);
   /** The worn hat's atom key, or the empty key, which carries no face authority. */
   const wornAtomKey = (): string => hats.worn()?.atom?.key ?? "";
   /** The worn hat's atom, or the refusal a vessel gives where none stands open. */
@@ -1188,7 +1200,7 @@ async function prepareNodeBootOn(
    *  workspace, then each `<root>/realms/<realm pet name>/wikis/<slug>` a realm label holds that no workspace takes, read
    *  afresh at each after-live. */
   let readWorkspaces: (folder: string | null) => WorkspaceFolder[] = () => [];
-  let renderWorkspaceOf: (slug: string) => Promise<string | null> = async () => null;
+  let renderWorkspaceOf: (slug: string, asker: string | null) => Promise<string | null> = async () => null;
   /** THE QUIET POINT'S REALM MOVES (`settleRealmMoves`), set in makePool: run at the re-stand and at the last workspace watch's lock. */
   let settleRealmFolders: () => void = () => {};
   /** The realm folder a wiki's private layers rest under inside a face root, set in makePool beside the quiet point's moves. */
@@ -1283,12 +1295,28 @@ async function prepareNodeBootOn(
     // A face the island's open composed with waits on its own lit word; any other lit by its own ask, which answered.
     const faceStands = faceStandsAfter(islandAnswers, composedFaceWords, entry.atom.key);
     const stillWorn = (): boolean => hatKeyIds.get(ordinal) === keyId && wornOrdinal() === ordinal;
-    void wakeHat({ faceStands, stillLit: stillWorn, light: () => hats.light(keyId, { holds: true }) })
+    homeWikiRead = wakeHat({ faceStands, stillLit: stillWorn, light: () => hats.light(keyId, { holds: true }) })
       .then(async (woke) => {
         if (!woke) return;
         if (!stillWorn()) { if (hatKeyIds.get(ordinal) === keyId) await hats.loose(keyId); return; }
+        await seatHome(entry.atom.key, stillWorn);
       })
       .catch((e: unknown) => console.warn(`[faces] face ${faceWho(ordinal)}'s own island did not wake: ${e instanceof Error ? e.message : String(e)}; its next call asks again`));
+  };
+  /** A FACE'S HOLDS AND ITS HOME WIKI ARE ITS OWN PREFERENCES (research/pin-mu#S2): both records sit in its daemon wiki's working layer, read
+   *  under its own key as it gets worn, so no boot pin names a wiki for the vessel. A home that refuses to open says why, and nothing else
+   *  moves; a record that cannot be read never stands for a face with no preference. */
+  const seatHome = async (key: string, stillWorn: () => boolean): Promise<void> => {
+    try {
+      const own = wikisOf(bareFaceKey(key));
+      await own.verbs.seat();   // a fault in the hold list costs the face its holds, never its home
+      const said = readHomeWikiSlug(await own.records!.read(HOME_WIKI_TITLE)), home = said === null ? null : wikiInSetting(said, await own.wikis());
+      if (home === null || !stillWorn()) return;
+      const activation = await wikiActivation.ensureActive(own.runs.at(home));
+      if (!activation.ok) { console.warn(`[home-wiki] the worn face's home preference names ${said}, which did not open (${activation.cause}: ${activation.detail})`); return; }
+      slotActiveWikiId = home;
+      activeWikiSource = "home-preference";
+    } catch (e) { console.warn(`[home-wiki] the worn face's home preference did not open: ${e instanceof Error ? e.message : String(e)}`); }
   };
   /** The pointer left this hat: its hold ends, and its island rests under the pool's own rule. */
   const looseHat = (ordinal: number): void => {
@@ -1306,11 +1334,12 @@ async function prepareNodeBootOn(
     if (realmMoveWaits(larHouseRoot())) await sittingsSealed();
     settleRealmFolders();
   };
+  const unclaim = (ordinal: number): void => { for (const [slug, by] of folderClaims) if (by === ordinal) folderClaims.delete(slug); };
   const leaveFolders = (ordinal: number): Promise<void> => {
     const held = foldersOf.get(ordinal), before = foldersLeave.get(ordinal);
     if (held === undefined) return before ?? Promise.resolve();
     foldersOf.delete(ordinal);
-    const left = (async () => { await before; await held.hush(); await held.seal("leave", "lock"); await foldersLeft(); })()
+    const left = (async () => { await before; await held.hush(); await held.seal("leave", "lock"); unclaim(ordinal); await foldersLeft(); })()
       .catch((e: unknown) => console.warn(`[faces] face ${faceWho(ordinal)}'s folders took no last wave: ${e instanceof Error ? e.message : String(e)}`));
     foldersLeave.set(ordinal, left);
     return left;
@@ -1333,7 +1362,7 @@ async function prepareNodeBootOn(
         return vmManager.placeWikiVerb(wikiId, { verb, args, requestedBy: did });
       },
       ask: (verb, args) => islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb, args, requestedBy: did, face: `lit:h${ordinal}`, requestId: newRequestId() })).answer,
-      workspaces: () => readWorkspaces(folder), realmAt: (slug) => faceRealmAt(slug, folder), laid: laidFolders, unmade: unmadeFolders,
+      workspaces: () => readWorkspaces(folder), realmAt: (slug) => faceRealmAt(slug, folder), laid: laidFolders, unmade: unmadeFolders, claims: folderClaims,
       sharesMoved: async () => reconcileShareConfig(await readStateDoc()), bornClean: (id, dir) => bornClean(hatWikiId(keyId, id), dir),
       settled: () => settledAtClose, floor: checkoutFloorLands ?? Promise.resolve(),
     });
@@ -1377,7 +1406,7 @@ async function prepareNodeBootOn(
     await folders?.hush().catch((e: unknown) => console.warn(`[faces] face ${faceWho(ordinal)}'s folders took no last wave: ${e instanceof Error ? e.message : String(e)}`));
     await wikiActivation?.hats.rest(keyId);
     if (own.length > 0) { await flushAtClose(ordinal); for (const id of own) void repo.removeFromCache(id as never).catch(() => {}); }
-    await folders?.seal("leave", "lock").then(foldersLeft).catch((e: unknown) => console.warn(`[faces] face ${faceWho(ordinal)}'s sitting took no commit: ${e instanceof Error ? e.message : String(e)}`));
+    await folders?.seal("leave", "lock").then(() => { unclaim(ordinal); return foldersLeft(); }).catch((e: unknown) => console.warn(`[faces] face ${faceWho(ordinal)}'s sitting took no commit: ${e instanceof Error ? e.message : String(e)}`));
   };
   /**
    * EACH FACE LIVES ONE LIFE (`face-lifecycle`): one lifecycle actor per face this composition may light, the mount's beside each
@@ -2684,9 +2713,10 @@ async function prepareNodeBootOn(
   // WHO ASKS, NAMED PER ASK: the worn face, or, with none worn, the place in its own name. The two never stand for each other: the
   // place's key signs no face relation, and the herm's door answers the place under the place's own grant (`placeHeldVerifier`).
   const hermAsker = (): string => { const atom = hats.worn()?.atom; return atom ? atom.key : vesselIdentity.verifyingKey; };
-  const hermAsk = (verb: string, args: Record<string, unknown>): Promise<unknown> => islandAsk(daemonHolder)((ports) => askIslandVerb({
-    ...ports, verb, args, requestedBy: `0x${hermAsker()}`, requestId: newRequestId(),
+  const askAs = (asker: () => string) => (verb: string, args: Record<string, unknown>): Promise<unknown> => islandAsk(daemonHolder)((ports) => askIslandVerb({
+    ...ports, verb, args, ...askedFor(asker()), requestId: newRequestId(),
   })).answer;
+  const hermAsk = askAs(hermAsker);
   const holdBudgetCell = makeHoldBudgetCell(hermAsk);
   // THE HERM'S LANDING DOORS (herm-landings.ts): the restand proposal, the lei board and the load bill each put through the
   // daemon island's `tiddler-put` with `recipe: "herm"`.
@@ -2694,18 +2724,28 @@ async function prepareNodeBootOn(
   // A LIT FACE'S OWN RECORDS (`face-record-door`): its hold list and its home-wiki preference rest in its daemon wiki's
   // working layer, which the daemon island holds, so each read and put crosses the island's record doors under the face's
   // own key and waits there on the island answering.
-  const faceRecords = faceRecordDoor(hermAsk, () => islandAnswers());
-  // The four wiki verbs and the light's hold seating, over the one mesh body (`wiki-verbs`). The holder rides the lit worn face's
-  // own group, never a shared ordinal; the anon floor holds none and refuses by name.
-  const wikisListed = async () => ((await hermAsk("list-wikis", {}) as { wikis?: readonly WikiListed[] } | null)?.wikis ?? []);
-  const faceWikis = wikiVerbs({
-    wikis: wikisListed,
-    activation: () => wikiActivation,
-    pool: () => vmManager,
-    holder: () => { const hat = wornLit(); return hat ? `face-${hat.group}` : null; },
-    records: () => faceRecords,
-    budget: () => holdBudgetCell.refresh(),
-  });
+  // The four wiki verbs and a wear's hold seating, over the one mesh body (`wiki-verbs`), ONE SET FOR EACH FACE THAT ASKS: its own key reads
+  // its records and its words, its own group holds, and a wiki runs under its own key-id. An ask no face stands behind holds nothing.
+  const wikisAs = (key: string | null) => {
+    const ask = key === null ? hermAsk : askAs(() => key), own = key === null ? null : hearthName(key);
+    const records = key === null ? null : faceRecordDoor(ask, () => islandAnswers());
+    const wikis = async (): Promise<readonly WikiListed[]> => ((await ask("list-wikis", {}) as { wikis?: readonly WikiListed[] } | null)?.wikis ?? []);
+    const runs = {
+      at: (slug: string): string => own === null || isPlaceWiki(slug) || hatOfWikiId(slug) !== null ? slug : hatWikiId(own, slug),
+      slug: (wikiId: string): string | null => { const hat = hatOfWikiId(wikiId); return hat === null ? wikiId : hat === own ? hatSlugOf(wikiId) : null; },
+    };
+    return { records, wikis, runs, verbs: wikiVerbs({
+      wikis, runs, activation: () => wikiActivation, pool: () => vmManager,
+      holder: () => { const hat = openAs(key); return hat === null ? null : `face-${hat.group}`; },
+      records: () => records, budget: () => holdBudgetCell.refresh(),
+    }) };
+  };
+  const faceWikis = new Map<string | null, ReturnType<typeof wikisAs>>();
+  const wikisOf = (key: string | null): ReturnType<typeof wikisAs> => {
+    const held = faceWikis.get(key) ?? wikisAs(key);
+    faceWikis.set(key, held);
+    return held;
+  };
   // THE LIVE SETTINGS (`live-config`): the carriage radius and the sibling herms each read the config home before any wiki
   // stands (the boot reading), then follow their `$:/config/lares/…` record in the herm wiki: a change of that title wakes
   // one read through the same tiddler-get door, and the wiki's live record rules.
@@ -4808,11 +4848,11 @@ async function prepareNodeBootOn(
       if (args["target"] !== undefined) throw new Error("render-output-visit-refused: output cannot visit another face");
       // The island's reader and output grant answer first: nothing on disk resolves, mints or lays before the cap check passes.
       const prepared = await islandAsk(daemonHolder)((ports) => askIslandVerb({
-        ...ports, verb: "wiki-render-out-prepare", args: args as Record<string, unknown>, requestedBy: ctx.invocation.requestedBy, requestId: newRequestId(),
+        ...ports, verb: "wiki-render-out-prepare", args: args as Record<string, unknown>, ...(askerKey(ctx) === null ? { requestedBy: ctx.invocation.requestedBy } : askedFor(askerKey(ctx)!)), requestId: newRequestId(),
       })).answer;
       const files = prepared["files"];
       if (!Array.isArray(files)) throw new Error("render-output-substrate-refused: the island answered no prepared files");
-      const workspace = await renderWorkspaceOf(recipe);
+      const workspace = await renderWorkspaceOf(recipe, askerKey(ctx));
       if (!workspace) throw new Error(`render-workspace-unbound: wiki ${recipe} holds no bound workspace`);
       return { ...publishWikiRender({ workspace, hearth: larHearthHome(), tracked: trackedTreeRoots(daemonBagsDir(), dirname(larHearthHome())), files: files as RenderFile[],
         skipped: Array.isArray(prepared["skipped"]) ? prepared["skipped"] as string[] : [], overwrite: args["overwrite"] === true }) };
@@ -4981,12 +5021,12 @@ async function prepareNodeBootOn(
       // The floor cut and the offer's retire read canon as the daemon island mounts it.
       canon: (args) => {
         if (!daemonVm) throw new Error("the daemon island does not stand yet");
-        return islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: "canon-layer", args: { ...args }, requestedBy: `0x${wornAtomKey()}`, requestId: newRequestId() })).answer as unknown as Promise<CanonLayerAnswer>;
+        return islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: "canon-layer", args: { ...args }, ...askedFor(wornAtomKey()), requestId: newRequestId() })).answer as unknown as Promise<CanonLayerAnswer>;
       },
       // A feed asks the island's `realm-feed` as the face, from this thread, over the host channel.
       askIsland: (verb, args, requestedBy, requestId) => {
         if (!daemonVm) throw new Error("the daemon island does not stand yet");
-        return islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb, args, requestedBy, requestId })).answer;
+        return islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb, args, ...askedFor(requestedBy), requestId })).answer;
       },
     });
     registerStoreDoorReactors(registry, doors);
@@ -4996,16 +5036,20 @@ async function prepareNodeBootOn(
     // realm's Nexus, landed on the realm doc, and announced on the realm-announce board as `{ bagUri, keptBy }` alone. The
     // steward door holds the whole verb (`realm-steward`): it picks the signer, and it never reaches a root.
     // The verb names its realm (`args.realm`); an act in a cabal realm stands the vessel there.
-    registry.register("realm-bag", (args) => runRealmBag({ vault: nodeStewardVault,
+    registry.register("realm-bag", (args, ctx) => runRealmBag({ vault: nodeStewardVault,
       plane: realmPlane, args,
-      registryDocs: () => [assembly.islandHandle.doc(), assembly.catalogHandle.doc()],
+      // The asking face's own catalog names the wikis it made.
+      registryDocs: async () => {
+        const own = siblings.get(openAs(askerKey(ctx))?.group ?? "")?.catalogDoc ?? null;
+        return [assembly.islandHandle.doc(), assembly.catalogHandle.doc(), ...(own === null ? [] : [heldDocs([own])[0]?.doc()])];
+      },
       mayMove: async (book) => {
-        const group = wornGroup(), first = group === null ? null : hives.face(wornAtomKey());
+        const key = askerKey(ctx), group = openAs(key)?.group ?? null, first = key === null || group === null ? null : hives.face(key);
         const faces = async () => Promise.all((await listAnchoredPersonas()).map(async (index) => {
           const held = (await loadIdentityAnchors(index))?.personaGroupId;
           return held ? [{ group: held, secret: await readFaceAddressSecret(held), petNames: [await petnameOf(index, held), labelledFaceName(index)].flatMap((name) => name ?? []) }] : [];
         })).then((found) => found.flat());
-        if (first) await bookMayMove({ ...book, hands: async () => houseHands(repo, group!, await faces()), read: (url) => docAtRest(repo, url), ways: await faceWays(repo, group!, wornAtomKey()), planes: realmPlane!, home: abroad.get(book.realm), first: { hive: first.hive, backend: first.backend, circle: bareId(group!) } });
+        if (first) await bookMayMove({ ...book, hands: async () => houseHands(repo, group!, await faces()), read: (url) => docAtRest(repo, url), ways: await faceWays(repo, group!, key!), planes: realmPlane!, home: abroad.get(book.realm), first: { hive: first.hive, backend: first.backend, circle: bareId(group!) } });
       },
       // The seats true before the answer leaves, so it names who reads the book now.
       readers: async (realm, docUrl) => { await trueSeats(); return await readersOf(realm, docUrl); },
@@ -5015,10 +5059,10 @@ async function prepareNodeBootOn(
     // the realm doc as-of-last-sync, and a read never enters a realm.
     registry.register("realm-bags", (args) => runRealmBags({ plane: realmPlane, args, readers: readersOf }));
 
-    // nexus-ways — each Nexus the worn face went to, as a page's vessel answers it (`waysSaid`): the call that carries its home, its books, its pens.
-    registry.register("nexus-ways", async () => {
-      const group = wornGroup();
-      return { verb: "nexus-ways", ways: group === null ? [] : await waysSaid(repo, (await faceWays(repo, group, wornAtomKey())).all(), {
+    // nexus-ways — each Nexus the asking face went to, and no other face's, as a page's vessel answers it (`waysSaid`): the call that carries its home, its books, its pens.
+    registry.register("nexus-ways", async (_args, ctx) => {
+      const key = askerKey(ctx), group = openAs(key)?.group ?? null;
+      return { verb: "nexus-ways", ways: key === null || group === null ? [] : await waysSaid(repo, (await faceWays(repo, group, key)).all(), {
         home: (nexus) => abroad.get(nexus), standing: async (nexus) => await realmPlane?.plane(nexus)?.standing(),
         link: (nexus) => farStates.get(nexus)?.() ?? nexusDial?.dials.dial(abroad.get(nexus)?.key ?? "")?.state.state ?? farSaid.get(nexus) ?? null,
       }) };
@@ -5044,7 +5088,7 @@ async function prepareNodeBootOn(
     // THE ISLAND'S DOOR TO ITS SEALED VALUES: the `cad/` tier rests beneath the island's rest grant, its one owner, so the
     // vessel reads a sealed value or the held set by asking the island (`sealed-value`, `sealed-held`), never the tier's files.
     const askSealedTier = (verb: "sealed-value" | "sealed-held", args: Record<string, unknown>): Promise<Record<string, unknown>> =>
-      islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb, args, requestedBy: `0x${wornAtomKey()}`, requestId: newRequestId() })).answer;
+      islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb, args, ...askedFor(wornAtomKey()), requestId: newRequestId() })).answer;
 
     // nexus-reshare — the immune keel's RE-SHARE tooth: the sealed bodies this hearth HOLDS (the island's cad tier, named
     // through its door). The vessel holds no carriage channel to announce `cas-have` over: the herm relay
@@ -5131,10 +5175,10 @@ async function prepareNodeBootOn(
     // The LIVE chokepoint (the boot reads a face's home preference at light): a reference ACTIVATES
     // the grain (resolveWikiSpec wakes ANY registered wiki cold, single-flight). node is
     // headless — no #projection surface to flip — so a switch here is pure activation.
-    registry.register("wiki-switch", faceWikis.switch);
+    registry.register("wiki-switch", (args, ctx) => wikisOf(askerKey(ctx)).verbs.switch(args));
 
-    registry.register("wiki-hold", faceWikis.hold);
-    registry.register("wiki-release", faceWikis.release);
+    registry.register("wiki-hold", (args, ctx) => wikisOf(askerKey(ctx)).verbs.hold(args));
+    registry.register("wiki-release", (args, ctx) => wikisOf(askerKey(ctx)).verbs.release(args));
     // THE WAIT BOARD (lar:///waits.stand-on-one-board): every wait a person may end in this vessel stands on one board, each
     // wiki island through the pool's road (`wiki/<wikiId>`), the pooled mempalace holder (`mempalace`) and each named job a
     // python holder runs (`job/<name>`, an Rscript leg or a mine, read off the holder's own NDJSON road). `vessel-end` reads
@@ -5155,7 +5199,7 @@ async function prepareNodeBootOn(
     }, { summary: "Read the waits a person may end in this vessel, or end the one named by the person's word.", surfaces: ["cli"] });
 
     // wiki-active — the live switcher state: which wikis run now + which are held.
-    registry.register("wiki-active", faceWikis.active);
+    registry.register("wiki-active", (_args, ctx) => wikisOf(askerKey(ctx)).verbs.active());
 
     // The four provider-heavy verb groups (recall · lar-telemetry · capture · worldline-compare/-trajectory)
     // lifted into the NESTED #has-cap-stack (verb-caps.ts) — composed at the END of openDaemon (where the
@@ -5228,6 +5272,8 @@ async function prepareNodeBootOn(
   // A FOLDER THE HOUSE LAYS TAKES ITS WATCH AS IT LANDS: a projecting island names each folder its first file made, and the worn
   // face's pour arms the watch no start could, since the folder stood nowhere then. Folders named ahead of the pour's arm wait here.
   const laidFolders = new Set<string>();
+  /** Which face took each folder nobody founded (`standFaceFolders`); a face that leaves gives its claims back. */
+  const folderClaims = new Map<string, number>();
   /** The bound workspaces whose wiki nobody has made yet, by folder: each arms at its wiki's making. */
   const unmadeFolders = new Set<string>();
   const subscribeWorkerEventsToDaemon = (): void => {
@@ -5410,8 +5456,10 @@ async function prepareNodeBootOn(
     };
     // THE RENDER WORKSPACE reads the wiki's own recipe placement (the mirror bags it designates), as its mount does; a slug whose
     // named workspace refused or stands unbound takes no fallback folder for derived bytes.
-    renderWorkspaceOf = async (slug) => {
+    renderWorkspaceOf = async (slug, asker) => {
       if (workspaces.closed.includes(slug)) return null;
+      // A face's own wiki writes out into the folder its hand fills.
+      if (asker !== null && !isPlaceWiki(slug)) return hatMirrorsOf(hearthName(asker), { slug })?.find((entry) => entry.bagId === wikiSlotUri(slug, "working"))?.mirrorRoot ?? null;
       if (!vmManager.knowsSpec(slug)) {
         const activation = await wikiActivation.ensureActive(slug);
         if (!activation.ok) return null;
@@ -5591,23 +5639,8 @@ async function prepareNodeBootOn(
     const seated = wornGroup();
     const stopPromoteWatch = seated === null ? null : promotes.watch(seated);
     if (stopPromoteWatch) stood.push({ what: "the promote watcher", phase: "producers", down: stopPromoteWatch });
-    // A FACE'S HOME WIKI IS ITS OWN PREFERENCE, READ AT LIGHT (research/pin-mu#S2): the record sits in the lit face's own daemon
-    // wiki's working layer, so only a face that stands lit reads it, and no boot pin names a wiki for the vessel.
-    // A preference whose wiki refuses activation leaves the boot's wiki standing and says why. The record rests in the
-    // daemon wiki's working layer, which the daemon island holds: the read crosses the island's record door
-    // (`faceRecords`), waits there on the island answering, and refuses by name where the island cannot read it, so a
-    // failed read never stands for a face with no preference. The same light read seats the face's hold list: each wiki
-    // it names takes a hold where the cap grants one, and a refusal names its cause.
-    const homeHat = wornLit();
-    if (homeHat) homeWikiRead = (async () => {
-      await faceWikis.seat();   // a fault in the hold list costs the face its holds, never its home
-      const said = readHomeWikiSlug(await faceRecords.read(HOME_WIKI_TITLE)), home = said === null ? null : wikiInSetting(said, await wikisListed());
-      if (home === null || home === slotActiveWikiId) return;
-      const activation = await wikiActivation.ensureActive(home);
-      if (!activation.ok) { console.warn(`[home-wiki] the lit face's home preference names ${said}, which did not open (${activation.cause}: ${activation.detail}); ${slotActiveWikiId} stays active`); return; }
-      slotActiveWikiId = home;
-      activeWikiSource = "home-preference";
-    })().catch((e: unknown) => console.warn(`[home-wiki] the lit face's home preference did not open: ${e instanceof Error ? e.message : String(e)}`));
+    // The face the pointer names holds its daemon wiki awake, and its home opens.
+    if (wornBesideAt !== null) holdHat(wornBesideAt);
   };
 
   const refoldGates = async (): Promise<void> => {

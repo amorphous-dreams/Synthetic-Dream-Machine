@@ -1,19 +1,19 @@
 /**
  * face-join-effect — A SEATED HEARTH SEATS A DEVICE THAT ASKS TO JOIN ITS FACE.
  *
- * The effect the worn face's intent door pays for `face-join`. It reads the face's hive, its PersonaGroup plane, the lease and the dyad
+ * The effect a lit face's own intent door pays for `face-join`. It reads the face's hive, its PersonaGroup plane, the lease and the dyad
  * reading, and lands the grant as a record on that plane. It reads no wiki engine, so whoever stands the door runs it.
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/face-join-effect
  */
-import type { makeCatalogAccessor } from "@lararium/tw5";
+import type { DocHandle } from "@lararium/mesh/automerge-repo";
+import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { Repo } from "@lararium/mesh/automerge-repo";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
-import type { IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
+import type { IslandMsg_Manifest, JoinedFaceAuth } from "@lararium/mesh/island-protocol";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
 import { requireDyadReader, type DyadReader } from "./dyad-reader.js";
 import type { FaceBindings } from "./face-bindings.js";
-import { homeStoreOf } from "./home-store.js";
 import type { LeaseFrontier } from "./lease-frontier.js";
 import type { FaceHand } from "./face-hand.js";
 import { hiveJoinProvider, type FaceJoinSummons } from "./face-join.js";
@@ -21,10 +21,12 @@ import { runFaceJoinOperation } from "./face-join-operation.js";
 
 export interface FaceJoinPorts {
   readonly repo: Repo;
-  readonly auth: NonNullable<IslandMsg_Manifest["daemonAuth"]>;
-  readonly catalog: ReturnType<typeof makeCatalogAccessor> | null;
+  /** The face a device asks to join. */
+  readonly auth: NonNullable<IslandMsg_Manifest["daemonAuth"]> | JoinedFaceAuth;
+  /** That face's own PersonaGroup plane, or null where none resolves. */
+  readonly plane: () => Promise<DocHandle<LarDoc> | null>;
   readonly doorOf: FaceBindings["doorOf"];
-  /** The worn face's signing hand. */
+  /** That face's signing hand. */
   readonly hand: () => FaceHand;
   readonly lease: () => Promise<LeaseFrontier>;
   readonly dyadReading: DyadReader | undefined;
@@ -46,8 +48,8 @@ export function faceJoinEffect(ports: FaceJoinPorts): FaceJoinEffect {
     if (!summons || typeof summons !== "object") {
       throw new Error("face-join: no summons in args — carry {contactCard, deviceEdge}.");
     }
-    const operationStore = ports.catalog ? await homeStoreOf(ports.catalog, personaBagIdFor(group)) : null;
-    if (!operationStore) throw new Error("face-join: the face's PersonaGroup plane is unresolved");
+    const planeHandle = await ports.plane();
+    if (!planeHandle) throw new Error("face-join: the face's PersonaGroup plane is unresolved");
     // A HEARTH NEVER SEATS ITSELF.
     //
     // A summons rides the daemon doc, and the daemon doc fleet-syncs across the operator's own devices — so every
@@ -69,7 +71,7 @@ export function faceJoinEffect(ports: FaceJoinPorts): FaceJoinEffect {
       throw new Error(`face-join: current lease frontier unavailable (${lease.why}) — no seat moves`);
     }
   
-    // THE WORN FACE'S OWN HIVE INVITES: it meets the joinee's card, seats it with `edit` in the circle, and hands over
+    // THAT FACE'S OWN HIVE INVITES: it meets the joinee's card, seats it with `edit` in the circle, and hands over
     // what the joinee may hold. It ends nobody's seat; a face not lit has no door, and the ask refuses by that name.
     const hive = await ports.doorOf(ports.hand().key);
     const joinProvider = hiveJoinProvider(hive);
@@ -81,10 +83,6 @@ export function faceJoinEffect(ports: FaceJoinPorts): FaceJoinEffect {
     const founderDyad = await requireDyadReader(ports.dyadReading, "the grant founder")(ownEdge.personaRootDid, ownEdge.deviceVerifyingKey);
     if (!auth.personaKel) throw new Error("face-join: founder persona-KEL proof unavailable — no seat moves");
     const founderKel = auth.personaKel;
-    if (!ports.catalog) throw new Error("face-join: the face's PersonaGroup plane is unresolved");
-    // The plane rests as a private-synced home: the grant, its own writer, takes the home road (`homeOf`).
-    const planeHandle = ports.catalog.homeOf ? await ports.catalog.homeOf(personaBagIdFor(group)) : await ports.catalog.find(personaBagIdFor(group));
-    if (!planeHandle) throw new Error("face-join: the face's PersonaGroup plane is unresolved");
     // THE LATER GRANT LANDS AS A RECORD on the PersonaGroup plane — the doc the joinee already syncs by
     // membership — signed under this face's atom and carrying its root-signed edge, so the joinee's own kit
     // verifies it offline against the root it pinned and takes the seat by its own act. The outcome names the
@@ -101,7 +99,7 @@ export function faceJoinEffect(ports: FaceJoinPorts): FaceJoinEffect {
       },
       founderEdge: ownEdge, signGrant: ports.hand().sign, operationSeal: ports.hand().operationSeal,
       founderProof: { personaKel: founderKel, dyad: (key) => key.toLowerCase() === ownEdge.deviceVerifyingKey.toLowerCase() ? founderDyad : "unknown" },
-      operationStore,
+      operationStore: new AutomergeDocStore(planeHandle, personaBagIdFor(group)),
       grantPlane: { store: new AutomergeDocStore(planeHandle, personaBagIdFor(group)), heads: () => planeHandle.heads() },
       fence: { intentId: at.intentId, pinnedAtom: at.pinnedAtom, ownAtom: ports.hand().key },
     });

@@ -57,7 +57,7 @@ const WORD = /^[a-z][a-z0-9-]*$/;
 /** Take the census: the wikis in reach, the faces that stand locked, and each wiki whose seats could not be read. */
 export async function reachedWikis<E>(ports: ReachedWikisPorts<E>): Promise<WikiDirectory<E>> {
   const { caller, worn } = ports;
-  const others = [...new Set<Face>([worn, ...ports.siblings])].filter((face) => face !== caller);
+  const others = [...new Set<Face>([worn, ...ports.siblings])].filter((face) => face !== null && face !== caller);
   const labels = new Map<Face, string>(Object.entries(ports.names.visits?.lit ?? {}).map(([name, face]) => [face, name]));
   const own = Object.keys(ports.names.faces ?? {})[0];
   if (own !== undefined) labels.set(caller, own);

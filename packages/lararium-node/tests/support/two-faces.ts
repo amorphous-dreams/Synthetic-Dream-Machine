@@ -109,7 +109,8 @@ export async function standTwoFaces(): Promise<TwoFaces> {
       setMountedFace(0);
       await stand();
       if (!wornOnce) return;
-      // The second face gets worn once, as a founding by the runbook wears each one.
+      // The second face gets worn once, as a founding by the runbook wears each one: after the first one's folders poured.
+      await vessel.poolSettled();
       await wear(1);
       await vi.waitFor(() => { expect(vessel.composedOrdinals()).toContain(0); }, { timeout: 60_000 });
     };
