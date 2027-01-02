@@ -73,7 +73,7 @@ async function faceLayer(face: WikiGrantFaceInput, wiki: string, stack: readonly
   const bags = await bagsOf(face.cap, stack);
   // The predicate reads its facts for house canon alone. A source that faults names its fault, never a stranger.
   const kahu = kahuReach && stack.some((bag) => isHouseCanonBag(bag))
-    ? await Promise.resolve().then(kahuReach).then((facts) => facts && { ...facts, acts: [...facts.acts] }, (fault: unknown) => ({ fault: wordsOf(fault) }))
+    ? await Promise.resolve().then(() => kahuReach(face.presenter)).then((facts) => facts && { ...facts, acts: [...facts.acts] }, (fault: unknown) => ({ fault: wordsOf(fault) }))
     : null;
   return { group, under, bags, kahu, ...(worn?.presenter !== undefined ? { worn } : {}) };
 }

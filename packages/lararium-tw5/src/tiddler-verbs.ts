@@ -126,7 +126,7 @@ import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { refuseEffectLedgerWrite } from "@lararium/mesh/effect-record";
 import { GLOBAL_IMPORT } from "./rendered-tiddler.js";
 import { refuseRenderedWrite, renderedWriteFault, RENDERED_DERIVES_REASON } from "@lararium/mesh/rendered-derives";
-import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
+import { requireKahuReach, type KahuAsker, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { asksTheDirectory, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki, isPlaceWiki, wikiBagUri, wikiSlotKindOf, DAEMON_WIKI_SLUG, defaultWritableSlot } from "@lararium/mesh/wiki-recipe";
 import { type ChangeOrigin, type LarTiddlerRecord, type EditedSince, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
@@ -771,7 +771,7 @@ function writeProofBagOf(slug: string, bag: string, working: string | null): str
 
 /** The layers a delete reads (topmost first, minus those the face may not read) and the ones its delete may write. */
 async function layerReach(
-  opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContext["cap"], mayRead: (bag: string | null) => Promise<boolean>, asker?: VerbContext["asker"],
+  opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContext["cap"], mayRead: (bag: string | null) => Promise<boolean>, who: KahuAsker,
 ): Promise<{ readable: string[]; writable: Set<string> }> {
   const composite = opts.composite;
   const stack = [...composite.layerIds].reverse();
@@ -784,7 +784,7 @@ async function layerReach(
     if (!composite.hasWritableBag(bag) || workingIndex < 0 || composite.layerIndexOf(bag) < workingIndex) continue;
     const proof = writeProofBagOf(anchor.slug, bag, anchor.bag);
     try {
-      await requireKahuReach(proof, opts.kahuReach, "tiddler delete", asker);
+      await requireKahuReach(proof, opts.kahuReach, "tiddler delete", who);
       if ((await cap("edit", proof)).ok) writable.add(bag);
     } catch { /* a layer the Kahu predicate keeps from this hand takes no delete of its */ }
   }
@@ -800,10 +800,10 @@ async function layerReach(
  */
 async function layerFactsFor(
   opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContext["cap"], view: EngineWiki, mayRead: (bag: string | null) => Promise<boolean>, title: string,
-  asker?: VerbContext["asker"],
+  who: KahuAsker,
 ): Promise<LayerFacts> {
   const composite = opts.composite;
-  const { readable, writable } = await layerReach(opts, anchor, cap, mayRead, asker);
+  const { readable, writable } = await layerReach(opts, anchor, cap, mayRead, who);
   const address = rootAddressOf(title);
   const prefix = `${address}#`;
   const of: LayerFacts["of"] = new Map();
@@ -828,8 +828,8 @@ const placeFields = (place: { position: TiddlerPosition; family: string | null }
   ({ position: place.position, ...(place.family ? { family: place.family } : {}) });
 
 /** The write gate, in the one order every write door keeps: the Kahu predicate, then the face's write cap on the landing bag. */
-async function requireWrite(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContext["cap"], verb: string, asker?: VerbContext["asker"]): Promise<void> {
-  await requireKahuReach(anchor.bag, opts.kahuReach, verb, asker);
+async function requireWrite(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContext["cap"], verb: string, who: KahuAsker): Promise<void> {
+  await requireKahuReach(anchor.bag, opts.kahuReach, verb, who);
   const proof = await cap("edit", anchor.bag);
   if (!proof.ok) throw new Error(`cap-denied: edit on ${anchor.bag} required (${proof.reason ?? "no reason"})`);
 }
@@ -2337,7 +2337,7 @@ function shownLayerSink(opts: TiddlerVerbOptions, bag: string, layered: MemeSink
  */
 async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof readContainer>, verb: string, ctx: VerbContext, because: string | null = null): Promise<PutSeat> {
   const origin: ChangeOrigin = { kind: "lares-verb", requestId: ctx.invocation.requestId, ...wornOrigin(ctx.worn) };
-  const { bag, sink: bare, layer } = await writeBagStore(opts as unknown as MemeVerbOptions, { recipe: container.recipe, bag: container.bag! }, origin, ctx.cap, verb, ctx.asker);
+  const { bag, sink: bare, layer } = await writeBagStore(opts as unknown as MemeVerbOptions, { recipe: container.recipe, bag: container.bag! }, origin, ctx.cap, verb, ctx);
   const read = async (title: string): Promise<Record<string, string> | null> => {
     const held = await bare.read(title);
     return held ? stringsOf(held as Record<string, unknown>) : null;
@@ -2462,7 +2462,7 @@ async function putSeatOf(opts: TiddlerVerbOptions, args: Readonly<Record<string,
     return bagSeat(opts, container, "tiddler put", ctx, because);
   }
   const anchor = anchorOf(opts, args, "tiddler-put", true);
-  await requireWrite(opts, anchor, ctx.cap, "tiddler put", ctx.asker);
+  await requireWrite(opts, anchor, ctx.cap, "tiddler put", ctx);
   return wikiSeat(opts, anchor, ctx, draftLaneOf(opts, anchor, args), leaveMark(args) !== undefined);
 }
 
@@ -3056,7 +3056,7 @@ export const makeWikiActionReactor = everyWiki("wiki-action", true, (opts: Tiddl
     const anchor = anchorOf(opts, args, "wiki-action", true);
     refuseWithheld(action.target, "wiki-action");
     refuseEffectLedgerWrite(action.target, "wiki-action");
-    await requireWrite(opts, anchor, ctx.cap, "wiki action", ctx.asker);
+    await requireWrite(opts, anchor, ctx.cap, "wiki action", ctx);
     const wiki = anchor.engine.wiki as EngineWiki & {
       isShadowTiddler(title: string): boolean;
       getShadowSource(title: string): string | undefined;
@@ -3166,7 +3166,7 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
   if (!act) throw new Error(`${CARRIER_ACT_VERB}: args.act names the action tiddler the carrier's skin line names (acts/<title>)`);
   const address = optionalStringArg(args, "address") ?? act;
   const anchor = anchorOf(opts, args, CARRIER_ACT_VERB, true);
-  await requireWrite(opts, anchor, ctx.cap, "carrier act", ctx.asker);
+  await requireWrite(opts, anchor, ctx.cap, "carrier act", ctx);
   const engine = anchor.engine;
   const wiki = engine.wiki;
   type Reading = EngineWiki & { getTiddlerText(title: string, fallback?: string): string | undefined; renderTiddler(outputType: string, title: string, options?: { variables?: Record<string, unknown> }): string };
@@ -3384,7 +3384,7 @@ export const makeEwerPourReactor = everyWiki("ewer-pour", true, (opts: TiddlerVe
     // No mark laid yet, or a page moved unnamed: this pour looks at every pin.
     const taken = owed.take(), moved = wiki.tiddlerExists(marks) ? taken : null;
     if (moved !== null && moved.length === 0 && !wiki.tiddlerExists(offered)) {
-      await requireWrite(opts, anchor, ctx.cap, "ewer pour", ctx.asker);
+      await requireWrite(opts, anchor, ctx.cap, "ewer pour", ctx);
       return { key, marks, heard: null, pending: 0 };
     }
     const looks = moved === null ? {} : { "ewer-pins": moved.map((title) => `[[${title}]]`).join(" ") };
@@ -3499,12 +3499,12 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, restsF
       refuseEffectLedgerWrite(named, "tiddler-rename");
       refuseSystemTitleRename(named, title, to, anchor.recipe);
     }
-    await requireWrite(opts, anchor, ctx.cap, "tiddler rename", ctx.asker);
+    await requireWrite(opts, anchor, ctx.cap, "tiddler rename", ctx);
     if (to.includes("```")) throw new VerbRefusal("fields-malformed", "fields-malformed: a new title carries no triple backtick (the forwarder quotes it).");
     refuseMalformedStagePath(to);
     const { wiki, Tiddler } = anchor.engine;
     const { view, visible, mayRead, bagRead } = await viewFor(opts, anchor, ctx.cap);
-    const { readable } = await layerReach(opts, anchor, ctx.cap, mayRead, ctx.asker);
+    const { readable } = await layerReach(opts, anchor, ctx.cap, mayRead, ctx);
     const act = actOf(ctx);
     /** A standing record this face reads. */
     const seen = (name: string): boolean => { const held = wiki.getTiddler(name); return held !== undefined && visible(name, held); };
@@ -3541,7 +3541,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, restsF
       // OVER A PAGE THAT STANDS BENEATH, a rename takes one copy (recipe-layer-model#/delete-reveals-or-shadows): this layer's copy goes to the new
       // title with its sections, and `title` shows the page beneath. No forwarder covers that page, and every link to it still reads.
       const beneath = await standsBeneath(opts, anchor.bag, title, ctx);
-      const lets = beneath === null ? null : consequence(familyViewAt(anchor, view, await layerFactsFor(opts, anchor, ctx.cap, view, mayRead, title, ctx.asker)), { kind: "delete", title, mode: "reveal" })
+      const lets = beneath === null ? null : consequence(familyViewAt(anchor, view, await layerFactsFor(opts, anchor, ctx.cap, view, mayRead, title, ctx)), { kind: "delete", title, mode: "reveal" })
         .acts.flatMap((entry) => entry.act === "retract" && entry.bag === anchor.bag ? [entry.title] : []);
       // A `lar:` title another layer holds too takes a hand alone where the rename would cover that page: with the new page, or with the forwarder.
       for (const named of [title, to]) {
@@ -3897,7 +3897,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
     refuseWithheld(title, "tiddler-delete");
     refuseEffectLedgerWrite(title, "tiddler-delete");
     const anchor = anchorOf(opts, args, "tiddler-delete", true);
-    await requireWrite(opts, anchor, ctx.cap, "tiddler delete", ctx.asker);
+    await requireWrite(opts, anchor, ctx.cap, "tiddler delete", ctx);
     const written = writtenLayers(opts);
     const stoodOn = afterSaid({ headsSaying: (said) => { for (const { store } of written) { const heads = store.headsSaying?.(said) ?? null; if (heads !== null) return heads; } return null; } }, args);
     const named = optionalStringArg(args, "mode");
@@ -3923,7 +3923,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
     // THE FAMILY LAW DECIDES WHAT A DELETE MOVES: the consequence gets read first, over the reader's view and the
     // layers the composition holds, and a refusal lands nothing. The read stays meme-aware (never `bare`): this door
     // strands no slot.
-    const layers = await layerFactsFor(opts, anchor, ctx.cap, view, mayRead, title, ctx.asker);
+    const layers = await layerFactsFor(opts, anchor, ctx.cap, view, mayRead, title, ctx);
     const read: Consequence = consequence(familyViewAt(anchor, view, layers), { kind: "delete", title, mode });
     const refused = (refusal: string, why: string, more: Record<string, unknown> = {}): Record<string, unknown> =>
       ({ recipe: anchor.recipe, title, decision: "refused", mode: modeName, refusal, why: `${refusal}: ${why}`, tombstoned: [], retracted: [], hash, consequence: read, ...more });
@@ -4066,7 +4066,7 @@ async function retractBareKapae(
   const absent = { recipe: anchor.recipe, title, decision: "absent", tombstoned: [], retracted: [], ...(shipped ? { miss: { shipped } } : {}) };
   if (named === "kapae") return absent;
   const { mayRead } = await viewFor(opts, anchor, ctx.cap);
-  const { readable, writable } = await layerReach(opts, anchor, ctx.cap, mayRead, ctx.asker);
+  const { readable, writable } = await layerReach(opts, anchor, ctx.cap, mayRead, ctx);
   const recordsOf = async (candidate: string): Promise<Array<{ bag: string; state: "live" | "kapae" }>> => {
     const held: Array<{ bag: string; state: "live" | "kapae" }> = [];
     for (const bag of readable) {
@@ -4156,7 +4156,7 @@ export const makeWikiStatusReactor = everyWiki("wiki-status", false, (opts: Tidd
       if (mounted) {
         const proofBag = writeProofBagOf(slug, bag, working);
         try {
-          await requireKahuReach(proofBag, opts.kahuReach, "wiki status", ctx.asker);
+          await requireKahuReach(proofBag, opts.kahuReach, "wiki status", ctx);
           const proof = await ctx.cap("edit", proofBag);
           write = proof.ok;
           if (!proof.ok) why = proof.reason ?? "cap-denied";

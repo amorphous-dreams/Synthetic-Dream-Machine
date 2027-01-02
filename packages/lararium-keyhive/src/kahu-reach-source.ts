@@ -73,7 +73,7 @@ export function withKahuReach(
   return {
     kahuReach: async (bagUrl, act, presenter) => {
       if (isHouseCanonBag(bagUrl) && editsCanon(act) && household(presenter)) return refuseCanonEdit(bagUrl, act);
-      await requireKahuReach(bagUrl, source, act);
+      await requireKahuReach(bagUrl, source, act, presenter === undefined ? {} : { presenter });
     },
     async verify(args) {
       // THE ONE HUMAN'S HATS (the operator, 2026-12-12: "Local-faces belong to one human"): the household realm that edits house canon
@@ -81,7 +81,7 @@ export function withKahuReach(
       // through a contract's read grant, which the inner verifier answers.
       if (isHouseCanonBag(args.bagUrl) && household(args.presenter)) return { ok: true, reason: args.access === "edit" ? "household-edit" : "household-read" };
       if (args.access === "edit" && isHouseCanonBag(args.bagUrl)) {
-        const access = await kahuReachAccess(source);
+        const access = await kahuReachAccess(source, args.presenter);
         if (!access.held) return { ok: false, reason: `${KAHU_REACH_REASON}: house canon takes a hand in the Kahu cabal (${access.reason})` };
       }
       return inner.verify(args);

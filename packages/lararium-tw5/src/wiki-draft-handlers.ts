@@ -20,7 +20,7 @@ export function makeDraftReactor(opts: DraftHandlerOptions): VerbReactor {
       toBag = fallback;
     }
 
-    await requireKahuReach(toBag, opts.kahuReach, "draft", ctx.asker);
+    await requireKahuReach(toBag, opts.kahuReach, "draft", ctx);
     const proof = await ctx.cap("edit", toBag);
     if (!proof.ok) {
       throw new Error(`cap-denied: edit on ${toBag} required (${proof.reason ?? "no reason"})`);

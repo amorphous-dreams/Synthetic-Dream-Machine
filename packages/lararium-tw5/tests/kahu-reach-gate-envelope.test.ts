@@ -71,7 +71,7 @@ describe("a recipe's library bag mounts from the Kahu realm's standing document 
 describe("the gate refuses a routed envelope that names system canon, from a hand outside the cabal", () => {
   const verifierOf = (source: Awaited<ReturnType<typeof kahuHand>> | undefined): CapabilityVerifier => ({
     verify: async () => ({ ok: true, reason: "inner" }),
-    kahuReach: (bag, act) => requireKahuReach(bag, source, act),
+    kahuReach: (bag, act) => requireKahuReach(bag, source, act, {}),
   });
   const mv = (to: string, extra: Record<string, unknown> = {}) => verb({ verb: "MOVE", args: { "from-bag": "lar:///ha.ka.ba/wikis/lararium/working", "to-bag": to, ...extra } });
 

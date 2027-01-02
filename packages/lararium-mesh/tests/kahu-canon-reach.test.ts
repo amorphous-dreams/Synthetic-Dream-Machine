@@ -20,22 +20,22 @@ const refusalOf = async (run: () => Promise<void>) => { try { await run(); retur
 describe("the Kahu predicate at a write door", () => {
   test("a Kahu hand reaches the system bag", async () => {
     const hand = await kahuHand();
-    await expect(requireKahuReach(BAG_IDS.lararium, hand, "DROP")).resolves.toBeUndefined();
+    await expect(requireKahuReach(BAG_IDS.lararium, hand, "DROP", {})).resolves.toBeUndefined();
     // The canon bag serves from git: a hand that reaches it still edits the herm, never the bag.
-    await expect(requireKahuReach(BAG_IDS.lararium, hand, "MOVE")).rejects.toMatchObject({ reason: "canon-rests-in-git" });
-    expect(await kahuReachAccess(hand)).toMatchObject({ held: true, reason: "admitted-and-joined" });
+    await expect(requireKahuReach(BAG_IDS.lararium, hand, "MOVE", {})).rejects.toMatchObject({ reason: "canon-rests-in-git" });
+    expect(await kahuReachAccess(hand, undefined)).toMatchObject({ held: true, reason: "admitted-and-joined" });
   });
 
   test.each([
     ["joined-without-admission"], ["admitted-not-joined"], ["removed"], ["no-cabal"],
   ] as const)("a stranger (%s) refuses with the reason kahu-reach", async (kind) => {
     const hand = await strangerHand(kind);
-    const err = await refusalOf(() => requireKahuReach(BAG_IDS.lararium, hand, "COPY"));
+    const err = await refusalOf(() => requireKahuReach(BAG_IDS.lararium, hand, "COPY", {}));
     expect(isVerbRefusal(err) && err.reason).toBe("kahu-reach");
   });
 
   test("the refusal names the act that cures it: wear the steward's face", async () => {
-    const err = await refusalOf(async () => requireKahuReach(BAG_IDS.lararium, await strangerHand("joined-without-admission"), "PUBLISH"));
+    const err = await refusalOf(async () => requireKahuReach(BAG_IDS.lararium, await strangerHand("joined-without-admission"), "PUBLISH", {}));
     // The refusal names the face by its relation (the one the Kahu cabal admitted), never by an index it cannot know.
     expect(String((err as Error).message)).toContain("wear the steward's face: `lares wear <n>`, the face the Kahu cabal admitted");
     expect(String((err as Error).message)).not.toMatch(/--face \d/);
@@ -44,13 +44,13 @@ describe("the Kahu predicate at a write door", () => {
   });
 
   test("FAIL CLOSED: no source at all refuses a system bag", async () => {
-    const err = await refusalOf(() => requireKahuReach(BAG_IDS.lararium, undefined, "ADD"));
+    const err = await refusalOf(() => requireKahuReach(BAG_IDS.lararium, undefined, "ADD", {}));
     expect(isVerbRefusal(err) && err.reason).toBe("kahu-reach");
     expect(String((err as Error).message)).toContain("copy OUT of canon stays open");
   });
 
   test("CONTROL: a bag outside system canon asks no source", async () => {
-    await expect(requireKahuReach(bagUri("garden"), undefined, "ADD")).resolves.toBeUndefined();
+    await expect(requireKahuReach(bagUri("garden"), undefined, "ADD", {})).resolves.toBeUndefined();
     expect(isHouseCanonBag(bagUri("lararium-notes"))).toBe(false);
     expect(isHouseCanonBag("lararium")).toBe(true);
   });
@@ -65,16 +65,16 @@ describe("the house canon: ONE set, derived off the disk-sourced holdings", () =
 
   test("HC2 — a non-steward write to sdm refuses kahu-reach once the checkout seats it; CONTROL: unseated, sdm stands outside canon", async () => {
     expect(isHouseCanonBag(bagUri("sdm"))).toBe(false);
-    await expect(requireKahuReach(bagUri("sdm"), undefined, "INGEST")).resolves.toBeUndefined();
+    await expect(requireKahuReach(bagUri("sdm"), undefined, "INGEST", {})).resolves.toBeUndefined();
     seatHouseCanon(["crossroads", "elyncia", "sdm"]);
     try {
       for (const kind of ["joined-without-admission", "admitted-not-joined", "removed", "no-cabal"] as const) {
         const hand = await strangerHand(kind);
-        const err = await refusalOf(() => requireKahuReach(bagUri("sdm"), hand, "INGEST"));
+        const err = await refusalOf(() => requireKahuReach(bagUri("sdm"), hand, "INGEST", {}));
         expect(isVerbRefusal(err) && err.reason).toBe("kahu-reach");
       }
       expect(isHouseCanonBag(bagUri("crossroads"))).toBe(false);
-      await expect(requireKahuReach(bagUri("crossroads"), undefined, "INGEST")).resolves.toBeUndefined();
+      await expect(requireKahuReach(bagUri("crossroads"), undefined, "INGEST", {})).resolves.toBeUndefined();
     } finally { seatHouseCanon([]); }
     expect(isHouseCanonBag(bagUri("sdm"))).toBe(false);
   });
@@ -91,10 +91,10 @@ describe("the house canon: ONE set, derived off the disk-sourced holdings", () =
     });
     try {
       for (const act of ["INGEST", "lay", "put", "tiddler delete"]) {
-        await expect(requireKahuReach(bagUri("elyncia"), householdSource, act, "seat")).resolves.toBeUndefined();
+        await expect(requireKahuReach(bagUri("elyncia"), householdSource, act, { asker: "seat" })).resolves.toBeUndefined();
       }
       for (const act of ["CREATE", "DROP", "PUBLISH"]) {
-        const err = await refusalOf(() => requireKahuReach(bagUri("elyncia"), householdSource, act, "seat"));
+        const err = await refusalOf(() => requireKahuReach(bagUri("elyncia"), householdSource, act, { asker: "seat" }));
         expect(isVerbRefusal(err) && err.reason).toBe("seat-canon-reach");
         expect(String((err as Error).message)).toContain("the AI seat never publishes house canon");
       }

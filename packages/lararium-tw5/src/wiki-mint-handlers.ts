@@ -29,7 +29,7 @@ import type { RetiredShellCarry, WikiMintHandlerOptions, WikiRetireOptions, Wiki
 // runs in every vessel's daemon worker (sovereign-worker, verify-then-delegate gated).
 
 export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
-  return async (args) => {
+  return async (args, ctx) => {
     const word = stringArg(args, "slug");
     if (!word) throw new Error("args.slug is required (the wiki name)");
     refuseTw5DocsReserved(word, "init-wiki");
@@ -57,8 +57,9 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
     const canonBag = wikiBagUri(slug);
     const stackUri = wikiUri(slug);
     // A system wiki's live canon doc rests in the Kahu realm (the vessel's `systemCanonUrl`); its default recipe stands in the oracle.
+    const canonOf = canonAsked(opts, ctx.presenter);
     if (SYSTEM_BAGS.has(canonBag)) {
-      const wikiDocUrl = houseCanonUrl(await resolveHouseCanon<string>(canonBag, { realm: opts.systemCanonUrl, entry: () => opts.catalog.urlOf(canonBag) }));
+      const wikiDocUrl = houseCanonUrl(await resolveHouseCanon<string>(canonBag, { realm: canonOf, entry: () => opts.catalog.urlOf(canonBag) }));
       const defaultRec = opts.floor ? await opts.floor.recordOf(recipeUri("floor", slug)).catch(() => null) : null;
       const effective = wikiDocUrl && defaultRec && defaultRec.meta?.deleted !== true
         ? await effectiveRecipeOf(slug, { catalog: opts.catalog, floor: opts.floor })
@@ -81,7 +82,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
     // A HOUSE CANON WIKI STANDS OVER THE KAHU REALM'S DOCUMENT (the elyncia realm ruling, 2026-12-04): its canon rests in the
     // realm, so the init mints no canon document and writes no catalog canon entry. The realm's document answers, else the catalog
     // entry, else the floor address; the init stands the recipe entry, the face's own layers and the working layer alone.
-    if (isHouseCanonBag(canonBag)) return initHouseCanonWiki(opts, slug, canonBag, stackUri, workingBagId);
+    if (isHouseCanonBag(canonBag)) return initHouseCanonWiki(opts, slug, canonBag, stackUri, workingBagId, canonOf);
     // The user's wiki recipe is REGISTRY data (the user's composition choice) —
     // it lives in the user's catalog registry, NOT the lararium bag (protocol substrate). Read
     // it through the accessor (access≠load), like the wiki oracle. The record spells the SAME
@@ -142,11 +143,14 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
   };
 }
 
+/** A house canon bag's live document as the face that asks may name it: that face's own Kahu chair answers. */
+const canonAsked = (opts: WikiMintHandlerOptions, presenter: string | undefined) => opts.systemCanonUrl && ((bag: string) => opts.systemCanonUrl!(bag, presenter));
+
 /** `init-wiki` over a house canon slug: the recipe entry and the working layer; never a canon document. */
 async function initHouseCanonWiki(
-  opts: WikiMintHandlerOptions, slug: string, canonBag: string, stackUri: string, workingBagId: string,
+  opts: WikiMintHandlerOptions, slug: string, canonBag: string, stackUri: string, workingBagId: string, canonOf: ReturnType<typeof canonAsked>,
 ): Promise<Record<string, unknown>> {
-  const wikiDocUrl = houseCanonUrl(await resolveHouseCanon<string>(canonBag, { realm: opts.systemCanonUrl, entry: () => opts.catalog.urlOf(canonBag) }))
+  const wikiDocUrl = houseCanonUrl(await resolveHouseCanon<string>(canonBag, { realm: canonOf, entry: () => opts.catalog.urlOf(canonBag) }))
     ?? floorCanonAddress(canonBag);
   const recipeTitle = recipeUri("catalog", slug);
   const existingRecipeRec = await opts.catalog.recordOf(recipeTitle);

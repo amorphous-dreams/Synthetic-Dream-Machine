@@ -16,7 +16,7 @@ import type { FaceVisits } from "@lararium/mesh/address-fold";
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import type { IslandMsg_Manifest, JoinedFaceAuth, WikiGrant } from "@lararium/mesh/island-protocol";
 import { hearthName } from "@lararium/mesh/hearth-roster";
-import { editsCanon, isHouseCanonBag, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
+import { isHouseCanonBag, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { realmBookHeld, realmHandOf } from "@lararium/mesh/realm-bag";
 import { isVesselGround } from "@lararium/mesh/register-bags";
 import { repoReach } from "@lararium/mesh/repo-wear";
@@ -106,13 +106,13 @@ export function houseVerifier(ports: HouseVerifierPorts): CapabilityVerifier {
   );
   return {
     ...held,
-    // Fail closed, as the content fence does: a call that names no presenter takes no hand. A sibling edits as the household
-    // realm and never borrows the mounted face's Kahu chair for a shape act.
+    // Fail closed, as the content fence does: a call that names no presenter takes no hand. Each lit face edits as the
+    // household realm, and a shape act reads that same face's own Kahu chair: no face borrows another's.
     // EVERY ASK WAITS ON ITS PRESENTER'S LIGHT FIRST: a face still lighting reads lit or refused once its own queue ends.
     kahuReach: async (bagUrl, act, presenter) => {
       await settled?.(presenter);
       if (presenter === undefined) throw new VerbRefusal("kahu-reach", `kahu-reach: ${act} names no presenter, so it takes no face's hand into house canon`);
-      if (!mounted(presenter) && !(editsCanon(act) && lit(presenter))) throw new VerbRefusal("kahu-reach", `kahu-reach: ${act} shapes house canon, which takes the mounted face's Kahu chair; a sibling face edits and holds none here`);
+      if (!mounted(presenter) && !lit(presenter)) throw new VerbRefusal("kahu-reach", `kahu-reach: ${act} takes a face this vessel lit; a presenter it never lit holds no hand in house canon`);
       return held.kahuReach!(bagUrl, act, presenter);
     },
     verify: async (args) => {

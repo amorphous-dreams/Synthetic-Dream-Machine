@@ -34,7 +34,7 @@ export interface WikiMintHandlerOptions {
   readonly floor?:     CatalogAccessor;
   /** The live doc url of a house canon bag THIS vessel holds, from the Kahu realm's standing registration; null where it
    *  holds none (a vessel outside the Kahu cabal). A house canon wiki's canon doc rests in the Kahu realm, never in the catalog. */
-  readonly systemCanonUrl?: (bagUri: string) => Promise<string | null>;
+  readonly systemCanonUrl?: (bagUri: string, presenter: string | undefined) => Promise<string | null>;
   readonly rootDir:     string;
   /**
    * THE VEIL FLOOR'S MINT (the-veil-ladder#/the-base-model): present where the vessel wears no face and holds its own key

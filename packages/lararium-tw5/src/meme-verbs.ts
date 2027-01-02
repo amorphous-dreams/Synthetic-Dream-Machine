@@ -51,7 +51,7 @@ import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { VerbRefusal, isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { floorReadFace } from "@lararium/mesh/floor-bag";
-import { isHouseCanonBag, requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
+import { isHouseCanonBag, requireKahuReach, type KahuAsker, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { designatedBagOf } from "@lararium/mesh/recipe";
@@ -595,10 +595,10 @@ export async function readBagStore(
  */
 export async function writeBagStore(
   opts: MemeVerbOptions, target: { readonly recipe: string | null; readonly bag: string }, origin: ChangeOrigin,
-  cap: VerbContext["cap"], verb: string, asker?: VerbContext["asker"],
+  cap: VerbContext["cap"], verb: string, who: KahuAsker,
 ): Promise<{ readonly bag: string; readonly sink: MemeSink; readonly layer?: WikiSlotKind }> {
   const { bag, sink, realmGrant } = await resolveSink(opts, target, origin, "put");
-  await requireKahuReach(bag, opts.kahuReach, verb, asker);
+  await requireKahuReach(bag, opts.kahuReach, verb, who);
   const proof = await capOf(realmGrant, cap)("edit", bag);
   if (!proof.ok) throw new Error(`cap-denied: edit on ${bag} required (${proof.reason ?? "no reason"})`);
   const slot = WIKI_SLOT_BAG_RE.exec(bag);

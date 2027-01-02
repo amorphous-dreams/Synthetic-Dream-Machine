@@ -208,7 +208,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       verbs.set(portId, table);
       return table;
     }
-    const table = islandVerbTable(ctx, opts.kahuReach ? () => opts.kahuReach?.(portId)?.() ?? null : undefined);
+    const table = islandVerbTable(ctx, opts.kahuReach ? (presenter) => opts.kahuReach?.(portId)?.(presenter) ?? null : undefined);
     verbs.set(portId, table);
     return table;
   };

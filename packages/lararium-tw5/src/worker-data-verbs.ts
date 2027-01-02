@@ -148,8 +148,8 @@ export function makeWhereReactor(composite: CompositeStore, reachOf?: RegistryRe
 /** `list-wikis` — enumerate the wikis registered in the catalog (oracle tiddlers).
  *  Reads the catalog plane via the accessor (access≠load) — the registry is NOT a loaded
  *  composite layer, so the accessor reads it directly, never through the composite. */
-export function makeListWikisReactor(catalog: CatalogAccessor, sysPlane?: CatalogAccessor, systemCanonUrl?: (bagUri: string) => Promise<string | null>): VerbReactor {
-  return async () => {
+export function makeListWikisReactor(catalog: CatalogAccessor, sysPlane?: CatalogAccessor, systemCanonUrl?: (bagUri: string, presenter: string | undefined) => Promise<string | null>): VerbReactor {
+  return async (_args, ctx) => {
     // `canon: "floor"` names WHY a system entry carries no document: no Kahu realm document answers this face (it holds no Kahu
     // reach) and no catalog entry names one, so the wiki reads its canon through the floor snapshot (`floorCanonAddress`), which
     // no document stands behind. A house canon outside the Kahu cabal reads so by design, never as a seat gap.
@@ -172,7 +172,7 @@ export function makeListWikisReactor(catalog: CatalogAccessor, sysPlane?: Catalo
         if (!slug || slug.includes("/")) continue;
         const bagUri = wikiBagUri(slug);
         const own = catTiddlers[recipeUri("catalog", slug)];
-        const automergeUrl = houseCanonUrl(await resolveHouseCanon<string>(bagUri, { realm: systemCanonUrl, entry: () => catalog.urlOf(bagUri) }));
+        const automergeUrl = houseCanonUrl(await resolveHouseCanon<string>(bagUri, { ...(systemCanonUrl ? { realm: (bag: string) => systemCanonUrl(bag, ctx.presenter) } : {}), entry: () => catalog.urlOf(bagUri) }));
         const entry: (typeof wikis)[number] = { slug, uri: bagUri, automergeUrl, kind: "system", composition: "default", ...(automergeUrl === null ? { canon: "floor" as const } : {}) };
         if (own && !own.meta?.deleted) {
           entry.composition = "own";

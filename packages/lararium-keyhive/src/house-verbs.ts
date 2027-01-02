@@ -223,8 +223,8 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): Hou
     // The oracle accessor supplies default system recipes; the catalog supplies their document pointers.
     const sysPlane = ctx.floorUrl ? makeCatalogAccessor(ctx.repo, ctx.floorUrl) : undefined;
     // A system wiki's LIVE canon doc rests in the Kahu realm: named only to a hand the cabal's predicate admits.
-    const systemCanonUrl = async (bagUri: string): Promise<string | null> =>
-      (await holdsKahuReach(ports.kahuReach)) ? realmStandingDocUrl((await catalog.handle()).doc(), bagUri) : null;
+    const systemCanonUrl = async (bagUri: string, presenter: string | undefined): Promise<string | null> =>
+      (await holdsKahuReach(ports.kahuReach, presenter)) ? realmStandingDocUrl((await catalog.handle()).doc(), bagUri) : null;
     const wikiMintOpts = {
       composite:   ctx.composite,
       systemCanonUrl,

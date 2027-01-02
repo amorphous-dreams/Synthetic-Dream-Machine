@@ -36,27 +36,27 @@ describe("the household realm edits canon; the Kahu shapes it (work/edit-not-pub
     try {
       seatHouseCanon([...seated, "lararium", "sdm"], { household });
       const hand = await householdHand();
-      for (const act of EDITS) await expect(requireKahuReach(CANON, hand, act), act).resolves.toBeUndefined();
-      for (const act of EDITS) await expect(requireKahuReach(GIT_CANON, hand, act), act).rejects.toMatchObject({ reason: CANON_RESTS_IN_GIT, message: expect.stringContaining("lar://herm/") });
+      for (const act of EDITS) await expect(requireKahuReach(CANON, hand, act, {}), act).resolves.toBeUndefined();
+      for (const act of EDITS) await expect(requireKahuReach(GIT_CANON, hand, act, {}), act).rejects.toMatchObject({ reason: CANON_RESTS_IN_GIT, message: expect.stringContaining("lar://herm/") });
     } finally { seatHouseCanon(seated); }
   });
 
   test("RED: a household face still refuses a shape act by the Kahu predicate", async () => {
     const hand = await householdHand();
-    for (const act of SHAPES) await expect(requireKahuReach(CANON, hand, act), act).rejects.toMatchObject({ reason: "kahu-reach" });
+    for (const act of SHAPES) await expect(requireKahuReach(CANON, hand, act, {}), act).rejects.toMatchObject({ reason: "kahu-reach" });
   });
 
   test("CONTROL: a stranger refuses an edit; a Kahu hand clears a shape act", async () => {
-    await expect(requireKahuReach(CANON, await strangerHand("joined-without-admission"), "tiddler put")).rejects.toMatchObject({ reason: "kahu-reach" });
-    await expect(requireKahuReach(CANON, await kahuHand(), "DROP")).resolves.toBeUndefined();
+    await expect(requireKahuReach(CANON, await strangerHand("joined-without-admission"), "tiddler put", {})).rejects.toMatchObject({ reason: "kahu-reach" });
+    await expect(requireKahuReach(CANON, await kahuHand(), "DROP", {})).resolves.toBeUndefined();
   });
 
   test("RED: canon-flows' bridge burns: a stranger's INGEST on a household seat refuses by kahu-reach; the household cap carries the wave", async () => {
     try {
       seatHouseCanon([...seated, "lararium"], { household: true });
-      await expect(requireKahuReach(CANON, await strangerHand("joined-without-admission"), "INGEST")).rejects.toMatchObject({ reason: "kahu-reach" });
-      await expect(requireKahuReach(CANON, undefined, "INGEST")).rejects.toMatchObject({ reason: "kahu-reach" });
-      await expect(requireKahuReach(CANON, await householdHand(), "INGEST")).resolves.toBeUndefined();
+      await expect(requireKahuReach(CANON, await strangerHand("joined-without-admission"), "INGEST", {})).rejects.toMatchObject({ reason: "kahu-reach" });
+      await expect(requireKahuReach(CANON, undefined, "INGEST", {})).rejects.toMatchObject({ reason: "kahu-reach" });
+      await expect(requireKahuReach(CANON, await householdHand(), "INGEST", {})).resolves.toBeUndefined();
     } finally { seatHouseCanon(seated); }
   });
 
@@ -64,13 +64,13 @@ describe("the household realm edits canon; the Kahu shapes it (work/edit-not-pub
     // SEAT EDITS ALL THE WAY (operator ruling 2026-12-03): the household's cap carries a seat's put, delete, INGEST and draft;
     // the floor cut, the CID signing, the DreamNet relay and a new or removed bag stay the Kahu's.
     const hand = await householdHand();
-    for (const act of ["tiddler put", "tiddler delete", "INGEST", "draft", "lay"]) await expect(requireKahuReach(CANON, hand, act, "seat"), act).resolves.toBeUndefined();
+    for (const act of ["tiddler put", "tiddler delete", "INGEST", "draft", "lay"]) await expect(requireKahuReach(CANON, hand, act, { asker: "seat" }), act).resolves.toBeUndefined();
     for (const act of ["PUBLISH", "FLOOR CUT", "CAS CUT", "CID SIGN", "DREAMNET RELAY", "CREATE", "DROP"]) {
-      await expect(requireKahuReach(CANON, hand, act, "seat"), act).rejects.toMatchObject({ reason: "seat-canon-reach", message: expect.stringContaining("the AI seat never publishes house canon") });
+      await expect(requireKahuReach(CANON, hand, act, { asker: "seat" }), act).rejects.toMatchObject({ reason: "seat-canon-reach", message: expect.stringContaining("the AI seat never publishes house canon") });
     }
   });
 
   test("CONTROL: a seat on a hand that names no household refuses a put into canon", async () => {
-    await expect(requireKahuReach(CANON, await strangerHand("joined-without-admission"), "tiddler put", "seat")).rejects.toMatchObject({ reason: "seat-canon-reach" });
+    await expect(requireKahuReach(CANON, await strangerHand("joined-without-admission"), "tiddler put", { asker: "seat" })).rejects.toMatchObject({ reason: "seat-canon-reach" });
   });
 });

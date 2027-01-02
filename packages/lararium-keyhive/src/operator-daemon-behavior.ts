@@ -167,6 +167,7 @@ export { FACE_INTENT_ENTRIES, FACE_NEUTRAL_VERBS } from "./verb-gate.js";
 import { unboundMints } from "./resolve-binding.js";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { kahuReachSourceOf, sentinelSeat } from "./kahu-reach-source.js";
+import type { KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 
 /** A daemon boot cannot stand without the daemon wiki's working layer. */
 export class WorkingLayerAttachRefusal extends Error {
@@ -350,17 +351,19 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const homeNamed = (ctx: IslandContext) => async (said: string): Promise<string> =>
     typeof daemonAuth.handleIndex === "number" ? slugAtFace(ctx, daemonAuth.handleIndex, said) : said;
 
-  // THE KAHU PREDICATE'S SOURCE: the shore's board plus this island's sentinel read, asked at access.
-  const kahuReachOf = (ctx: IslandContext) => kahuReachSourceOf({
-    board: kahuCabal?.(ctx), personaGroupId: daemonAuth.personaGroupId, meshCabalDocIdHex: daemonAuth.meshCabalDocIdHex,
-    // THE SENTINEL'S SEAT, read at the worn face's own hive: what the face's circle holds on the cabal's sentinel store.
-    sentinelMember: async () => {
-      if (!daemonAuth.atom || !daemonAuth.personaGroupId || !daemonAuth.meshCabalDocIdHex || !litLives.has(bareKey(daemonAuth.atom.key))) return false;
-      return sentinelSeat(await doorOf(daemonAuth.atom.key), daemonAuth.personaGroupId, daemonAuth.meshCabalDocIdHex);
-    },
-    // THE HOUSEHOLD EDIT CAP (work/edit-not-publish): the mounted face stands lit from this vessel's own hearth, so it edits canon.
-    householdFace: () => daemonAuth.atom !== undefined && litLives.has(bareKey(daemonAuth.atom.key)),
-  });
+  // THE KAHU PREDICATE'S SOURCE, asked at access of the face that asks: the shore's board, and that face's own seat on the cabal's
+  // sentinel store as its own hive reads it. An ask that names no face, or one this island holds unlit, finds no chair.
+  const kahuReachOf = (ctx: IslandContext): KahuReachSource => async (presenter) => {
+    const face = presenter === undefined ? null : callingFace({ presenter }), atom = face?.atom;
+    if (!face || !atom || !litLives.has(bareKey(atom.key))) return null;
+    const { personaGroupId, meshCabalDocIdHex } = face;
+    return await kahuReachSourceOf({
+      board: kahuCabal?.(ctx), personaGroupId, meshCabalDocIdHex,
+      sentinelMember: async () => personaGroupId && meshCabalDocIdHex ? sentinelSeat(await doorOf(bareKey(atom.key)), personaGroupId, meshCabalDocIdHex) : false,
+      // THE HOUSEHOLD EDIT CAP (work/edit-not-publish): a face lit from this vessel's own hearth edits canon.
+      householdFace: () => true,
+    })?.(presenter) ?? null;
+  };
 
   // A house canon bag's live document, named by the Kahu realm's bag entry in this vessel's catalog. Naming it asks
   // nothing (a copy OUT of canon reads it); every write clears the Kahu predicate before access resolves.
@@ -845,7 +848,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       standHouseReads(registry, {
         repo: ctx.repo, callingFace, shows: vota.shows,
         nexus: async () => { try { return (await kahuCabal?.(ctx)?.())?.nexus ?? null; } catch { return null; } },
-        canon: offerCanonOf({ composite: ctx.composite, reach: readReach, tw5: makeTw5Deserializer(ctx.tw5), ...(kahuReach ? { kahuReach } : {}), ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}) }),
+        canon: offerCanonOf({ composite: ctx.composite, reach: readReach, tw5: makeTw5Deserializer(ctx.tw5), kahuReach, ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}) }),
       });
       /** `begins`: an act that lands begins the asking face's own daemon layer where no word ever rested in it; a read or a preview begins none. */
       const reachOfFace = (face: NonNullable<IslandMsg_Manifest["daemonAuth"]> | JoinedFaceAuth, begins: boolean) => {
@@ -860,7 +863,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       };
       const contentOfFace = (face: NonNullable<IslandMsg_Manifest["daemonAuth"]> | JoinedFaceAuth, begins = false) => ({
         composite: new CompositeStore(), reach: reachOfFace(face, begins), tw5: makeTw5Deserializer(ctx.tw5),
-        ...(kahuReach ? { kahuReach } : {}), ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}),
+        kahuReach, ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}),
       });
       for (const verb of ACTION_VERBS) registry.register(verb, faceAction(verb, asks, (face, args) => ({
         ...contentOfFace(face, args["dry-run"] !== true), ...(ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {}),
@@ -879,7 +882,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // $tw.wiki; a named recipe or bag reaches its store by access (access≠load).
       // A PERSONAL SLOT A PUT MINTS takes the face's cap on its bag in the same act (a wiki this session never mounted holds
       // none yet), so the write gate that follows reads the face's own hand on the layer that takes the write.
-      const memeOpts = { ...memeVerbOptions(ctx, async (slug, kind, opts) => (await slotDocsOf(ctx).slotDoc(slug, kind, opts))?.url ?? null, realmCanonUrlOf(ctx)), writeSlot: (slug: string) => slotDocsOf(ctx).writeSlot(slug), ...(kahuReach ? { kahuReach } : {}) };
+      const memeOpts = { ...memeVerbOptions(ctx, async (slug, kind, opts) => (await slotDocsOf(ctx).slotDoc(slug, kind, opts))?.url ?? null, realmCanonUrlOf(ctx)), writeSlot: (slug: string) => slotDocsOf(ctx).writeSlot(slug), kahuReach };
       // EACH HAT REACHED BY NAME: each verb runs as the face whose session placed it, the mount over its own wiki, a lit
       // sibling on its own lane (its daemon canon, its own document, sealed by its own chain); every answer names the face.
       const lanePorts: FaceLanePorts = {

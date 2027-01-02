@@ -621,12 +621,12 @@ export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOption
     // (`landKahuRealm`), and a face outside the cabal reads its floor snapshot. So the seed leads every disk-sourced holding
     // with CREATE on every face and reads clean: the steward's answer names the realm's document, any other face's names
     // the floor, and no face ever mints a catalog entry for canon.
-    if (action.verb === "CREATE" && isHouseCanonBag(action.bag)) return createHouseCanon(action, opts);
+    if (action.verb === "CREATE" && isHouseCanonBag(action.bag)) return createHouseCanon(action, opts, ctx.presenter);
     // THE ONE PREDICATE, before any other check: a hand outside the Kahu cabal lands nothing in house canon, save an edit the
     // household realm's own face carries (work/edit-not-publish).
     if (opts.kahuReachClearedAtGate !== true) {
-      await requireKahuReach(destinationBag(action), opts.kahuReach, action.verb, ctx.asker);
-      if (action.verb === "MOVE") await requireKahuReach(action.fromBag, opts.kahuReach, "MOVE out of canon", ctx.asker);
+      await requireKahuReach(destinationBag(action), opts.kahuReach, action.verb, ctx);
+      if (action.verb === "MOVE") await requireKahuReach(action.fromBag, opts.kahuReach, "MOVE out of canon", ctx);
     }
 
     // W27: a write lands on a working layer, and canon takes it by promotion. No door passes a LOAD into canon;
@@ -1026,11 +1026,11 @@ export const HOUSE_CANON_READS_FLOOR = "house canon, written by a face the Kahu 
  * whose realm registers no document for the bag refuses by name: the steward's boot lands it (`standKahuCanon`), never a
  * catalog entry.
  */
-async function createHouseCanon(action: CreateAction, opts: ActionHandlerOptions): Promise<Record<string, unknown>> {
+async function createHouseCanon(action: CreateAction, opts: ActionHandlerOptions, presenter: string | undefined): Promise<Record<string, unknown>> {
   const base = { bag: action.bag, plane: action.plane, alreadyStood: true, resolvedElsewhere: true };
   // A HOUSEHOLD READS ITS CANON LIVE from every face (operator ruling 2026-11-28, fork 5): the realm's document answers whoever wears
   // the face; the floor answers a face outside the cabal on a shared tier alone.
-  if (!houseCanonIsHousehold() && !(await holdsKahuReach(opts.kahuReach))) return { ...base, readsFloor: true, houseCanon: HOUSE_CANON_READS_FLOOR, count: 0 };
+  if (!houseCanonIsHousehold() && !(await holdsKahuReach(opts.kahuReach, presenter))) return { ...base, readsFloor: true, houseCanon: HOUSE_CANON_READS_FLOOR, count: 0 };
   const url = opts.reach?.systemCanonUrl ? await opts.reach.systemCanonUrl(action.bag).catch(() => null) : null;
   if (!url || !opts.reach) {
     throw new VerbRefusal("house-canon-unlanded", `house-canon-unlanded: ${action.bag} rests in the Kahu realm, and the realm registers no document for it yet; the steward's next boot lands it (standKahuCanon), and no catalog entry ever mints canon`);

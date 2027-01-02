@@ -13,7 +13,7 @@ import { callReaderOf, evaluatorOf, type EvaluatorWiki, type MacroCallParse } fr
 import type { GlassCallAnswer } from "./glass-port-adaptor.js";
 
 /** The island's ACTION verbs over its own composition. */
-export function islandVerbTable(ctx: IslandContext, kahuReach?: () => ReturnType<KahuReachSource>): VerbTable {
+export function islandVerbTable(ctx: IslandContext, kahuReach?: KahuReachSource): VerbTable {
   const table = new VerbTable();
   registerActionReactors(table, { composite: ctx.composite, diskMirrors: ctx.diskMirrors ?? [], tw5: makeTw5Deserializer(ctx.tw5),
     ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}),

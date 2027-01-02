@@ -42,12 +42,12 @@ describe("e2e/session-wears-the-lit-face", () => {
     expect(JSON.stringify(got.json)).not.toContain("cap-denied");
   });
 
-  test("S2 CONTROL: a claim naming a stranger's DID presents as that stranger and the content fence refuses it", async () => {
-    const stranger = `0x${"11".repeat(32)}`;
-    const r = await invokeLocal("tiddler-get", { title: URI, recipe: "lararium" }, stranger,
-      { dataDir: vesselStorageDir(lar) }).catch((e: unknown) => ({ thrown: String(e) }));
-    // The fence refuses before any cap check reads: the stranger is not the mounted face.
-    expect(JSON.stringify(r)).toContain("content-mounted-only");
+  test("S2: a claim proves nothing: a line that names a stranger's key answers as the face the door knows, never as the stranger", async () => {
+    const stranger = "11".repeat(32);
+    const r = await invokeLocal("tiddler-get", { title: URI, recipe: "lararium" }, `0x${stranger}`, { dataDir: vesselStorageDir(lar) });
+    expect(readVerbOutcome(r as never)).toMatchObject({ ok: true });
+    expect(JSON.stringify(r)).toContain('"face":0');
+    expect(JSON.stringify(r)).not.toContain(stranger);
   });
 });
 

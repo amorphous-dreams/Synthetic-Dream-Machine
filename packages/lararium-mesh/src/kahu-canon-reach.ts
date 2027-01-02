@@ -70,8 +70,14 @@ export interface KahuReachFacts {
   readonly household?:     boolean;
 }
 
-/** A vessel's source of those facts, read at ACCESS and never at boot. Null where the vessel stands in no cabal. */
-export type KahuReachSource = () => Promise<KahuReachFacts | null> | KahuReachFacts | null;
+/** Who asks at a door: the hand as the vessel read it, and the face the ask presents as. A door hands its whole verb context. */
+export interface KahuAsker { readonly asker?: Hand; readonly presenter?: string }
+
+/**
+ * A vessel's source of those facts for the face that asks, read at ACCESS and never at boot. Each face holds or lacks the chair by its
+ * own group and its own hive. Null where the vessel stands in no cabal, and where the ask names no face this vessel lit.
+ */
+export type KahuReachSource = (presenter: string | undefined) => Promise<KahuReachFacts | null> | KahuReachFacts | null;
 
 /** The charter and board half of the facts: the Nexus, its seated roster and the admission acts its board carries. */
 export interface KahuCabalBoard {
@@ -102,16 +108,16 @@ export function editsCanon(act: string): boolean {
 const STRANGER: KahuCabalAccess = { held: false, standing: "absent", reason: "absent" };
 
 /** The hand's access to house canon: `kahuCabalCanonAccess` over the source's facts, or a stranger's refusal. */
-export async function kahuReachAccess(source: KahuReachSource | undefined): Promise<KahuCabalAccess> {
+export async function kahuReachAccess(source: KahuReachSource | undefined, presenter: string | undefined): Promise<KahuCabalAccess> {
   if (source === undefined) return STRANGER;
-  const facts = await source();
+  const facts = await source(presenter);
   if (facts === null) return STRANGER;
   return kahuCabalCanonAccess(facts);
 }
 
 /** Whether the hand holds the Kahu cabal's reach into house canon. */
-export async function holdsKahuReach(source: KahuReachSource | undefined): Promise<boolean> {
-  return (await kahuReachAccess(source)).held;
+export async function holdsKahuReach(source: KahuReachSource | undefined, presenter: string | undefined): Promise<boolean> {
+  return (await kahuReachAccess(source, presenter)).held;
 }
 
 /**
@@ -146,16 +152,16 @@ export function refuseCanonEdit(bag: string, act: string): void {
 /**
  * Every write door's one call. Returns at once for a bag outside house canon; for a house canon bag it throws a
  * `VerbRefusal` (reason `seat-canon-reach`) for an AI seat asker's publish or shape act (or any act on a shared tier), before any Kahu read, and otherwise (reason `kahu-reach`)
- * unless the hand holds the cabal's reach. `act` names the door in the refusal; `asker` names the asker's hand as the
+ * unless the hand holds the cabal's reach. `act` names the door in the refusal; `who` carries the face that asks, whose chair answers, and the asker's hand as the
  * vessel's door read it (`VerbContext.asker`), absent where no door read one (the tab's record port, the steward's promote).
  */
-export async function requireKahuReach(bag: string, source: KahuReachSource | undefined, act: string, asker?: Hand): Promise<void> {
+export async function requireKahuReach(bag: string, source: KahuReachSource | undefined, act: string, who: KahuAsker): Promise<void> {
   if (!isHouseCanonBag(bag)) return;
-  const facts = source === undefined ? null : await source();
+  const facts = source === undefined ? null : await source(who.presenter);
   // A seat wearing a household face edits existing canon; publishing and shaping stay the Kahu face's.
   const household = houseCanonIsHousehold() || facts?.household === true;
-  refuseSeatPublish(bag, act, asker, household);
-  if (asker === "seat" && household) return refuseCanonEdit(bag, act);
+  refuseSeatPublish(bag, act, who.asker, household);
+  if (who.asker === "seat" && household) return refuseCanonEdit(bag, act);
   // EDIT PARTS FROM PUBLISH (operator ruling 2026-12-03): a household face edits an existing canon bag; shape stays the Kahu's. A
   // household's checkout wave (ruling 2026-11-28, fork 1) lands through this cap from whichever face the one operator wears.
   if (facts?.household === true && editsCanon(act)) return refuseCanonEdit(bag, act);

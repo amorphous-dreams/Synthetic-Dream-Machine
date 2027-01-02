@@ -69,7 +69,7 @@ describe("a one-seat founded island reads system canon through kahuCabalCanonAcc
       board: await boardFor(group), personaGroupId: st.daemonAuth.personaGroupId, meshCabalDocIdHex: st.daemonAuth.meshCabalDocIdHex,
       sentinelMember: veil,
     });
-    expect(await kahuReachAccess(source)).toMatchObject({ held: true, standing: "admitted", reason: "admitted-and-joined" });
+    expect(await kahuReachAccess(source, undefined)).toMatchObject({ held: true, standing: "admitted", reason: "admitted-and-joined" });
   });
 
   test("CONTROLS: a board with no admission, a hive that never saw the group, and no shore at all each refuse", async () => {
@@ -78,18 +78,18 @@ describe("a one-seat founded island reads system canon through kahuCabalCanonAcc
     const veil = seatAt(await hiveOf(st), st);
     const base = { personaGroupId: st.daemonAuth.personaGroupId, meshCabalDocIdHex: st.daemonAuth.meshCabalDocIdHex };
     // the sentinel member nobody admitted
-    expect(await kahuReachAccess(kahuReachSourceOf({ ...base, board: await boardFor(null), sentinelMember: veil })))
+    expect(await kahuReachAccess(kahuReachSourceOf({ ...base, board: await boardFor(null), sentinelMember: veil }), undefined))
       .toMatchObject({ held: false, reason: "joined-without-admission" });
     // admitted, yet this hive holds no seat of the group on the sentinel
     const stranger = await Hive.open({ seed: async () => new Uint8Array(32).fill(5), rest: { read: async () => null, swap: async () => {} } } as never);
     teardown.push(() => { void stranger.close(); });
-    expect(await kahuReachAccess(kahuReachSourceOf({ ...base, board: await boardFor(group), sentinelMember: seatAt(stranger, st) })))
+    expect(await kahuReachAccess(kahuReachSourceOf({ ...base, board: await boardFor(group), sentinelMember: seatAt(stranger, st) }), undefined))
       .toMatchObject({ held: false, reason: "admitted-not-joined" });
     // no board reader: the island composes no source, so every door reads a stranger
     expect(kahuReachSourceOf({ ...base, board: undefined, sentinelMember: veil })).toBeUndefined();
-    expect((await kahuReachAccess(undefined)).held).toBe(false);
+    expect((await kahuReachAccess(undefined, undefined)).held).toBe(false);
     // a board that finds no charter
-    expect((await kahuReachAccess(kahuReachSourceOf({ ...base, board: () => null, sentinelMember: veil }))).held).toBe(false);
+    expect((await kahuReachAccess(kahuReachSourceOf({ ...base, board: () => null, sentinelMember: veil }), undefined)).held).toBe(false);
   });
 });
 
